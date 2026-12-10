@@ -1,6 +1,7 @@
 import {
   doc,
-  getDoc,
+  getDocFromServer,
+  increment,
   onSnapshot,
   runTransaction,
   setDoc,
@@ -26,6 +27,8 @@ import {
   unlockBuzzers,
 } from '../utils/gameLogic';
 
+export type ConnectionStatus = 'live' | 'syncing' | 'reconnecting';
+
 function requireDb(): Firestore {
   if (!db) {
     throw new Error('Brak konfiguracji Firebase (.env). Skonfiguruj zmienne środowiskowe VITE_FIREBASE_*.');
@@ -43,7 +46,7 @@ export async function createRoom(): Promise<string> {
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const code = generateRoomCode();
     const ref = doc(firestore, 'rooms', code);
-    const existing = await getDoc(ref);
+    const existing = await getDocFromServer(ref);
     if (!existing.exists()) {
       const roomDoc = createInitialRoom(code, Date.now());
       await setDoc(ref, roomDoc);
@@ -57,14 +60,14 @@ export async function createRoom(): Promise<string> {
 export async function checkRoomExists(code: string): Promise<boolean> {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized)) return false;
-  const snap = await getDoc(getRoomRef(normalized));
+  const snap = await getDocFromServer(getRoomRef(normalized));
   return snap.exists();
 }
 
 export function subscribeToRoom(
   code: string,
   onData: (room: RoomDoc | null) => void,
-  onError?: (err: Error) => void,
+  onStatusChange?: (status: ConnectionStatus) => void,
 ): Unsubscribe {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized) || !db) {
@@ -72,19 +75,112 @@ export function subscribeToRoom(
     return () => {};
   }
 
-  return onSnapshot(
-    getRoomRef(normalized),
-    (snapshot) => {
-      if (!snapshot.exists()) {
+  const ref = getRoomRef(normalized);
+  let disposed = false;
+  let latestRevision = -1;
+  let latestGameVersion = -1;
+  let lastServerEventAt = 0;
+  let inFlight = false;
+
+  const deliverSnapshot = (data: RoomDoc | null, fromServer: boolean) => {
+    if (disposed) return;
+
+    if (data === null) {
+      if (fromServer) {
+        onStatusChange?.('live');
         onData(null);
+      }
+      return;
+    }
+
+    const rev = data.revision ?? 0;
+    const gv = data.gameVersion ?? 1;
+
+    if (
+      latestRevision >= 0 &&
+      (gv < latestGameVersion || (gv === latestGameVersion && rev < latestRevision))
+    ) {
+      return;
+    }
+
+    latestRevision = rev;
+    latestGameVersion = gv;
+
+    if (fromServer) {
+      lastServerEventAt = Date.now();
+      onStatusChange?.('live');
+    }
+
+    onData(data);
+  };
+
+  const syncFromServer = async () => {
+    if (disposed || inFlight) return;
+    inFlight = true;
+    onStatusChange?.('syncing');
+    try {
+      const snap = await getDocFromServer(ref);
+      if (!snap.exists()) {
+        deliverSnapshot(null, true);
+      } else {
+        deliverSnapshot(snap.data() as RoomDoc, true);
+      }
+    } catch {
+      if (!disposed) {
+        onStatusChange?.('reconnecting');
+      }
+    } finally {
+      inFlight = false;
+    }
+  };
+
+  const unsub = onSnapshot(
+    ref,
+    (snapshot) => {
+      const fromServer = !snapshot.metadata.fromCache;
+      if (!snapshot.exists()) {
+        if (fromServer) {
+          deliverSnapshot(null, true);
+        }
         return;
       }
-      onData(snapshot.data() as RoomDoc);
+      deliverSnapshot(snapshot.data() as RoomDoc, fromServer);
     },
-    (error) => {
-      onError?.(error);
+    () => {
+      if (!disposed) {
+        onStatusChange?.('reconnecting');
+      }
     },
   );
+
+  const handleWakeUp = () => {
+    if (document.visibilityState === 'visible') {
+      void syncFromServer();
+    }
+  };
+
+  window.addEventListener('focus', handleWakeUp);
+  window.addEventListener('online', handleWakeUp);
+  document.addEventListener('visibilitychange', handleWakeUp);
+
+  const stallCheckTimer = window.setInterval(() => {
+    if (
+      !disposed &&
+      document.visibilityState === 'visible' &&
+      Date.now() - lastServerEventAt >= 2000
+    ) {
+      void syncFromServer();
+    }
+  }, 2500);
+
+  return () => {
+    disposed = true;
+    unsub();
+    window.removeEventListener('focus', handleWakeUp);
+    window.removeEventListener('online', handleWakeUp);
+    document.removeEventListener('visibilitychange', handleWakeUp);
+    window.clearInterval(stallCheckTimer);
+  };
 }
 
 export async function joinAsHost(
@@ -115,6 +211,7 @@ export async function joinAsHost(
       hostId: sessionId,
       hostName: trimmedNick,
       players: updatedPlayers,
+      revision: increment(1),
       updatedAt: Date.now(),
     });
   });
@@ -157,6 +254,7 @@ export async function joinAsPlayer(
       players: updatedPlayers,
       hostId: nextHostId,
       hostName: nextHostName,
+      revision: increment(1),
       updatedAt: now,
     });
   });
@@ -174,6 +272,7 @@ export async function releaseHostRole(code: string, sessionId: string): Promise<
       tx.update(ref, {
         hostId: null,
         hostName: null,
+        revision: increment(1),
         updatedAt: Date.now(),
       });
     }
@@ -187,6 +286,7 @@ export async function updateLobbySettings(
   const ref = getRoomRef(code);
   await updateDoc(ref, {
     ...patch,
+    revision: increment(1),
     updatedAt: Date.now(),
   });
 }
@@ -202,6 +302,7 @@ export async function startGameInRoom(room: RoomDoc): Promise<void> {
     activeBuzzerId: next.activeBuzzerId,
     blockedPlayerIds: next.blockedPlayerIds,
     lastOutcome: next.lastOutcome,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }
@@ -219,6 +320,7 @@ export async function selectCategoryInRoom(
     activeBuzzerId: next.activeBuzzerId,
     blockedPlayerIds: next.blockedPlayerIds,
     lastOutcome: next.lastOutcome,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }
@@ -241,6 +343,7 @@ export async function unlockBuzzersInRoom(room: RoomDoc): Promise<void> {
   await updateDoc(getRoomRef(room.code), {
     status: next.status,
     activeBuzzerId: next.activeBuzzerId,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }
@@ -266,6 +369,7 @@ export async function pressBuzzerInRoom(code: string, playerId: string): Promise
     tx.update(ref, {
       status: 'BUZZED',
       activeBuzzerId: playerId,
+      revision: increment(1),
       updatedAt: Date.now(),
     });
     return true;
@@ -280,6 +384,7 @@ export async function markCorrectInRoom(room: RoomDoc): Promise<void> {
     categoryPickerId: next.categoryPickerId,
     [`players.${winnerId}.score`]: next.players[winnerId].score,
     lastOutcome: next.lastOutcome,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }
@@ -294,6 +399,7 @@ export async function markWrongInRoom(room: RoomDoc): Promise<void> {
     wrongAnswerNonce: next.wrongAnswerNonce,
     [`players.${playerId}.score`]: next.players[playerId].score,
     lastOutcome: next.lastOutcome,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }
@@ -305,6 +411,7 @@ export async function revealNoWinnerInRoom(room: RoomDoc): Promise<void> {
     activeBuzzerId: next.activeBuzzerId,
     categoryPickerId: next.categoryPickerId,
     lastOutcome: next.lastOutcome,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }
@@ -320,6 +427,7 @@ export async function nextRoundInRoom(room: RoomDoc): Promise<void> {
     activeBuzzerId: next.activeBuzzerId,
     blockedPlayerIds: next.blockedPlayerIds,
     lastOutcome: next.lastOutcome,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }
@@ -333,6 +441,7 @@ export async function adjustScoreInRoom(
   if (!next.players[playerId]) return;
   await updateDoc(getRoomRef(room.code), {
     [`players.${playerId}.score`]: next.players[playerId].score,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }
@@ -352,6 +461,7 @@ export async function restartGameInRoom(room: RoomDoc): Promise<void> {
     lastOutcome: next.lastOutcome,
     wrongAnswerNonce: next.wrongAnswerNonce,
     gameVersion: next.gameVersion,
+    revision: increment(1),
     updatedAt: next.updatedAt,
   });
 }

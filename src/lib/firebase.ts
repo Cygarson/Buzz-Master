@@ -1,5 +1,9 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { initializeFirestore, type Firestore } from 'firebase/firestore';
+import {
+  initializeFirestore,
+  memoryLocalCache,
+  type Firestore,
+} from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -23,6 +27,7 @@ let dbInstance: Firestore | null = null;
 if (isFirebaseConfigured) {
   app = initializeApp(firebaseConfig);
   dbInstance = initializeFirestore(app, {
+    localCache: memoryLocalCache(),
     experimentalAutoDetectLongPolling: true,
   });
 }

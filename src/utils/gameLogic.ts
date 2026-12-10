@@ -48,6 +48,7 @@ export function createInitialRoom(code: string, now: number = Date.now()): RoomD
     },
     wrongAnswerNonce: 0,
     gameVersion: 1,
+    revision: 0,
     createdAt: now,
     updatedAt: now,
   };

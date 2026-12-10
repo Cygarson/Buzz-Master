@@ -10,8 +10,10 @@ import {
   Lock,
   Mic,
   Minus,
+  Play,
   Plus,
   RefreshCw,
+  RotateCcw,
   Unlock,
   Users,
   XCircle,
@@ -26,11 +28,14 @@ import {
   markWrongInRoom,
   nextRoundInRoom,
   releaseHostRole,
+  restartGameInRoom,
   revealNoWinnerInRoom,
   selectCategoryInRoom,
   selectRandomCategoryByHost,
+  startGameInRoom,
   subscribeToRoom,
   unlockBuzzersInRoom,
+  type ConnectionStatus,
 } from '../services/roomService';
 import type { CategoryId, GameStatus, RoomDoc } from '../types/game';
 import {
@@ -39,6 +44,7 @@ import {
   areAllPlayersBlocked,
   getRankedPlayers,
   getRemainingCountsByCategory,
+  validateLobbyStart,
 } from '../utils/gameLogic';
 import { getRoomSession } from '../utils/session';
 
@@ -49,10 +55,12 @@ export function HostPage() {
 
   const session = useMemo(() => getRoomSession(roomCode), [roomCode]);
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('live');
   const [pendingStatus, setPendingStatus] = useState<GameStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [playersOpen, setPlayersOpen] = useState(false);
   const leavingRef = useRef(false);
+  const reclaimingRef = useRef(false);
 
   useEffect(() => {
     if (!session || session.role !== 'host') {
@@ -63,7 +71,7 @@ export function HostPage() {
     const unsub = subscribeToRoom(
       roomCode,
       (data) => setRoom(data),
-      () => setRoom(null),
+      (status) => setConnectionStatus(status),
     );
     return unsub;
   }, [roomCode, session, navigate]);
@@ -76,10 +84,15 @@ export function HostPage() {
       return;
     }
 
-    if (room.hostId === null) {
-      void joinAsHost(roomCode, session.sessionId, session.nick).catch(() => {
-        navigate(`/room/${roomCode}/join`, { replace: true });
-      });
+    if (room.hostId === null && !reclaimingRef.current) {
+      reclaimingRef.current = true;
+      void joinAsHost(roomCode, session.sessionId, session.nick)
+        .catch(() => {
+          navigate(`/room/${roomCode}/join`, { replace: true });
+        })
+        .finally(() => {
+          reclaimingRef.current = false;
+        });
     }
   }, [room, session, roomCode, navigate]);
 
@@ -91,6 +104,11 @@ export function HostPage() {
       ALL_QUESTIONS,
     );
   }, [room]);
+
+  const lobbyValidation = useMemo(
+    () => (room ? validateLobbyStart(room, ALL_QUESTIONS) : null),
+    [room],
+  );
 
   if (!session || session.role !== 'host') {
     return null;
@@ -155,7 +173,17 @@ export function HostPage() {
             <Mic className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-white">{session.nick}</p>
+            <div className="flex items-center gap-2">
+              <p className="truncate text-sm font-bold text-white">{session.nick}</p>
+              <span
+                title={connectionStatus === 'live' ? 'Połączono na żywo' : 'Synchronizacja...'}
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  connectionStatus === 'live'
+                    ? 'bg-emerald-400'
+                    : 'animate-pulse bg-amber-400'
+                }`}
+              />
+            </div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
               Prowadzący • {room.code}
             </p>
@@ -181,18 +209,46 @@ export function HostPage() {
       {/* Główna zawartość według stanu gry */}
       <main className="flex flex-1 flex-col gap-3">
         {room.status === 'LOBBY' && (
-          <div className="studio-card flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center">
-            <Mic className="mb-3 h-12 w-12 text-amber-400" />
-            <h1 className="font-display text-2xl font-bold text-white">Lobby pokoju {room.code}</h1>
-            <p className="mt-2 text-sm text-slate-300">
-              Dołączono uczestników: <strong className="text-white">{rankedPlayers.length}</strong>.
-              <br />
-              Wybrano rund: <strong className="text-amber-300">{room.totalRounds}</strong>.
-            </p>
-            <p className="mt-4 rounded-2xl border border-slate-700 bg-slate-900/70 px-4 py-3 text-xs text-slate-300">
-              Gdy wszyscy gracze pojawią się w pokoju, kliknij{' '}
-              <strong className="text-amber-300">„Rozpocznij grę”</strong> na ekranie TV.
-            </p>
+          <div className="studio-card flex flex-1 flex-col justify-between rounded-3xl p-6 text-center">
+            <div className="my-auto">
+              <Mic className="mx-auto mb-3 h-12 w-12 text-amber-400" />
+              <h1 className="font-display text-2xl font-bold text-white">Lobby pokoju {room.code}</h1>
+              <p className="mt-2 text-sm text-slate-300">
+                Uczestnicy w pokoju: <strong className="text-white">{rankedPlayers.length}</strong>
+                <br />
+                Wybrana liczba rund: <strong className="text-amber-300">{room.totalRounds}</strong>
+              </p>
+
+              {rankedPlayers.length > 0 && (
+                <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                  {rankedPlayers.map((p) => (
+                    <span
+                      key={p.id}
+                      className="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-1 text-xs font-semibold text-slate-200"
+                    >
+                      {p.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5">
+              {lobbyValidation && !lobbyValidation.canStart && (
+                <p className="mb-2.5 text-xs font-semibold text-amber-300">
+                  {lobbyValidation.reason}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={!lobbyValidation?.canStart || busyForCurrentState}
+                onClick={() => void runAction('LOBBY', () => startGameInRoom(room))}
+                className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 px-6 py-4 text-lg font-black text-slate-950 shadow-lg shadow-amber-500/25 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Play className="h-5 w-5 fill-slate-950" />
+                Rozpocznij grę
+              </button>
+            </div>
           </div>
         )}
 
@@ -285,7 +341,88 @@ export function HostPage() {
               </span>
             </div>
 
-            {/* Karta pytania + odpowiedzi (odpowiedź widoczna tylko u Prowadzącego) */}
+            {/* BUZZED: Zgłoszenie gracza i przyciski Dobrze/Źle od razu na samej górze */}
+            {room.status === 'BUZZED' && (
+              <div className="flex flex-col gap-2.5">
+                <div className="studio-card-gold rounded-2xl px-4 py-3 text-center">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+                    Zgłosił się jako pierwszy
+                  </p>
+                  <p className="font-display mt-0.5 text-3xl font-black text-white">
+                    {activeBuzzerPlayer?.name ?? 'Gracz'}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 px-4 py-3">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+                    Poprawna odpowiedź (tylko dla Ciebie)
+                  </p>
+                  <p className="font-display mt-0.5 text-lg font-black text-white">
+                    {currentQuestion?.answer}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    disabled={busyForCurrentState}
+                    onClick={() => void runAction('BUZZED', () => markCorrectInRoom(room))}
+                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-emerald-500 px-4 py-4 text-center font-black text-slate-950 shadow-lg shadow-emerald-500/25 active:scale-[0.97] disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-7 w-7" />
+                    <span className="text-base">Dobrze</span>
+                    <span className="text-xs font-bold opacity-85">+{POINTS_CORRECT} pkt</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busyForCurrentState}
+                    onClick={() => void runAction('BUZZED', () => markWrongInRoom(room))}
+                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-rose-500 px-4 py-4 text-center font-black text-white shadow-lg shadow-rose-500/25 active:scale-[0.97] disabled:opacity-50"
+                  >
+                    <XCircle className="h-7 w-7" />
+                    <span className="text-base">Źle</span>
+                    <span className="text-xs font-bold opacity-90">{POINTS_WRONG} pkt</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* REVEAL: Podsumowanie i przycisk DALEJ na samej górze */}
+            {room.status === 'REVEAL' && (
+              <div className="flex flex-col gap-2.5">
+                <div className="rounded-2xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-3 text-center text-sm font-semibold text-cyan-100">
+                  {room.lastOutcome.type === 'CORRECT' ? (
+                    <>
+                      Dobra odpowiedź:{' '}
+                      <strong className="text-white">{room.lastOutcome.playerName}</strong> (+
+                      {POINTS_CORRECT} pkt)
+                    </>
+                  ) : (
+                    'Odpowiedź została odsłonięta na ekranie TV'
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busyForCurrentState}
+                  onClick={() => void runAction('REVEAL', () => nextRoundInRoom(room))}
+                  className="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl bg-amber-400 px-6 py-4 text-slate-950 shadow-lg shadow-amber-500/25 active:scale-[0.98] disabled:opacity-50"
+                >
+                  <span className="flex items-center gap-2 text-xl font-black">
+                    {room.currentRound >= room.totalRounds ? 'Dalej — pokaż podium' : 'Dalej'}
+                    <ArrowRight className="h-6 w-6" />
+                  </span>
+                  {room.currentRound < room.totalRounds && pickerPlayer && (
+                    <span className="mt-0.5 text-xs font-bold opacity-80">
+                      Następnie kategorię wybierze: {pickerPlayer.name}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Karta pytania + odpowiedzi (w BUZZED odpowiedź była już wyżej, więc pokazujemy kompaktowo pytanie) */}
             <div className="studio-card rounded-3xl p-4">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Pytanie do przeczytania
@@ -294,17 +431,19 @@ export function HostPage() {
                 {currentQuestion?.question}
               </p>
 
-              <div className="mt-3 rounded-2xl border border-emerald-400/45 bg-emerald-500/15 p-3.5">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-                  Poprawna odpowiedź (tylko dla Ciebie)
-                </p>
-                <p className="font-display mt-0.5 text-lg font-black text-white">
-                  {currentQuestion?.answer}
-                </p>
-              </div>
+              {room.status !== 'BUZZED' && (
+                <div className="mt-3 rounded-2xl border border-emerald-400/45 bg-emerald-500/15 p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+                    Poprawna odpowiedź (tylko dla Ciebie)
+                  </p>
+                  <p className="font-display mt-0.5 text-lg font-black text-white">
+                    {currentQuestion?.answer}
+                  </p>
+                </div>
+              )}
             </div>
 
-            {/* Akcje sterowania rundą */}
+            {/* Akcje sterowania dla LOCKED, OPEN i przycisk awaryjny w BUZZED */}
             {room.status === 'LOCKED' && (
               <div className="flex flex-col gap-2">
                 <button
@@ -366,86 +505,52 @@ export function HostPage() {
             )}
 
             {room.status === 'BUZZED' && (
-              <div className="flex flex-col gap-2.5">
-                <div className="studio-card-gold rounded-2xl px-4 py-3 text-center">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
-                    Zgłosił się jako pierwszy
-                  </p>
-                  <p className="font-display mt-0.5 text-3xl font-black text-white">
-                    {activeBuzzerPlayer?.name ?? 'Gracz'}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    disabled={busyForCurrentState}
-                    onClick={() => void runAction('BUZZED', () => markCorrectInRoom(room))}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-emerald-500 px-4 py-4 text-center font-black text-slate-950 shadow-lg shadow-emerald-500/25 active:scale-[0.97] disabled:opacity-50"
-                  >
-                    <CheckCircle2 className="h-7 w-7" />
-                    <span className="text-base">Dobrze</span>
-                    <span className="text-xs font-bold opacity-85">+{POINTS_CORRECT} pkt</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={busyForCurrentState}
-                    onClick={() => void runAction('BUZZED', () => markWrongInRoom(room))}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-rose-500 px-4 py-4 text-center font-black text-white shadow-lg shadow-rose-500/25 active:scale-[0.97] disabled:opacity-50"
-                  >
-                    <XCircle className="h-7 w-7" />
-                    <span className="text-base">Źle</span>
-                    <span className="text-xs font-bold opacity-90">{POINTS_WRONG} pkt</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={busyForCurrentState}
-                  onClick={() => void runAction('BUZZED', () => revealNoWinnerInRoom(room))}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-2.5 text-xs font-semibold text-slate-300 active:scale-[0.98] disabled:opacity-50"
-                >
-                  <Eye className="h-4 w-4" />
-                  Pokaż odpowiedź na TV (nikt nie odpowiada)
-                </button>
-              </div>
-            )}
-
-            {room.status === 'REVEAL' && (
-              <div className="flex flex-col gap-2.5">
-                <div className="rounded-2xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-3 text-center text-sm font-semibold text-cyan-100">
-                  {room.lastOutcome.type === 'CORRECT' ? (
-                    <>
-                      Dobra odpowiedź: <strong className="text-white">{room.lastOutcome.playerName}</strong> (+
-                      {POINTS_CORRECT} pkt)
-                    </>
-                  ) : (
-                    'Odpowiedź została odsłonięta na ekranie TV'
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={busyForCurrentState}
-                  onClick={() => void runAction('REVEAL', () => nextRoundInRoom(room))}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-amber-400 px-6 py-5 text-lg font-black text-slate-950 shadow-lg shadow-amber-500/25 active:scale-[0.98] disabled:opacity-50"
-                >
-                  {room.currentRound >= room.totalRounds ? 'Dalej — pokaż podium' : 'Dalej'}
-                  <ArrowRight className="h-6 w-6" />
-                </button>
-              </div>
+              <button
+                type="button"
+                disabled={busyForCurrentState}
+                onClick={() => void runAction('BUZZED', () => revealNoWinnerInRoom(room))}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-2.5 text-xs font-semibold text-slate-300 active:scale-[0.98] disabled:opacity-50"
+              >
+                <Eye className="h-4 w-4" />
+                Pokaż odpowiedź na TV (nikt nie odpowiada)
+              </button>
             )}
           </div>
         )}
 
         {room.status === 'FINISHED' && (
-          <div className="studio-card flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center">
-            <h2 className="font-display text-3xl font-black text-amber-400">Gra zakończona!</h2>
-            <p className="mt-2 text-sm text-slate-300">
-              Spójrz na podium na ekranie TV. Możesz rozpocząć rewanż przyciskiem{' '}
-              <strong>„Zagraj ponownie”</strong> na ekranie TV.
-            </p>
+          <div className="studio-card flex flex-1 flex-col justify-between rounded-3xl p-6 text-center">
+            <div className="my-auto">
+              <h2 className="font-display text-3xl font-black text-amber-400">Gra zakończona!</h2>
+              <p className="mt-2 text-sm text-slate-300">
+                Podium jest widoczne na ekranie TV. Możesz od razu rozpocząć rewanż.
+              </p>
+              {rankedPlayers.length > 0 && (
+                <div className="mt-4 flex flex-col gap-1.5 text-left">
+                  {rankedPlayers.slice(0, 3).map((p, idx) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2 text-sm"
+                    >
+                      <span className="font-bold text-white">
+                        #{idx + 1} {p.name}
+                      </span>
+                      <span className="font-bold tabular-nums text-amber-300">{p.score} pkt</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={busyForCurrentState}
+              onClick={() => void runAction('FINISHED', () => restartGameInRoom(room))}
+              className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-amber-400 px-6 py-4 text-base font-black text-slate-950 shadow-lg shadow-amber-500/20 active:scale-[0.98] disabled:opacity-50"
+            >
+              <RotateCcw className="h-5 w-5" />
+              Zagraj ponownie
+            </button>
           </div>
         )}
 

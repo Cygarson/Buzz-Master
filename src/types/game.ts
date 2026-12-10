@@ -70,6 +70,7 @@ export interface RoomDoc {
   lastOutcome: LastOutcome;
   wrongAnswerNonce: number;
   gameVersion: number;
+  revision?: number;
   createdAt: number;
   updatedAt: number;
 }

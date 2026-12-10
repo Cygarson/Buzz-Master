@@ -18,6 +18,7 @@ export function PlayPage() {
   const [error, setError] = useState<string | null>(null);
   const prevActiveBuzzerRef = useRef<string | null>(null);
   const leavingRef = useRef(false);
+  const reclaimingRef = useRef(false);
 
   useEffect(() => {
     if (!session || session.role !== 'player') {
@@ -28,17 +29,21 @@ export function PlayPage() {
     const unsub = subscribeToRoom(
       roomCode,
       (data) => setRoom(data),
-      () => setRoom(null),
     );
     return unsub;
   }, [roomCode, session, navigate]);
 
   useEffect(() => {
     if (!room || !session || leavingRef.current) return;
-    if (!room.players[session.sessionId]) {
-      void joinAsPlayer(roomCode, session.sessionId, session.nick).catch(() => {
-        navigate(`/room/${roomCode}/join`, { replace: true });
-      });
+    if (!room.players[session.sessionId] && !reclaimingRef.current) {
+      reclaimingRef.current = true;
+      void joinAsPlayer(roomCode, session.sessionId, session.nick)
+        .catch(() => {
+          navigate(`/room/${roomCode}/join`, { replace: true });
+        })
+        .finally(() => {
+          reclaimingRef.current = false;
+        });
     }
   }, [room, session, roomCode, navigate]);
 
@@ -130,7 +135,7 @@ export function PlayPage() {
     buzzSubtitle = `${otherBuzzerName} zgłosił(a) się pierwszy(a)`;
   } else if (room.status === 'OPEN') {
     buzzTheme = 'green';
-    buzzTitle = 'BUZZ!';
+    buzzTitle = isBuzzing ? 'ZGŁASZANIE...' : 'BUZZ!';
     buzzSubtitle = 'KLIKNIJ JAK NAJSZYBCIEJ!';
   } else if (room.status === 'REVEAL') {
     buzzTheme = 'gray';

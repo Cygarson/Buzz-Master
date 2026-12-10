@@ -30,6 +30,7 @@ import {
   startGameInRoom,
   subscribeToRoom,
   updateLobbySettings,
+  type ConnectionStatus,
 } from '../services/roomService';
 import type { CategoryId, RoomDoc } from '../types/game';
 import {
@@ -59,6 +60,7 @@ export function TvPage() {
   const roomCode = code.toUpperCase();
 
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('live');
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export function TvPage() {
     const unsub = subscribeToRoom(
       roomCode,
       (data) => setRoom(data),
-      () => setRoom(null),
+      (status) => setConnectionStatus(status),
     );
     return unsub;
   }, [roomCode]);
@@ -209,7 +211,7 @@ export function TvPage() {
   }
 
   return (
-    <div className="studio-bg flex h-screen flex-col overflow-hidden px-6 py-4 lg:px-10 lg:py-5">
+    <div className="studio-bg flex min-h-screen flex-col px-6 py-4 lg:h-screen lg:overflow-hidden lg:px-10 lg:py-5">
       {/* Pasek nagłówka TV */}
       <header className="mb-4 flex shrink-0 items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -222,6 +224,20 @@ export function TvPage() {
           </Link>
           <span className="font-display rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-1 text-base font-bold tracking-[0.22em] text-amber-300">
             {room.code}
+          </span>
+          <span
+            className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold sm:inline-flex ${
+              connectionStatus === 'live'
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                : 'border-amber-500/35 bg-amber-500/10 text-amber-300'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                connectionStatus === 'live' ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'
+              }`}
+            />
+            {connectionStatus === 'live' ? 'Na żywo' : 'Synchronizacja...'}
           </span>
           {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
             <span className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-1 text-base font-semibold text-slate-200">

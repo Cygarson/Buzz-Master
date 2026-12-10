@@ -24,7 +24,6 @@ export function JoinPage() {
     const unsub = subscribeToRoom(
       roomCode,
       (data) => setRoom(data),
-      () => setRoom(null),
     );
     return unsub;
   }, [roomCode]);
@@ -156,7 +155,7 @@ export function JoinPage() {
                     {role === 'player' && <UserCheck className="h-4 w-4 text-cyan-300" />}
                   </div>
                   <p className="text-xs text-slate-300">
-                    Buzzer w telefonie, wybór kategorii i walka o punkty.
+                    Buzzer w telefonie, słowny wybór kategorii i walka o punkty.
                   </p>
                 </div>
               </button>
@@ -199,7 +198,7 @@ export function JoinPage() {
                     </p>
                   ) : (
                     <p className="text-xs text-slate-300">
-                      Czyta pytania, widzi odpowiedzi i steruje buzzerami.
+                      Wybiera kategorie z listy, czyta pytania, widzi odpowiedzi i steruje grą.
                     </p>
                   )}
                 </div>
