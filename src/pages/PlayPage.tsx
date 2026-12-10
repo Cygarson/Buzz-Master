@@ -6,6 +6,7 @@ import { joinAsPlayer, pressBuzzerInRoom, subscribeToRoom } from '../services/ro
 import type { RoomDoc } from '../types/game';
 import { getRankedPlayers } from '../utils/gameLogic';
 import { getRoomSession } from '../utils/session';
+import { APP_VERSION } from '../version';
 
 export function PlayPage() {
   const { code = '' } = useParams();
@@ -19,6 +20,7 @@ export function PlayPage() {
   const prevActiveBuzzerRef = useRef<string | null>(null);
   const leavingRef = useRef(false);
   const reclaimingRef = useRef(false);
+  const buzzLockRef = useRef(false);
 
   useEffect(() => {
     if (!session || session.role !== 'player') {
@@ -89,10 +91,11 @@ export function PlayPage() {
   const myRank = rankedPlayers.findIndex((p) => p.id === session.sessionId) + 1;
 
   async function handleBuzz() {
-    if (!room || !session || isBuzzing) return;
+    if (!room || !session || isBuzzing || buzzLockRef.current) return;
     const isBlocked = room.blockedPlayerIds.includes(session.sessionId);
     if (room.status !== 'OPEN' || isBlocked) return;
 
+    buzzLockRef.current = true;
     setIsBuzzing(true);
     setError(null);
     try {
@@ -100,6 +103,7 @@ export function PlayPage() {
     } catch {
       // Transakcja rozstrzygnie wyścig atomowo
     } finally {
+      buzzLockRef.current = false;
       setIsBuzzing(false);
     }
   }
@@ -163,7 +167,7 @@ export function PlayPage() {
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">{myNick}</p>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-              Pokój {room.code}
+              Pokój {room.code} • {APP_VERSION}
             </p>
           </div>
         </div>
@@ -192,7 +196,7 @@ export function PlayPage() {
           </div>
           <h1 className="font-display text-2xl font-bold text-white">Jesteś w grze!</h1>
           <p className="mt-2 max-w-xs text-sm text-slate-300">
-            Spójrz na ekran TV. Rozgrywka rozpocznie się, gdy wszyscy dołączą.
+            Czekamy aż Prowadzący rozpocznie grę na swoim telefonie.
           </p>
           <div className="mt-5 rounded-full border border-slate-700 bg-slate-900/80 px-4 py-1.5 text-xs font-semibold text-slate-300">
             Uczestników w pokoju: <strong className="text-white">{rankedPlayers.length}</strong>
@@ -255,6 +259,11 @@ export function PlayPage() {
             onPointerDown={(e) => {
               if (buzzTheme === 'green') {
                 e.preventDefault();
+                void handleBuzz();
+              }
+            }}
+            onClick={() => {
+              if (buzzTheme === 'green') {
                 void handleBuzz();
               }
             }}

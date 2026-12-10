@@ -40,6 +40,30 @@ function getRoomRef(code: string) {
   return doc(requireDb(), 'rooms', code.toUpperCase());
 }
 
+function getRoomSignature(room: RoomDoc): string {
+  const playerScores = Object.entries(room.players)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([id, p]) => `${id}:${p.name}:${p.score}`)
+    .join(',');
+  return [
+    room.status,
+    room.updatedAt,
+    room.activeBuzzerId ?? '',
+    room.currentQuestionId ?? '',
+    room.currentCategoryId ?? '',
+    room.categoryPickerId ?? '',
+    room.currentRound,
+    room.totalRounds,
+    room.hostId ?? '',
+    room.hostName ?? '',
+    room.wrongAnswerNonce,
+    room.gameVersion,
+    room.blockedPlayerIds.join(','),
+    room.activeCategories.join(','),
+    playerScores,
+  ].join('|');
+}
+
 export async function createRoom(): Promise<string> {
   const firestore = requireDb();
 
@@ -77,12 +101,11 @@ export function subscribeToRoom(
 
   const ref = getRoomRef(normalized);
   let disposed = false;
-  let latestRevision = -1;
-  let latestGameVersion = -1;
+  let lastStateSignature = '';
   let lastServerEventAt = 0;
   let inFlight = false;
 
-  const deliverSnapshot = (data: RoomDoc | null, fromServer: boolean) => {
+  const deliverSnapshot = (data: RoomDoc | null, fromServer: boolean, fromPoll = false) => {
     if (disposed) return;
 
     if (data === null) {
@@ -93,24 +116,18 @@ export function subscribeToRoom(
       return;
     }
 
-    const rev = data.revision ?? 0;
-    const gv = data.gameVersion ?? 1;
-
-    if (
-      latestRevision >= 0 &&
-      (gv < latestGameVersion || (gv === latestGameVersion && rev < latestRevision))
-    ) {
-      return;
-    }
-
-    latestRevision = rev;
-    latestGameVersion = gv;
+    const sig = getRoomSignature(data);
 
     if (fromServer) {
       lastServerEventAt = Date.now();
       onStatusChange?.('live');
     }
 
+    if (fromPoll && sig === lastStateSignature) {
+      return;
+    }
+
+    lastStateSignature = sig;
     onData(data);
   };
 
@@ -121,9 +138,9 @@ export function subscribeToRoom(
     try {
       const snap = await getDocFromServer(ref);
       if (!snap.exists()) {
-        deliverSnapshot(null, true);
+        deliverSnapshot(null, true, true);
       } else {
-        deliverSnapshot(snap.data() as RoomDoc, true);
+        deliverSnapshot(snap.data() as RoomDoc, true, true);
       }
     } catch {
       if (!disposed) {
@@ -167,11 +184,11 @@ export function subscribeToRoom(
     if (
       !disposed &&
       document.visibilityState === 'visible' &&
-      Date.now() - lastServerEventAt >= 2000
+      Date.now() - lastServerEventAt >= 2500
     ) {
       void syncFromServer();
     }
-  }, 2500);
+  }, 3000);
 
   return () => {
     disposed = true;
@@ -341,8 +358,9 @@ export async function selectRandomCategoryByHost(room: RoomDoc): Promise<void> {
 export async function unlockBuzzersInRoom(room: RoomDoc): Promise<void> {
   const next = unlockBuzzers(room, Date.now());
   await updateDoc(getRoomRef(room.code), {
-    status: next.status,
-    activeBuzzerId: next.activeBuzzerId,
+    status: 'OPEN',
+    activeBuzzerId: null,
+    blockedPlayerIds: [],
     revision: increment(1),
     updatedAt: next.updatedAt,
   });

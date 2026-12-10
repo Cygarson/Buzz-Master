@@ -47,6 +47,7 @@ import {
   validateLobbyStart,
 } from '../utils/gameLogic';
 import { getRoomSession } from '../utils/session';
+import { APP_VERSION } from '../version';
 
 export function HostPage() {
   const { code = '' } = useParams();
@@ -185,7 +186,7 @@ export function HostPage() {
               />
             </div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-              Prowadzący • {room.code}
+              Prowadzący • {room.code} • {APP_VERSION}
             </p>
           </div>
         </div>
@@ -371,7 +372,7 @@ export function HostPage() {
                   >
                     <CheckCircle2 className="h-7 w-7" />
                     <span className="text-base">Dobrze</span>
-                    <span className="text-xs font-bold opacity-85">+{POINTS_CORRECT} pkt</span>
+                    <span className="text-xs font-bold opacity-85">{`+${POINTS_CORRECT} pkt`}</span>
                   </button>
 
                   <button
@@ -382,7 +383,7 @@ export function HostPage() {
                   >
                     <XCircle className="h-7 w-7" />
                     <span className="text-base">Źle</span>
-                    <span className="text-xs font-bold opacity-90">{POINTS_WRONG} pkt</span>
+                    <span className="text-xs font-bold opacity-90">{`${POINTS_WRONG} pkt`}</span>
                   </button>
                 </div>
               </div>

@@ -7,7 +7,6 @@ import {
   Lock,
   Medal,
   Mic,
-  Play,
   RotateCcw,
   Sparkles,
   Trophy,
@@ -27,11 +26,11 @@ import {
 } from '../data/questionsLoader';
 import {
   restartGameInRoom,
-  startGameInRoom,
   subscribeToRoom,
   updateLobbySettings,
   type ConnectionStatus,
 } from '../services/roomService';
+import { APP_VERSION } from '../version';
 import type { CategoryId, RoomDoc } from '../types/game';
 import {
   POINTS_CORRECT,
@@ -155,7 +154,7 @@ export function TvPage() {
     return <RoomNotFound code={roomCode} />;
   }
 
-  const joinUrl = `${window.location.origin}/?room=${room.code}`;
+  const joinUrl = `${window.location.origin}/?room=${room.code}&v=${APP_VERSION}`;
   const currentCategory = getCategoryMeta(room.currentCategoryId);
   const currentQuestion = getQuestionById(room.currentQuestionId);
   const pickerPlayer = room.categoryPickerId ? room.players[room.categoryPickerId] : null;
@@ -181,20 +180,6 @@ export function TvPage() {
       ? room.activeCategories.filter((id) => id !== catId)
       : [...room.activeCategories, catId];
     await updateLobbySettings(room.code, { activeCategories: next });
-  }
-
-  async function handleStartGame() {
-    if (!room) return;
-    setActionError(null);
-    setBusy(true);
-    try {
-      await unlockAudio();
-      await startGameInRoom(room);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Nie udało się rozpocząć gry.');
-    } finally {
-      setBusy(false);
-    }
   }
 
   async function handleRestart() {
@@ -238,6 +223,9 @@ export function TvPage() {
               }`}
             />
             {connectionStatus === 'live' ? 'Na żywo' : 'Synchronizacja...'}
+          </span>
+          <span className="hidden rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-slate-400 md:inline-block">
+            {APP_VERSION}
           </span>
           {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
             <span className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-1 text-base font-semibold text-slate-200">
@@ -465,20 +453,16 @@ export function TvPage() {
               </div>
 
               <div className="mt-5 pt-2">
-                {lobbyValidation && !lobbyValidation.canStart && (
-                  <p className="mb-2.5 text-center text-sm font-semibold text-amber-300">
+                {lobbyValidation && !lobbyValidation.canStart ? (
+                  <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 px-5 py-4 text-center text-base font-semibold text-amber-200">
                     {lobbyValidation.reason}
-                  </p>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 px-5 py-4 text-center text-base font-bold text-emerald-200 shadow-[0_0_24px_rgba(16,185,129,0.15)]">
+                    Wszystko gotowe! Prowadzący może kliknąć{' '}
+                    <span className="text-amber-300">„Rozpocznij grę”</span> na swoim telefonie.
+                  </div>
                 )}
-                <button
-                  type="button"
-                  disabled={!lobbyValidation?.canStart || busy}
-                  onClick={handleStartGame}
-                  className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 px-6 py-4 text-xl font-black text-slate-950 shadow-xl shadow-amber-500/25 transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Play className="h-6 w-6 fill-slate-950" />
-                  {busy ? 'Uruchamianie...' : 'Rozpocznij grę'}
-                </button>
               </div>
             </div>
           </div>
