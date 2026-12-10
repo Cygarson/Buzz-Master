@@ -23,7 +23,6 @@ import {
   revealNoWinner,
   selectCategory,
   startGame,
-  triggerBuzzer,
   unlockBuzzers,
 } from '../utils/gameLogic';
 
@@ -192,67 +191,57 @@ export async function updateLobbySettings(
   });
 }
 
-export async function startGameInRoom(code: string): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const next = startGame(room, ALL_QUESTIONS, Math.random, Date.now());
-    tx.set(ref, next);
+export async function startGameInRoom(room: RoomDoc): Promise<void> {
+  const next = startGame(room, ALL_QUESTIONS, Math.random, Date.now());
+  await updateDoc(getRoomRef(room.code), {
+    status: next.status,
+    currentRound: next.currentRound,
+    categoryPickerId: next.categoryPickerId,
+    currentCategoryId: next.currentCategoryId,
+    currentQuestionId: next.currentQuestionId,
+    activeBuzzerId: next.activeBuzzerId,
+    blockedPlayerIds: next.blockedPlayerIds,
+    lastOutcome: next.lastOutcome,
+    updatedAt: next.updatedAt,
   });
 }
 
 export async function selectCategoryInRoom(
-  code: string,
+  room: RoomDoc,
   categoryId: CategoryId,
 ): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const next = selectCategory(room, categoryId, ALL_QUESTIONS, Math.random, Date.now());
-    tx.set(ref, next);
+  const next = selectCategory(room, categoryId, ALL_QUESTIONS, Math.random, Date.now());
+  await updateDoc(getRoomRef(room.code), {
+    status: next.status,
+    currentCategoryId: next.currentCategoryId,
+    currentQuestionId: next.currentQuestionId,
+    usedQuestionIds: next.usedQuestionIds,
+    activeBuzzerId: next.activeBuzzerId,
+    blockedPlayerIds: next.blockedPlayerIds,
+    lastOutcome: next.lastOutcome,
+    updatedAt: next.updatedAt,
   });
 }
 
-export async function selectRandomCategoryByHost(code: string): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const categoryId = drawRandomAvailableCategory(
-      room.activeCategories,
-      room.usedQuestionIds,
-      ALL_QUESTIONS,
-      Math.random,
-    );
-    if (!categoryId) {
-      throw new Error('Brak dostępnych pytań w aktywnych kategoriach.');
-    }
-    const next = selectCategory(room, categoryId, ALL_QUESTIONS, Math.random, Date.now());
-    tx.set(ref, next);
-  });
+export async function selectRandomCategoryByHost(room: RoomDoc): Promise<void> {
+  const categoryId = drawRandomAvailableCategory(
+    room.activeCategories,
+    room.usedQuestionIds,
+    ALL_QUESTIONS,
+    Math.random,
+  );
+  if (!categoryId) {
+    throw new Error('Brak dostępnych pytań w aktywnych kategoriach.');
+  }
+  await selectCategoryInRoom(room, categoryId);
 }
 
-export async function unlockBuzzersInRoom(code: string): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const next = unlockBuzzers(room, Date.now());
-    tx.set(ref, next);
+export async function unlockBuzzersInRoom(room: RoomDoc): Promise<void> {
+  const next = unlockBuzzers(room, Date.now());
+  await updateDoc(getRoomRef(room.code), {
+    status: next.status,
+    activeBuzzerId: next.activeBuzzerId,
+    updatedAt: next.updatedAt,
   });
 }
 
@@ -274,90 +263,95 @@ export async function pressBuzzerInRoom(code: string, playerId: string): Promise
       return false;
     }
 
-    const next = triggerBuzzer(room, playerId, Date.now());
-    tx.set(ref, next);
+    tx.update(ref, {
+      status: 'BUZZED',
+      activeBuzzerId: playerId,
+      updatedAt: Date.now(),
+    });
     return true;
   });
 }
 
-export async function markCorrectInRoom(code: string): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const next = markAnswerCorrect(room, Date.now());
-    tx.set(ref, next);
+export async function markCorrectInRoom(room: RoomDoc): Promise<void> {
+  const next = markAnswerCorrect(room, Date.now());
+  const winnerId = room.activeBuzzerId!;
+  await updateDoc(getRoomRef(room.code), {
+    status: next.status,
+    categoryPickerId: next.categoryPickerId,
+    [`players.${winnerId}.score`]: next.players[winnerId].score,
+    lastOutcome: next.lastOutcome,
+    updatedAt: next.updatedAt,
   });
 }
 
-export async function markWrongInRoom(code: string): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const next = markAnswerWrong(room, Date.now());
-    tx.set(ref, next);
+export async function markWrongInRoom(room: RoomDoc): Promise<void> {
+  const next = markAnswerWrong(room, Date.now());
+  const playerId = room.activeBuzzerId!;
+  await updateDoc(getRoomRef(room.code), {
+    status: next.status,
+    activeBuzzerId: next.activeBuzzerId,
+    blockedPlayerIds: next.blockedPlayerIds,
+    wrongAnswerNonce: next.wrongAnswerNonce,
+    [`players.${playerId}.score`]: next.players[playerId].score,
+    lastOutcome: next.lastOutcome,
+    updatedAt: next.updatedAt,
   });
 }
 
-export async function revealNoWinnerInRoom(code: string): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const next = revealNoWinner(room, Math.random, Date.now());
-    tx.set(ref, next);
+export async function revealNoWinnerInRoom(room: RoomDoc): Promise<void> {
+  const next = revealNoWinner(room, Math.random, Date.now());
+  await updateDoc(getRoomRef(room.code), {
+    status: next.status,
+    activeBuzzerId: next.activeBuzzerId,
+    categoryPickerId: next.categoryPickerId,
+    lastOutcome: next.lastOutcome,
+    updatedAt: next.updatedAt,
   });
 }
 
-export async function nextRoundInRoom(code: string): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const next = advanceFromReveal(room, ALL_QUESTIONS, Math.random, Date.now());
-    tx.set(ref, next);
+export async function nextRoundInRoom(room: RoomDoc): Promise<void> {
+  const next = advanceFromReveal(room, ALL_QUESTIONS, Math.random, Date.now());
+  await updateDoc(getRoomRef(room.code), {
+    status: next.status,
+    currentRound: next.currentRound,
+    categoryPickerId: next.categoryPickerId,
+    currentCategoryId: next.currentCategoryId,
+    currentQuestionId: next.currentQuestionId,
+    activeBuzzerId: next.activeBuzzerId,
+    blockedPlayerIds: next.blockedPlayerIds,
+    lastOutcome: next.lastOutcome,
+    updatedAt: next.updatedAt,
   });
 }
 
 export async function adjustScoreInRoom(
-  code: string,
+  room: RoomDoc,
   playerId: string,
   delta: number,
 ): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return;
-    const room = snap.data() as RoomDoc;
-    const next = adjustPlayerScore(room, playerId, delta, Date.now());
-    tx.set(ref, next);
+  const next = adjustPlayerScore(room, playerId, delta, Date.now());
+  if (!next.players[playerId]) return;
+  await updateDoc(getRoomRef(room.code), {
+    [`players.${playerId}.score`]: next.players[playerId].score,
+    updatedAt: next.updatedAt,
   });
 }
 
-export async function restartGameInRoom(code: string): Promise<void> {
-  const firestore = requireDb();
-  const ref = getRoomRef(code);
-
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Pokój nie istnieje.');
-    const room = snap.data() as RoomDoc;
-    const next = resetGameForReplay(room, Date.now());
-    tx.set(ref, next);
+export async function restartGameInRoom(room: RoomDoc): Promise<void> {
+  const next = resetGameForReplay(room, Date.now());
+  await updateDoc(getRoomRef(room.code), {
+    status: next.status,
+    players: next.players,
+    currentRound: next.currentRound,
+    usedQuestionIds: next.usedQuestionIds,
+    currentCategoryId: next.currentCategoryId,
+    currentQuestionId: next.currentQuestionId,
+    categoryPickerId: next.categoryPickerId,
+    activeBuzzerId: next.activeBuzzerId,
+    blockedPlayerIds: next.blockedPlayerIds,
+    lastOutcome: next.lastOutcome,
+    wrongAnswerNonce: next.wrongAnswerNonce,
+    gameVersion: next.gameVersion,
+    updatedAt: next.updatedAt,
   });
 }

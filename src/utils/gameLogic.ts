@@ -3,8 +3,8 @@ import type { CategoryId, Player, Question, RoomDoc } from '../types/game';
 
 export const ROUND_OPTIONS = [5, 10, 20, 30, 50] as const;
 export const DEFAULT_ROUNDS = 20;
-export const POINTS_CORRECT = 10;
-export const POINTS_WRONG = -5;
+export const POINTS_CORRECT = 1;
+export const POINTS_WRONG = -1;
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -403,7 +403,10 @@ export function revealNoWinner(
     throw new Error('Odsłonięcie odpowiedzi bez punktu jest możliwe tylko podczas pytania.');
   }
 
-  const nextPickerId = pickRandomPlayerId(room.players, [], rng);
+  const nextPickerId =
+    room.categoryPickerId && room.players[room.categoryPickerId]
+      ? room.categoryPickerId
+      : pickRandomPlayerId(room.players, [], rng);
 
   return {
     ...room,

@@ -33,6 +33,8 @@ import {
 } from '../services/roomService';
 import type { CategoryId, RoomDoc } from '../types/game';
 import {
+  POINTS_CORRECT,
+  POINTS_WRONG,
   ROUND_OPTIONS,
   getRankedPlayers,
   getRemainingCountsByCategory,
@@ -185,7 +187,7 @@ export function TvPage() {
     setBusy(true);
     try {
       await unlockAudio();
-      await startGameInRoom(room.code);
+      await startGameInRoom(room);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Nie udało się rozpocząć gry.');
     } finally {
@@ -198,7 +200,7 @@ export function TvPage() {
     setActionError(null);
     setBusy(true);
     try {
-      await restartGameInRoom(room.code);
+      await restartGameInRoom(room);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Nie udało się zresetować gry.');
     } finally {
@@ -525,7 +527,7 @@ export function TvPage() {
                 </div>
 
                 <p className="text-center text-base text-slate-400">
-                  Zwycięzca poprzedniego pytania wskazuje kategorię na swoim telefonie.
+                  Wybór słowny — powiedz Prowadzącemu, którą kategorię z ekranu TV wybierasz!
                 </p>
               </div>
             )}
@@ -591,7 +593,7 @@ export function TvPage() {
                   {room.status === 'OPEN' && room.lastOutcome.type === 'WRONG' && (
                     <div className="animate-pop-in rounded-2xl border border-rose-500/40 bg-rose-500/15 px-6 py-4 text-center">
                       <p className="text-xl font-bold text-rose-200">
-                        {room.lastOutcome.playerName} — zła odpowiedź (-5 pkt)! Buzzery nadal otwarte dla pozostałych!
+                        {room.lastOutcome.playerName} — zła odpowiedź ({POINTS_WRONG} pkt)! Buzzery nadal otwarte dla pozostałych!
                       </p>
                     </div>
                   )}
@@ -600,7 +602,7 @@ export function TvPage() {
                     <div className="animate-pop-in rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-6 py-5 text-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
                       {room.lastOutcome.type === 'CORRECT' ? (
                         <p className="mb-1 text-base font-bold text-emerald-300">
-                          Brawo {room.lastOutcome.playerName}! (+10 pkt)
+                          Brawo {room.lastOutcome.playerName}! (+{POINTS_CORRECT} pkt)
                         </p>
                       ) : (
                         <p className="mb-1 text-base font-bold text-slate-300">

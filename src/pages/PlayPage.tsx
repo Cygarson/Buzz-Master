@@ -1,17 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Crown, Lock, RefreshCw, Sparkles, Trophy, Zap } from 'lucide-react';
-import { CategoryIcon } from '../components/CategoryIcon';
 import { RoomNotFound } from '../components/RoomNotFound';
-import { ALL_QUESTIONS, CATEGORIES } from '../data/questionsLoader';
-import {
-  joinAsPlayer,
-  pressBuzzerInRoom,
-  selectCategoryInRoom,
-  subscribeToRoom,
-} from '../services/roomService';
-import type { CategoryId, RoomDoc } from '../types/game';
-import { getRankedPlayers, getRemainingCountsByCategory } from '../utils/gameLogic';
+import { joinAsPlayer, pressBuzzerInRoom, subscribeToRoom } from '../services/roomService';
+import type { RoomDoc } from '../types/game';
+import { getRankedPlayers } from '../utils/gameLogic';
 import { getRoomSession } from '../utils/session';
 
 export function PlayPage() {
@@ -22,7 +15,6 @@ export function PlayPage() {
   const session = useMemo(() => getRoomSession(roomCode), [roomCode]);
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
   const [isBuzzing, setIsBuzzing] = useState(false);
-  const [isPickingCategory, setIsPickingCategory] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const prevActiveBuzzerRef = useRef<string | null>(null);
   const leavingRef = useRef(false);
@@ -67,15 +59,6 @@ export function PlayPage() {
     }
   }, [room, session]);
 
-  const remainingCounts = useMemo(() => {
-    if (!room) return null;
-    return getRemainingCountsByCategory(
-      room.activeCategories,
-      room.usedQuestionIds,
-      ALL_QUESTIONS,
-    );
-  }, [room]);
-
   if (!session || session.role !== 'player') {
     return null;
   }
@@ -97,22 +80,8 @@ export function PlayPage() {
   const myNick = me?.name ?? session.nick;
   const isPicker = room.categoryPickerId === session.sessionId;
   const pickerName = room.categoryPickerId ? room.players[room.categoryPickerId]?.name : null;
-  const activeCategoriesMeta = CATEGORIES.filter((c) => room.activeCategories.includes(c.id));
   const rankedPlayers = getRankedPlayers(room.players);
   const myRank = rankedPlayers.findIndex((p) => p.id === session.sessionId) + 1;
-
-  async function handleSelectCategory(catId: CategoryId) {
-    if (!room || isPickingCategory) return;
-    setError(null);
-    setIsPickingCategory(true);
-    try {
-      await selectCategoryInRoom(room.code, catId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nie udało się wybrać kategorii.');
-    } finally {
-      setIsPickingCategory(false);
-    }
-  }
 
   async function handleBuzz() {
     if (!room || !session || isBuzzing) return;
@@ -226,56 +195,21 @@ export function PlayPage() {
         </main>
       )}
 
-      {/* WYBÓR KATEGORII */}
+      {/* WYBÓR KATEGORII (wybór słowny — klika Prowadzący) */}
       {room.status === 'CATEGORY_SELECT' && isPicker && (
-        <main className="flex min-h-0 flex-1 flex-col">
-          <div className="mb-2.5 shrink-0 text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Runda {room.currentRound} / {room.totalRounds}
-            </span>
-            <h1 className="font-display mt-1 text-xl font-bold text-white">Wybierz kategorię!</h1>
+        <main className="studio-card-gold flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300">
+            <Sparkles className="h-8 w-8" />
           </div>
-
-          <div className="grid min-h-0 flex-1 grid-cols-2 auto-rows-fr gap-2.5">
-            {activeCategoriesMeta.map((cat) => {
-              const remaining = remainingCounts?.[cat.id] ?? 0;
-              const exhausted = remaining === 0;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  disabled={exhausted || isPickingCategory}
-                  onClick={() => handleSelectCategory(cat.id)}
-                  className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
-                    exhausted
-                      ? 'cursor-not-allowed border-slate-800 bg-slate-950/50 opacity-35'
-                      : 'cursor-pointer border-slate-700/80 bg-slate-900/85 active:scale-[0.97]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-                      style={{
-                        backgroundColor: exhausted
-                          ? 'rgba(30,41,59,0.5)'
-                          : `${cat.accentColor}25`,
-                        color: exhausted ? '#64748b' : cat.accentColor,
-                      }}
-                    >
-                      <CategoryIcon categoryId={cat.id} className="h-4 w-4" />
-                    </span>
-                    <span className="rounded-lg bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300">
-                      {remaining}
-                    </span>
-                  </div>
-                  <span className="mt-1.5 line-clamp-2 text-xs font-bold leading-tight text-white">
-                    {cat.name}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
+            Runda {room.currentRound} / {room.totalRounds}
+          </span>
+          <h1 className="font-display mt-4 text-3xl font-black text-white">
+            Twoja kolej na wybór kategorii!
+          </h1>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-amber-100/90">
+            Spójrz na listę kategorii na ekranie TV i powiedz głośno Prowadzącemu, którą wybierasz.
+          </p>
         </main>
       )}
 
@@ -290,6 +224,9 @@ export function PlayPage() {
           </h2>
           <p className="font-display mt-2 text-3xl font-black text-amber-400">
             {pickerName ?? 'Gracz'}
+          </p>
+          <p className="mt-3 max-w-xs text-xs text-slate-400">
+            Spójrz na ekran TV — zaraz zaczynamy rundę!
           </p>
         </main>
       )}

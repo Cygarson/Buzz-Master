@@ -159,11 +159,13 @@ describe('gameLogic — full state machine, scoring, blocking & replay', () => {
     // Second player cannot buzz while BUZZED
     expect(() => triggerBuzzer(room, 'p3', 2310)).toThrowError();
 
-    // 5. Wrong answer (-5 pts, blocked on current question, returns to OPEN)
+    // 5. Wrong answer (-1 pkt, blocked on current question, returns to OPEN)
+    expect(POINTS_CORRECT).toBe(1);
+    expect(POINTS_WRONG).toBe(-1);
     room = markAnswerWrong(room, 2400);
     expect(room.status).toBe('OPEN');
     expect(room.activeBuzzerId).toBeNull();
-    expect(room.players.p2.score).toBe(POINTS_WRONG);
+    expect(room.players.p2.score).toBe(-1);
     expect(room.blockedPlayerIds).toEqual(['p2']);
     expect(room.wrongAnswerNonce).toBe(1);
     expect(room.lastOutcome.type).toBe('WRONG');
@@ -171,28 +173,28 @@ describe('gameLogic — full state machine, scoring, blocking & replay', () => {
     // Blocked player cannot buzz again on same question
     expect(() => triggerBuzzer(room, 'p2', 2450)).toThrowError();
 
-    // 6. Another player buzzes and answers correctly (+10 pts, becomes next categoryPickerId)
+    // 6. Another player buzzes and answers correctly (+1 pkt, becomes next categoryPickerId)
     room = triggerBuzzer(room, 'p3', 2500);
     room = markAnswerCorrect(room, 2600);
     expect(room.status).toBe('REVEAL');
-    expect(room.players.p3.score).toBe(POINTS_CORRECT);
+    expect(room.players.p3.score).toBe(1);
     expect(room.categoryPickerId).toBe('p3');
     expect(room.lastOutcome.type).toBe('CORRECT');
 
-    // 7. Advance to round 2
+    // 7. Advance to round 2 ("Dalej")
     room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 2700);
     expect(room.status).toBe('CATEGORY_SELECT');
     expect(room.currentRound).toBe(2);
     expect(room.categoryPickerId).toBe('p3');
     expect(room.blockedPlayerIds).toEqual([]);
 
-    // 8. Round 2: nobody guesses -> revealNoWinner -> advance -> FINISHED
+    // 8. Round 2: nobody guesses -> revealNoWinner preserves last winner ('p3') as categoryPickerId
     room = selectCategory(room, 'muzyka', ALL_QUESTIONS, () => 0, 2800);
     room = unlockBuzzers(room, 2900);
-    room = revealNoWinner(room, () => 0.5, 3000);
+    room = revealNoWinner(room, () => 0, 3000);
     expect(room.status).toBe('REVEAL');
     expect(room.lastOutcome.type).toBe('NO_ONE');
-    expect(['p1', 'p2', 'p3']).toContain(room.categoryPickerId);
+    expect(room.categoryPickerId).toBe('p3');
 
     room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 3100);
     expect(room.status).toBe('FINISHED');
@@ -223,7 +225,7 @@ describe('gameLogic — full state machine, scoring, blocking & replay', () => {
 
     expect(areAllPlayersBlocked(room)).toBe(true);
 
-    room = adjustPlayerScore(room, 'p1', 15, 1400);
-    expect(room.players.p1.score).toBe(10);
+    room = adjustPlayerScore(room, 'p1', 5, 1400);
+    expect(room.players.p1.score).toBe(4);
   });
 });
