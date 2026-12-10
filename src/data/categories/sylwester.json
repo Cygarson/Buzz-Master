@@ -1,0 +1,62 @@
+[
+  {
+    "id": "sylwester-001",
+    "categoryId": "sylwester",
+    "question": "Imię którego papieża, zmarłego 31 grudnia 335 roku, stało się nazwą zabawy kończącej rok?",
+    "answer": "Sylwestra I"
+  },
+  {
+    "id": "sylwester-002",
+    "categoryId": "sylwester",
+    "question": "Ile winogron zjadają tradycyjnie o północy w Sylwestra mieszkańcy Hiszpanii, na każde z dwunastu uderzeń zegara?",
+    "answer": "12 winogron"
+  },
+  {
+    "id": "sylwester-003",
+    "categoryId": "sylwester",
+    "question": "Które wyspy na Pacyfiku (wraz z Kiribati) jako jedne z pierwszych na Ziemi witają Nowy Rok?",
+    "answer": "Kiribati (Wyspy Line / Kiritimati)"
+  },
+  {
+    "id": "sylwester-004",
+    "categoryId": "sylwester",
+    "question": "Z jakiego francuskiego regionu musi pochodzić wino musujące, aby mogło oficjalnie nosić nazwę „szampan”?",
+    "answer": "Z Szampanii"
+  },
+  {
+    "id": "sylwester-005",
+    "categoryId": "sylwester",
+    "question": "Na którym placu w Nowym Jorku co roku w Sylwestra opuszczana jest słynna kryształowa kula?",
+    "answer": "Times Square"
+  },
+  {
+    "id": "sylwester-006",
+    "categoryId": "sylwester",
+    "question": "Jaka tradycyjna polska potrawa z kapusty i mięsa najczęściej króluje na zimowych biesiadach oraz poprawinach noworocznych?",
+    "answer": "Bigos"
+  },
+  {
+    "id": "sylwester-007",
+    "categoryId": "sylwester",
+    "question": "W którym roku po raz pierwszy wprowadzono w Europie Zachodniej kalendarz gregoriański, ustalający 1 stycznia początkiem roku?",
+    "answer": "1582 (bulla papieża Grzegorza XIII)"
+  },
+  {
+    "id": "sylwester-008",
+    "categoryId": "sylwester",
+    "question": "Jak nazywa się w Polsce ostatni dzień karnawału przed Środą Popielcową, znany z hucznych zabaw?",
+    "answer": "Śledzik (Ostatki)"
+  },
+  {
+    "id": "sylwester-009",
+    "categoryId": "sylwester",
+    "question": "Co tradycyjnie rzuca się lub rozbija w Danii o drzwi sąsiadów i przyjaciół w noc sylwestrową na znak przyjaźni i szczęścia?",
+    "answer": "Stare talerze (naczynia)"
+  },
+  {
+    "id": "sylwester-010",
+    "categoryId": "sylwester",
+    "question": "Który utwór Johanna Straussa syna tradycyjnie zamyka Koncert Noworoczny Filharmoników Wiedeńskich (po „Marszu Radetzky’ego” lub przed nim)?",
+    "answer": "Nad pięknym modrym Dunajem (oraz Marsz Radetzky’ego na bis)"
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "przyroda-001",
+    "categoryId": "przyroda",
+    "question": "Która planeta Układu Słonecznego jest największa?",
+    "answer": "Jowisz"
+  },
+  {
+    "id": "przyroda-002",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się jedyny ssak zdolny do aktywnego lotu?",
+    "answer": "Nietoperz"
+  },
+  {
+    "id": "przyroda-003",
+    "categoryId": "przyroda",
+    "question": "Jakie jest największe zwierzę żyjące obecnie (i w znanej historii) na Ziemi?",
+    "answer": "Płetwal błękitny"
+  },
+  {
+    "id": "przyroda-004",
+    "categoryId": "przyroda",
+    "question": "Ile serc ma ośmiornica?",
+    "answer": "3 serca"
+  },
+  {
+    "id": "przyroda-005",
+    "categoryId": "przyroda",
+    "question": "Która planeta słynie z najbardziej okazałych pierścieni zbudowanych głównie z lodu i skał?",
+    "answer": "Saturn"
+  },
+  {
+    "id": "przyroda-006",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się najtwardszy naturalnie występujący minerał na Ziemi (10 w skali Mohsa)?",
+    "answer": "Diament"
+  },
+  {
+    "id": "przyroda-007",
+    "categoryId": "przyroda",
+    "question": "Który ptak jest najszybszym zwierzęciem na świecie podczas lotu nurkowego?",
+    "answer": "Sokół wędrowny"
+  },
+  {
+    "id": "przyroda-008",
+    "categoryId": "przyroda",
+    "question": "W jakim polskim parku narodowym żyje na wolności największe w Polsce stado żubrów?",
+    "answer": "Białowieski Park Narodowy"
+  },
+  {
+    "id": "przyroda-009",
+    "categoryId": "przyroda",
+    "question": "Ile minut zajmuje światłu ze Słońca dotarcie do Ziemi (w przybliżeniu)?",
+    "answer": "Około 8 minut (8 minut i 20 sekund)"
+  },
+  {
+    "id": "przyroda-010",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się gaz stanowiący około 78% ziemskiej atmosfery?",
+    "answer": "Azot"
+  }
+]

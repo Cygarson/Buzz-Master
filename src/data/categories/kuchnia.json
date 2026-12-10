@@ -1,0 +1,62 @@
+[
+  {
+    "id": "kuchnia-001",
+    "categoryId": "kuchnia",
+    "question": "Z jakiego regionu Polski wywodzi się tradycyjny wędzony ser owczy zwany oscypkiem?",
+    "answer": "Z Podhala (Tatr)"
+  },
+  {
+    "id": "kuchnia-002",
+    "categoryId": "kuchnia",
+    "question": "Jaka przyprawa jest najdroższą przyprawą świata na wagę i nadaje potrawom złocisty kolor?",
+    "answer": "Szafran"
+  },
+  {
+    "id": "kuchnia-003",
+    "categoryId": "kuchnia",
+    "question": "Z jakich głównych składników powstaje klasyczne włoskie pesto genovese?",
+    "answer": "Bazylia, orzeszki piniowe, parmezan, czosnek i oliwa z oliwek"
+  },
+  {
+    "id": "kuchnia-004",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się meksykański dip przygotowywany głównie z dojrzałego awokado?",
+    "answer": "Guacamole"
+  },
+  {
+    "id": "kuchnia-005",
+    "categoryId": "kuchnia",
+    "question": "Z jakiej mąki tradycyjnie piecze się francuskie naleśniki galettes z Bretanii (i z czego robi się polską kaszę gryczaną)?",
+    "answer": "Z mąki gryczanej"
+  },
+  {
+    "id": "kuchnia-006",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynny polski chłodnik na bazie botwinki i zsiadłego mleka lub kefiru?",
+    "answer": "Chłodnik litewski"
+  },
+  {
+    "id": "kuchnia-007",
+    "categoryId": "kuchnia",
+    "question": "Z jakiego kraju pochodzi zupa pho, podawana z makaronem ryżowym i świeżymi ziołami?",
+    "answer": "Z Wietnamu"
+  },
+  {
+    "id": "kuchnia-008",
+    "categoryId": "kuchnia",
+    "question": "Jaki ser jest głównym składnikiem klasycznego włoskiego deseru tiramisu?",
+    "answer": "Mascarpone"
+  },
+  {
+    "id": "kuchnia-009",
+    "categoryId": "kuchnia",
+    "question": "Co jest podstawą japońskiego miso używanego do zupy miso?",
+    "answer": "Fermentowana soja"
+  },
+  {
+    "id": "kuchnia-010",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywają się tradycyjne poznańskie rogale wypiekane na 11 listopada z nadzieniem z białego maku?",
+    "answer": "Rogale świętomarcińskie"
+  }
+]

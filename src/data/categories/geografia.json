@@ -1,0 +1,62 @@
+[
+  {
+    "id": "geografia-001",
+    "categoryId": "geografia",
+    "question": "Jakie miasto jest stolicą Australii?",
+    "answer": "Canberra"
+  },
+  {
+    "id": "geografia-002",
+    "categoryId": "geografia",
+    "question": "Która rzeka jest najdłuższą rzeką płynącą w całości lub częściowo przez Polskę?",
+    "answer": "Wisła"
+  },
+  {
+    "id": "geografia-003",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy szczyt Tatr po polskiej stronie granicy?",
+    "answer": "Rysy (2499 m n.p.m.)"
+  },
+  {
+    "id": "geografia-004",
+    "categoryId": "geografia",
+    "question": "Przez ile państw przepływa najdłuższa rzeka Europy — Dunaj (lub w przybliżeniu ile krajów: 10, 4 czy 2)?",
+    "answer": "Przez 10 państw"
+  },
+  {
+    "id": "geografia-005",
+    "categoryId": "geografia",
+    "question": "Na jakim kontynencie leży pustynia Atakama, uważana za najsuchszą pustynię świata?",
+    "answer": "Ameryka Południowa (Chile)"
+  },
+  {
+    "id": "geografia-006",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najmniejsze państwo świata pod względem powierzchni?",
+    "answer": "Watykan"
+  },
+  {
+    "id": "geografia-007",
+    "categoryId": "geografia",
+    "question": "Które polskie jezioro ma największą powierzchnię?",
+    "answer": "Śniardwy"
+  },
+  {
+    "id": "geografia-008",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się cieśnina oddzielająca Europę od Afryki na wysokości Hiszpanii i Maroka?",
+    "answer": "Cieśnina Gibraltarska"
+  },
+  {
+    "id": "geografia-009",
+    "categoryId": "geografia",
+    "question": "W którym kraju znajduje się starożytne miasto Inków — Machu Picchu?",
+    "answer": "W Peru"
+  },
+  {
+    "id": "geografia-010",
+    "categoryId": "geografia",
+    "question": "Ile województw liczy obecnie Polska?",
+    "answer": "16 województw"
+  }
+]

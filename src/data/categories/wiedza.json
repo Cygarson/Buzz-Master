@@ -1,0 +1,62 @@
+[
+  {
+    "id": "wiedza-001",
+    "categoryId": "wiedza",
+    "question": "Jaki symbol chemiczny w układzie okresowym ma złoto?",
+    "answer": "Au"
+  },
+  {
+    "id": "wiedza-002",
+    "categoryId": "wiedza",
+    "question": "Kto namalował słynny obraz „Gwiaździsta noc”?",
+    "answer": "Vincent van Gogh"
+  },
+  {
+    "id": "wiedza-003",
+    "categoryId": "wiedza",
+    "question": "W którym roku odbyła się bitwa pod Grunwaldem?",
+    "answer": "1410"
+  },
+  {
+    "id": "wiedza-004",
+    "categoryId": "wiedza",
+    "question": "Ile stopni ma suma kątów wewnętrznych w każdym trójkącie na płaszczyźnie?",
+    "answer": "180 stopni"
+  },
+  {
+    "id": "wiedza-005",
+    "categoryId": "wiedza",
+    "question": "Kto jest autorem polskiej epopei narodowej „Pan Tadeusz”?",
+    "answer": "Adam Mickiewicz"
+  },
+  {
+    "id": "wiedza-006",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się jednostka natężenia prądu elektrycznego w układzie SI?",
+    "answer": "Amper (A)"
+  },
+  {
+    "id": "wiedza-007",
+    "categoryId": "wiedza",
+    "question": "Która polska uczona zdobyła Nagrodę Nobla zarówno z fizyki, jak i z chemii?",
+    "answer": "Maria Skłodowska-Curie"
+  },
+  {
+    "id": "wiedza-008",
+    "categoryId": "wiedza",
+    "question": "Ile kości ma dorosły człowiek w swoim szkielecie?",
+    "answer": "206 kości"
+  },
+  {
+    "id": "wiedza-009",
+    "categoryId": "wiedza",
+    "question": "W którym roku Polska wstąpiła do Unii Europejskiej?",
+    "answer": "2004 (1 maja 2004)"
+  },
+  {
+    "id": "wiedza-010",
+    "categoryId": "wiedza",
+    "question": "Jaki metal jest jedynym metalem występującym w stanie ciekłym w temperaturze pokojowej?",
+    "answer": "Rtęć"
+  }
+]

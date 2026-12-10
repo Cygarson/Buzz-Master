@@ -1,0 +1,794 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
+import {
+  Check,
+  Crown,
+  Lock,
+  Medal,
+  Mic,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Trophy,
+  Unlock,
+  Users,
+  Volume2,
+  VolumeX,
+  Zap,
+} from 'lucide-react';
+import { CategoryIcon } from '../components/CategoryIcon';
+import { RoomNotFound } from '../components/RoomNotFound';
+import {
+  ALL_QUESTIONS,
+  CATEGORIES,
+  getCategoryMeta,
+  getQuestionById,
+} from '../data/questionsLoader';
+import {
+  restartGameInRoom,
+  startGameInRoom,
+  subscribeToRoom,
+  updateLobbySettings,
+} from '../services/roomService';
+import type { CategoryId, RoomDoc } from '../types/game';
+import {
+  ROUND_OPTIONS,
+  getRankedPlayers,
+  getRemainingCountsByCategory,
+  getTotalCountsByCategory,
+  validateLobbyStart,
+} from '../utils/gameLogic';
+import {
+  isSoundEnabled,
+  playBuzzerPress,
+  playBuzzersOpen,
+  playCategoryQuestion,
+  playCorrectAnswer,
+  playPlayerJoin,
+  playPodiumFinale,
+  playWrongAnswer,
+  toggleSound,
+  unlockAudio,
+} from '../utils/soundEffects';
+
+export function TvPage() {
+  const { code = '' } = useParams();
+  const roomCode = code.toUpperCase();
+
+  const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const prevRoomRef = useRef<RoomDoc | null>(null);
+
+  useEffect(() => {
+    const unsub = subscribeToRoom(
+      roomCode,
+      (data) => setRoom(data),
+      () => setRoom(null),
+    );
+    return unsub;
+  }, [roomCode]);
+
+  // Odblokowanie AudioContext przy pierwszej interakcji na ekranie TV
+  useEffect(() => {
+    const handleFirstInteraction = () => {
+      void unlockAudio();
+    };
+    window.addEventListener('pointerdown', handleFirstInteraction, { once: true });
+    window.addEventListener('keydown', handleFirstInteraction, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+    };
+  }, []);
+
+  // Odtwarzanie efektów dźwiękowych na podstawie przejść stanów w Firestore
+  useEffect(() => {
+    if (!room) return;
+    const prev = prevRoomRef.current;
+    prevRoomRef.current = room;
+
+    if (!prev) return; // Pomiń pierwszy snapshot przy załadowaniu strony
+
+    const prevPlayerCount = Object.keys(prev.players).length;
+    const nextPlayerCount = Object.keys(room.players).length;
+    if (nextPlayerCount > prevPlayerCount) {
+      playPlayerJoin();
+    }
+
+    if (room.status === 'LOCKED' && prev.status !== 'LOCKED') {
+      playCategoryQuestion();
+    } else if (room.status === 'OPEN' && prev.status === 'LOCKED') {
+      playBuzzersOpen();
+    } else if (room.status === 'BUZZED' && prev.status !== 'BUZZED') {
+      playBuzzerPress();
+    } else if (
+      room.status === 'REVEAL' &&
+      prev.status !== 'REVEAL' &&
+      room.lastOutcome.type === 'CORRECT'
+    ) {
+      playCorrectAnswer();
+    } else if (room.wrongAnswerNonce > prev.wrongAnswerNonce) {
+      playWrongAnswer();
+    } else if (room.status === 'FINISHED' && prev.status !== 'FINISHED') {
+      playPodiumFinale();
+    }
+  }, [room]);
+
+  const totalCounts = useMemo(() => getTotalCountsByCategory(ALL_QUESTIONS), []);
+
+  const remainingCounts = useMemo(() => {
+    if (!room) return totalCounts;
+    return getRemainingCountsByCategory(
+      room.activeCategories,
+      room.usedQuestionIds,
+      ALL_QUESTIONS,
+    );
+  }, [room, totalCounts]);
+
+  const rankedPlayers = useMemo(
+    () => (room ? getRankedPlayers(room.players) : []),
+    [room],
+  );
+
+  const lobbyValidation = useMemo(
+    () => (room ? validateLobbyStart(room, ALL_QUESTIONS) : null),
+    [room],
+  );
+
+  if (room === undefined) {
+    return (
+      <div className="studio-bg flex h-screen items-center justify-center text-2xl text-slate-300">
+        Łączenie z pokojem <span className="ml-2 font-bold text-amber-400">{roomCode}</span>...
+      </div>
+    );
+  }
+
+  if (room === null) {
+    return <RoomNotFound code={roomCode} />;
+  }
+
+  const joinUrl = `${window.location.origin}/?room=${room.code}`;
+  const currentCategory = getCategoryMeta(room.currentCategoryId);
+  const currentQuestion = getQuestionById(room.currentQuestionId);
+  const pickerPlayer = room.categoryPickerId ? room.players[room.categoryPickerId] : null;
+  const activeBuzzerPlayer = room.activeBuzzerId ? room.players[room.activeBuzzerId] : null;
+  const participantsList = Object.values(room.players).sort((a, b) => a.joinedAt - b.joinedAt);
+
+  function handleToggleSound() {
+    const next = toggleSound();
+    setSoundOn(next);
+  }
+
+  async function handleRoundsChange(rounds: number) {
+    if (!room || room.status !== 'LOBBY') return;
+    setActionError(null);
+    await updateLobbySettings(room.code, { totalRounds: rounds });
+  }
+
+  async function handleToggleCategory(catId: CategoryId) {
+    if (!room || room.status !== 'LOBBY') return;
+    setActionError(null);
+    const exists = room.activeCategories.includes(catId);
+    const next = exists
+      ? room.activeCategories.filter((id) => id !== catId)
+      : [...room.activeCategories, catId];
+    await updateLobbySettings(room.code, { activeCategories: next });
+  }
+
+  async function handleStartGame() {
+    if (!room) return;
+    setActionError(null);
+    setBusy(true);
+    try {
+      await unlockAudio();
+      await startGameInRoom(room.code);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Nie udało się rozpocząć gry.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRestart() {
+    if (!room) return;
+    setActionError(null);
+    setBusy(true);
+    try {
+      await restartGameInRoom(room.code);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Nie udało się zresetować gry.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="studio-bg flex h-screen flex-col overflow-hidden px-6 py-4 lg:px-10 lg:py-5">
+      {/* Pasek nagłówka TV */}
+      <header className="mb-4 flex shrink-0 items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/"
+            className="font-display flex items-center gap-2 text-2xl font-bold tracking-tight text-white hover:opacity-90"
+          >
+            <Zap className="h-7 w-7 fill-amber-400 text-amber-400" />
+            BUZZ <span className="text-amber-400">MASTER</span>
+          </Link>
+          <span className="font-display rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-1 text-base font-bold tracking-[0.22em] text-amber-300">
+            {room.code}
+          </span>
+          {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
+            <span className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-1 text-base font-semibold text-slate-200">
+              Runda <span className="font-bold text-amber-400">{room.currentRound}</span> /{' '}
+              {room.totalRounds}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          {room.hostName && (
+            <div className="hidden items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-1.5 text-sm font-medium text-amber-200 md:flex">
+              <Mic className="h-4 w-4 text-amber-400" />
+              Prowadzący: <span className="font-bold text-white">{room.hostName}</span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            className={`flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold transition ${
+              soundOn
+                ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                : 'border-slate-700 bg-slate-900/80 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            Dźwięk: {soundOn ? 'WŁ' : 'WYŁ'}
+          </button>
+        </div>
+      </header>
+
+      {actionError && (
+        <div className="mb-3 shrink-0 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-center text-sm font-semibold text-rose-200">
+          {actionError}
+        </div>
+      )}
+
+      {/* STAN 1: LOBBY */}
+      {room.status === 'LOBBY' && (
+        <main className="grid min-h-0 flex-1 grid-cols-12 gap-6">
+          {/* Lewa kolumna: QR + Kod + Prowadzący + Gracze */}
+          <div className="col-span-12 flex min-h-0 flex-col gap-4 lg:col-span-5">
+            <div className="studio-card-gold flex items-center gap-6 rounded-3xl p-5">
+              <div className="shrink-0 rounded-2xl bg-white p-3 shadow-xl">
+                <QRCodeSVG value={joinUrl} size={148} level="M" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
+                  Zeskanuj telefonem lub wejdź
+                </p>
+                <p className="mt-1 truncate text-sm text-slate-300">{window.location.origin}</p>
+                <div className="mt-2">
+                  <span className="text-xs uppercase tracking-wider text-slate-400">
+                    Kod pokoju
+                  </span>
+                  <div className="font-display text-5xl font-black tracking-[0.22em] text-white">
+                    {room.code}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Prowadzący */}
+            <div className="studio-card flex items-center justify-between rounded-2xl px-5 py-3.5">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                    room.hostId
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  <Mic className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Prowadzący
+                  </p>
+                  <p className="text-lg font-bold text-white">
+                    {room.hostName ?? 'Oczekiwanie na dołączenie...'}
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  room.hostId
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                {room.hostId ? 'Gotowy' : 'Brak'}
+              </span>
+            </div>
+
+            {/* Lista uczestników */}
+            <div className="studio-card flex min-h-0 flex-1 flex-col rounded-3xl p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-lg font-bold text-white">
+                  <Users className="h-5 w-5 text-cyan-400" />
+                  Uczestnicy
+                </div>
+                <span className="rounded-full bg-cyan-500/15 px-3 py-0.5 text-sm font-bold text-cyan-300">
+                  {participantsList.length}
+                </span>
+              </div>
+
+              {participantsList.length === 0 ? (
+                <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-slate-700/80 p-4 text-center text-sm text-slate-400">
+                  Zeskanuj kod QR telefonami i wybierz rolę „Uczestnik”.
+                </div>
+              ) : (
+                <div className="grid auto-rows-max grid-cols-2 gap-2.5 overflow-y-auto pr-1">
+                  {participantsList.map((player) => (
+                    <div
+                      key={player.id}
+                      className="animate-pop-in flex items-center gap-2.5 rounded-xl border border-slate-700/70 bg-slate-900/75 px-3.5 py-2.5"
+                    >
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400" />
+                      <span className="truncate text-base font-semibold text-white">
+                        {player.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Prawa kolumna: Liczba rund + Kategorie + Start */}
+          <div className="col-span-12 flex min-h-0 flex-col gap-4 lg:col-span-7">
+            <div className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-6">
+              <div>
+                <div className="mb-5">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <span className="text-sm font-bold uppercase tracking-wider text-slate-300">
+                      Liczba rund
+                    </span>
+                    <span className="text-sm text-slate-400">
+                      Dostępne pytania:{' '}
+                      <strong
+                        className={
+                          lobbyValidation &&
+                          lobbyValidation.availableQuestions < room.totalRounds
+                            ? 'text-rose-400'
+                            : 'text-emerald-400'
+                        }
+                      >
+                        {lobbyValidation?.availableQuestions ?? 0}
+                      </strong>
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-2.5">
+                    {ROUND_OPTIONS.map((count) => {
+                      const active = room.totalRounds === count;
+                      return (
+                        <button
+                          key={count}
+                          type="button"
+                          onClick={() => handleRoundsChange(count)}
+                          className={`font-display cursor-pointer rounded-2xl border py-3 text-xl font-bold transition ${
+                            active
+                              ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20'
+                              : 'border-slate-700 bg-slate-900/70 text-slate-200 hover:border-slate-500'
+                          }`}
+                        >
+                          {count}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <span className="text-sm font-bold uppercase tracking-wider text-slate-300">
+                      Aktywne kategorie ({room.activeCategories.length} / {CATEGORIES.length})
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {CATEGORIES.map((cat) => {
+                      const enabled = room.activeCategories.includes(cat.id);
+                      const count = totalCounts[cat.id] ?? 0;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => handleToggleCategory(cat.id)}
+                          className={`flex cursor-pointer items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-left transition ${
+                            enabled
+                              ? 'border-cyan-400/50 bg-slate-900/90 text-white'
+                              : 'border-slate-800 bg-slate-950/50 text-slate-500'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                              style={{
+                                backgroundColor: enabled
+                                  ? `${cat.accentColor}22`
+                                  : 'rgba(30,41,59,0.5)',
+                                color: enabled ? cat.accentColor : '#64748b',
+                              }}
+                            >
+                              <CategoryIcon categoryId={cat.id} className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-semibold">{cat.name}</div>
+                              <div className="text-xs text-slate-400">{count} pytań</div>
+                            </div>
+                          </div>
+                          <div
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${
+                              enabled
+                                ? 'border-cyan-400 bg-cyan-400 text-slate-950'
+                                : 'border-slate-700 bg-slate-900'
+                            }`}
+                          >
+                            {enabled && <Check className="h-4 w-4 stroke-[3]" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-2">
+                {lobbyValidation && !lobbyValidation.canStart && (
+                  <p className="mb-2.5 text-center text-sm font-semibold text-amber-300">
+                    {lobbyValidation.reason}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  disabled={!lobbyValidation?.canStart || busy}
+                  onClick={handleStartGame}
+                  className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 px-6 py-4 text-xl font-black text-slate-950 shadow-xl shadow-amber-500/25 transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Play className="h-6 w-6 fill-slate-950" />
+                  {busy ? 'Uruchamianie...' : 'Rozpocznij grę'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* STAN 2–6: ROZGRYWKA */}
+      {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
+        <main className="grid min-h-0 flex-1 grid-cols-12 gap-6">
+          {/* Scena główna pytania / wyboru kategorii */}
+          <section className="col-span-12 flex min-h-0 flex-col lg:col-span-8">
+            {room.status === 'CATEGORY_SELECT' && (
+              <div className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-7">
+                <div className="text-center">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/15 px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-amber-300">
+                    <Sparkles className="h-4 w-4" />
+                    Wybór kategorii
+                  </span>
+                  <h2 className="font-display mt-4 text-4xl font-bold text-white xl:text-5xl">
+                    Kategorię wybiera teraz:{' '}
+                    <span className="text-amber-400">
+                      {pickerPlayer?.name ?? 'Gracz'}
+                    </span>
+                  </h2>
+                </div>
+
+                <div className="my-auto grid grid-cols-2 gap-3.5 py-4">
+                  {CATEGORIES.filter((c) => room.activeCategories.includes(c.id)).map(
+                    (cat) => {
+                      const rem = remainingCounts[cat.id] ?? 0;
+                      const exhausted = rem === 0;
+                      return (
+                        <div
+                          key={cat.id}
+                          className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 transition ${
+                            exhausted
+                              ? 'border-slate-800 bg-slate-950/50 opacity-40'
+                              : 'border-slate-700/80 bg-slate-900/75'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                              style={{
+                                backgroundColor: `${cat.accentColor}22`,
+                                color: cat.accentColor,
+                              }}
+                            >
+                              <CategoryIcon categoryId={cat.id} className="h-5 w-5" />
+                            </span>
+                            <span className="truncate text-lg font-bold text-white">
+                              {cat.name}
+                            </span>
+                          </div>
+                          <span className="ml-2 shrink-0 rounded-xl bg-slate-800 px-3 py-1 text-sm font-bold text-slate-300">
+                            {rem} pyt.
+                          </span>
+                        </div>
+                      );
+                    },
+                  )}
+                </div>
+
+                <p className="text-center text-base text-slate-400">
+                  Zwycięzca poprzedniego pytania wskazuje kategorię na swoim telefonie.
+                </p>
+              </div>
+            )}
+
+            {room.status !== 'CATEGORY_SELECT' && (
+              <div className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8">
+                {/* Górne pigułki: Kategoria + Status Buzzerów */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {currentCategory && (
+                    <div
+                      className={`inline-flex items-center gap-2.5 rounded-2xl border px-4 py-2 text-lg font-bold ${currentCategory.badgeClass}`}
+                    >
+                      <CategoryIcon categoryId={currentCategory.id} className="h-5 w-5" />
+                      {currentCategory.name}
+                    </div>
+                  )}
+
+                  {room.status === 'LOCKED' && (
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-600 bg-slate-800/80 px-4 py-2 text-base font-bold text-slate-200">
+                      <Lock className="h-5 w-5 text-slate-400" />
+                      Buzzery zablokowane — Prowadzący czyta pytanie
+                    </div>
+                  )}
+                  {room.status === 'OPEN' && (
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-500/20 px-4 py-2 text-base font-bold text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.25)]">
+                      <Unlock className="h-5 w-5" />
+                      BUZZERY OTWARTE!
+                    </div>
+                  )}
+                  {room.status === 'BUZZED' && (
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/60 bg-amber-500/20 px-4 py-2 text-base font-bold text-amber-300">
+                      <Zap className="h-5 w-5 fill-amber-400" />
+                      ZGŁOSZENIE!
+                    </div>
+                  )}
+                  {room.status === 'REVEAL' && (
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-cyan-400/50 bg-cyan-500/15 px-4 py-2 text-base font-bold text-cyan-200">
+                      ODPOWIEDŹ
+                    </div>
+                  )}
+                </div>
+
+                {/* Duża treść pytania czytelna z kanapy */}
+                <div className="my-auto flex flex-col items-center justify-center py-4 text-center">
+                  <p className="font-display max-w-4xl text-4xl font-bold leading-tight text-white xl:text-5xl">
+                    {currentQuestion?.question ?? 'Ładowanie pytania...'}
+                  </p>
+                </div>
+
+                {/* Dolny baner stanu: Buzzer / Odsłonięcie / Zła odpowiedź */}
+                <div className="shrink-0">
+                  {room.status === 'BUZZED' && activeBuzzerPlayer && (
+                    <div className="animate-pop-in animate-buzzer-gold rounded-2xl border border-amber-400 bg-amber-500/20 px-6 py-5 text-center">
+                      <p className="text-sm font-bold uppercase tracking-[0.22em] text-amber-300">
+                        Najszybszy buzzer
+                      </p>
+                      <p className="font-display mt-1 text-4xl font-black text-white xl:text-5xl">
+                        {activeBuzzerPlayer.name}
+                      </p>
+                    </div>
+                  )}
+
+                  {room.status === 'OPEN' && room.lastOutcome.type === 'WRONG' && (
+                    <div className="animate-pop-in rounded-2xl border border-rose-500/40 bg-rose-500/15 px-6 py-4 text-center">
+                      <p className="text-xl font-bold text-rose-200">
+                        {room.lastOutcome.playerName} — zła odpowiedź (-5 pkt)! Buzzery nadal otwarte dla pozostałych!
+                      </p>
+                    </div>
+                  )}
+
+                  {room.status === 'REVEAL' && (
+                    <div className="animate-pop-in rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-6 py-5 text-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+                      {room.lastOutcome.type === 'CORRECT' ? (
+                        <p className="mb-1 text-base font-bold text-emerald-300">
+                          Brawo {room.lastOutcome.playerName}! (+10 pkt)
+                        </p>
+                      ) : (
+                        <p className="mb-1 text-base font-bold text-slate-300">
+                          Nikt nie odgadł — poprawna odpowiedź:
+                        </p>
+                      )}
+                      <p className="font-display text-3xl font-black text-white xl:text-4xl">
+                        {currentQuestion?.answer}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Prawa kolumna: Tabela wyników na żywo */}
+          <aside className="studio-card col-span-12 flex min-h-0 flex-col rounded-3xl p-6 lg:col-span-4">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-display flex items-center gap-2 text-2xl font-bold text-white">
+                <Trophy className="h-6 w-6 text-amber-400" />
+                Wyniki
+              </h3>
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Na żywo
+              </span>
+            </div>
+
+            <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pr-1">
+              {rankedPlayers.map((player, index) => {
+                const isActiveBuzzer = room.activeBuzzerId === player.id;
+                const isBlocked = room.blockedPlayerIds.includes(player.id);
+                const isPicker =
+                  room.status === 'CATEGORY_SELECT' && room.categoryPickerId === player.id;
+
+                return (
+                  <div
+                    key={player.id}
+                    className={`flex items-center justify-between rounded-2xl border px-4 py-3 transition ${
+                      isActiveBuzzer
+                        ? 'border-amber-400 bg-amber-500/20 shadow-[0_0_20px_rgba(245,158,11,0.25)]'
+                        : isPicker
+                          ? 'border-cyan-400/60 bg-cyan-500/15'
+                          : isBlocked
+                            ? 'border-rose-500/35 bg-rose-500/10 opacity-70'
+                            : 'border-slate-700/70 bg-slate-900/75'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-bold ${
+                          index === 0
+                            ? 'bg-amber-400 text-slate-950'
+                            : index === 1
+                              ? 'bg-slate-300 text-slate-950'
+                              : index === 2
+                                ? 'bg-orange-400 text-slate-950'
+                                : 'bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-lg font-bold text-white">{player.name}</p>
+                        {isActiveBuzzer && (
+                          <p className="text-xs font-bold text-amber-300">Odpowiada</p>
+                        )}
+                        {isPicker && (
+                          <p className="text-xs font-bold text-cyan-300">Wybiera kategorię</p>
+                        )}
+                        {isBlocked && !isActiveBuzzer && (
+                          <p className="text-xs font-semibold text-rose-300">Zablokowany</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="font-display ml-3 shrink-0 text-2xl font-black tabular-nums text-white">
+                      {player.score} <span className="text-sm font-semibold text-slate-400">pkt</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        </main>
+      )}
+
+      {/* STAN 7: FINISHED (PODIUM) */}
+      {room.status === 'FINISHED' && (
+        <main className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8">
+          <div className="text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-1 text-sm font-bold uppercase tracking-widest text-amber-300">
+              <Crown className="h-4 w-4" />
+              Koniec gry
+            </span>
+            <h1 className="font-display mt-2 text-4xl font-black text-white xl:text-5xl">
+              Podium Mistrzów
+            </h1>
+          </div>
+
+          {/* Podium TOP 3 */}
+          <div className="mx-auto my-4 grid w-full max-w-4xl grid-cols-3 items-end gap-5">
+            {/* 2. miejsce */}
+            <div className="animate-pop-in flex flex-col items-center">
+              {rankedPlayers[1] ? (
+                <>
+                  <Medal className="mb-2 h-8 w-8 text-slate-300" />
+                  <p className="mb-2 truncate text-2xl font-bold text-white">
+                    {rankedPlayers[1].name}
+                  </p>
+                  <div className="flex h-36 w-full flex-col items-center justify-center rounded-t-3xl border border-slate-400/40 bg-gradient-to-b from-slate-300/25 to-slate-800/70 p-4">
+                    <span className="font-display text-4xl font-black text-slate-200">2</span>
+                    <span className="mt-1 text-xl font-bold tabular-nums text-white">
+                      {rankedPlayers[1].score} pkt
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="h-24" />
+              )}
+            </div>
+
+            {/* 1. miejsce */}
+            <div className="animate-pop-in flex flex-col items-center">
+              {rankedPlayers[0] && (
+                <>
+                  <Crown className="mb-2 h-11 w-11 fill-amber-400 text-amber-300" />
+                  <p className="mb-2 truncate text-3xl font-black text-amber-300">
+                    {rankedPlayers[0].name}
+                  </p>
+                  <div className="flex h-48 w-full flex-col items-center justify-center rounded-t-3xl border border-amber-400/60 bg-gradient-to-b from-amber-400/35 to-amber-900/40 p-4 shadow-[0_0_40px_rgba(245,158,11,0.28)]">
+                    <span className="font-display text-5xl font-black text-amber-300">1</span>
+                    <span className="mt-1 text-2xl font-black tabular-nums text-white">
+                      {rankedPlayers[0].score} pkt
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 3. miejsce */}
+            <div className="animate-pop-in flex flex-col items-center">
+              {rankedPlayers[2] ? (
+                <>
+                  <Medal className="mb-2 h-8 w-8 text-orange-400" />
+                  <p className="mb-2 truncate text-2xl font-bold text-white">
+                    {rankedPlayers[2].name}
+                  </p>
+                  <div className="flex h-28 w-full flex-col items-center justify-center rounded-t-3xl border border-orange-400/40 bg-gradient-to-b from-orange-400/25 to-slate-800/70 p-4">
+                    <span className="font-display text-4xl font-black text-orange-300">3</span>
+                    <span className="mt-1 text-xl font-bold tabular-nums text-white">
+                      {rankedPlayers[2].score} pkt
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="h-20" />
+              )}
+            </div>
+          </div>
+
+          {/* Pozostali gracze + przycisk Zagraj ponownie */}
+          <div className="flex flex-col items-center gap-4">
+            {rankedPlayers.length > 3 && (
+              <div className="flex flex-wrap justify-center gap-2.5">
+                {rankedPlayers.slice(3).map((p, idx) => (
+                  <div
+                    key={p.id}
+                    className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-2 text-sm font-semibold text-slate-200"
+                  >
+                    #{idx + 4} {p.name}: <strong className="text-white">{p.score} pkt</strong>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleRestart}
+              className="flex cursor-pointer items-center gap-2.5 rounded-2xl bg-amber-400 px-8 py-4 text-xl font-black text-slate-950 shadow-xl shadow-amber-500/25 transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-50"
+            >
+              <RotateCcw className="h-6 w-6" />
+              Zagraj ponownie
+            </button>
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}

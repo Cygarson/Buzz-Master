@@ -1,0 +1,62 @@
+[
+  {
+    "id": "popkultura-001",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się żółty stworek będący maskotką serii gier i anime Pokémon?",
+    "answer": "Pikachu"
+  },
+  {
+    "id": "popkultura-002",
+    "categoryId": "popkultura",
+    "question": "Które polskie studio stworzyło serię gier „Wiedźmin” oraz „Cyberpunk 2077”?",
+    "answer": "CD Projekt Red"
+  },
+  {
+    "id": "popkultura-003",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się włoski hydraulik w czerwonej czapce z gier Nintendo?",
+    "answer": "Mario"
+  },
+  {
+    "id": "popkultura-004",
+    "categoryId": "popkultura",
+    "question": "Jaki kolor ma tarcza z logo platformy YouTube?",
+    "answer": "Czerwony (z białym trójkątem play)"
+  },
+  {
+    "id": "popkultura-005",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się gra polegająca na budowaniu świata z sześciennych bloków, stworzona przez studio Mojang?",
+    "answer": "Minecraft"
+  },
+  {
+    "id": "popkultura-006",
+    "categoryId": "popkultura",
+    "question": "Jak brzmi pełne rozwinięcie popularnego internetowego skrótu „GIF”?",
+    "answer": "Graphics Interchange Format"
+  },
+  {
+    "id": "popkultura-007",
+    "categoryId": "popkultura",
+    "question": "Kto jest głównym bohaterem serialu „Stranger Things” poszukiwanym w 1. sezonie przez przyjaciół z Hawkins?",
+    "answer": "Will Byers"
+  },
+  {
+    "id": "popkultura-008",
+    "categoryId": "popkultura",
+    "question": "Ile pól ma klasyczna plansza do gry Tetris na szerokość (standardowa studnia gry)?",
+    "answer": "10 pól (klocków) szerokości"
+  },
+  {
+    "id": "popkultura-009",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się legendarny kod na nieśmiertelność lub 30 żyć w grach Konami (góra, góra, dół, dół, lewo, prawo, lewo, prawo, B, A)?",
+    "answer": "Konami Code (Kod Konami)"
+  },
+  {
+    "id": "popkultura-010",
+    "categoryId": "popkultura",
+    "question": "Jaki tytuł nosi słynny serial Netfliksa o południowokoreańskim turnieju gier dziecięcych o wysoką stawkę?",
+    "answer": "Squid Game"
+  }
+]

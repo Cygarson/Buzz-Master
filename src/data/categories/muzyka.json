@@ -1,0 +1,62 @@
+[
+  {
+    "id": "muzyka-001",
+    "categoryId": "muzyka",
+    "question": "Który polski zespół rockowy wylansował przebój „Autobiografia” z refrenem o latach osiemdziesiątych?",
+    "answer": "Perfect"
+  },
+  {
+    "id": "muzyka-002",
+    "categoryId": "muzyka",
+    "question": "Kto zaśpiewał słynny polski hit „Małgośka” ze słowami Agnieszki Osieckiej?",
+    "answer": "Maryla Rodowicz"
+  },
+  {
+    "id": "muzyka-003",
+    "categoryId": "muzyka",
+    "question": "Z jakiego kraju pochodzi legendarny zespół ABBA, autor przeboju „Dancing Queen”?",
+    "answer": "Ze Szwecji"
+  },
+  {
+    "id": "muzyka-004",
+    "categoryId": "muzyka",
+    "question": "Który wokalista zespołu Queen zasłynął z charakterystycznego wąsa i występu na Live Aid w 1985 roku?",
+    "answer": "Freddie Mercury"
+  },
+  {
+    "id": "muzyka-005",
+    "categoryId": "muzyka",
+    "question": "Jaki tytuł nosi najsłynniejszy świąteczny przebój zespołu Wham! z 1984 roku?",
+    "answer": "Last Christmas"
+  },
+  {
+    "id": "muzyka-006",
+    "categoryId": "muzyka",
+    "question": "Który polski artysta nagrał album „Tamagotchi” w duecie Taconafide razem z Quebonafide?",
+    "answer": "Taco Hemingway"
+  },
+  {
+    "id": "muzyka-007",
+    "categoryId": "muzyka",
+    "question": "Ile strun ma klasyczna gitara akustyczna w standardowym stroju?",
+    "answer": "6 strun"
+  },
+  {
+    "id": "muzyka-008",
+    "categoryId": "muzyka",
+    "question": "Kto jest wykonawcą przeboju „Parostatek” oraz „Za tobą pójdę jak na bal”?",
+    "answer": "Krzysztof Krawczyk"
+  },
+  {
+    "id": "muzyka-009",
+    "categoryId": "muzyka",
+    "question": "Jaki taniec i gatunek muzyczny rozsławił na całym świecie utwór „Despacito” Luisa Fonsiego?",
+    "answer": "Reggaeton (i pop latynoski)"
+  },
+  {
+    "id": "muzyka-010",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się wokalistka, która w 2022 roku podbiła polskie listy przebojów hitem „Szampan” i albumem „Uczta”?",
+    "answer": "Sanah"
+  }
+]

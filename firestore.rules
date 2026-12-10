@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{roomCode} {
+      allow read: if roomCode.matches('^[A-Z0-9]{4}$');
+
+      allow create: if roomCode.matches('^[A-Z0-9]{4}$')
+        && request.resource.data.code == roomCode
+        && request.resource.data.status in [
+          'LOBBY',
+          'CATEGORY_SELECT',
+          'LOCKED',
+          'OPEN',
+          'BUZZED',
+          'REVEAL',
+          'FINISHED'
+        ]
+        && request.resource.data.players is map
+        && request.resource.data.players.size() <= 30
+        && request.resource.data.activeCategories is list
+        && request.resource.data.usedQuestionIds is list
+        && request.resource.data.blockedPlayerIds is list
+        && request.resource.data.totalRounds is int
+        && request.resource.data.totalRounds >= 1
+        && request.resource.data.totalRounds <= 100
+        && request.resource.data.currentRound is int
+        && request.resource.data.currentRound >= 0;
+
+      allow update: if roomCode.matches('^[A-Z0-9]{4}$')
+        && request.resource.data.code == roomCode
+        && request.resource.data.status in [
+          'LOBBY',
+          'CATEGORY_SELECT',
+          'LOCKED',
+          'OPEN',
+          'BUZZED',
+          'REVEAL',
+          'FINISHED'
+        ]
+        && request.resource.data.players is map
+        && request.resource.data.players.size() <= 30
+        && request.resource.data.activeCategories is list
+        && request.resource.data.usedQuestionIds is list
+        && request.resource.data.blockedPlayerIds is list
+        && request.resource.data.totalRounds is int
+        && request.resource.data.totalRounds >= 1
+        && request.resource.data.totalRounds <= 100
+        && request.resource.data.currentRound is int
+        && request.resource.data.currentRound >= 0;
+
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

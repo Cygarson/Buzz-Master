@@ -1,0 +1,62 @@
+[
+  {
+    "id": "kino-001",
+    "categoryId": "kino",
+    "question": "Jak miał na imię kultowy dyrektor z komedii „Miś” Stanisława Barei, grany przez Stanisława Tyma?",
+    "answer": "Ryszard Ochódzki"
+  },
+  {
+    "id": "kino-002",
+    "categoryId": "kino",
+    "question": "Jak nazywa się fikcyjna miejscowość na Podlasiu, w której toczy się akcja serialu „Ranczo”?",
+    "answer": "Wilkowyje"
+  },
+  {
+    "id": "kino-003",
+    "categoryId": "kino",
+    "question": "Kto wcielił się w główną rolę komisarza Jerzego Kilera w komedii Juliusza Machulskiego?",
+    "answer": "Cezary Pazura"
+  },
+  {
+    "id": "kino-004",
+    "categoryId": "kino",
+    "question": "Z jakiego polskiego filmu pochodzą słynne słowa: „Ciemność, widzę ciemność, ciemność widzę!”?",
+    "answer": "Seksmisja"
+  },
+  {
+    "id": "kino-005",
+    "categoryId": "kino",
+    "question": "Jak brzmi słynna kwestia Bogusława Lindy z filmu „Psy” w reżyserii Władysława Pasikowskiego, będąca odpowiedzią na pytanie o kobietę?",
+    "answer": "„Nie chce mi się z tobą gadać”"
+  },
+  {
+    "id": "kino-006",
+    "categoryId": "kino",
+    "question": "Jak miał na imię porywczy gospodarz Pawlak, sąsiad Kargula z kultowej komedii „Sami swoi”?",
+    "answer": "Kazimierz Pawlak"
+  },
+  {
+    "id": "kino-007",
+    "categoryId": "kino",
+    "question": "Który polski film w reżyserii Pawła Pawlikowskiego zdobył w 2015 roku Oscara dla najlepszego filmu nieanglojęzycznego?",
+    "answer": "Ida"
+  },
+  {
+    "id": "kino-008",
+    "categoryId": "kino",
+    "question": "Jak nazywał się szef gangu z komedii kryminalnej „Vabank”, którego odegrał Leonard Pietraszak?",
+    "answer": "Gustaw Kramer"
+  },
+  {
+    "id": "kino-009",
+    "categoryId": "kino",
+    "question": "Przy jakiej ulicy w Warszawie stoi blok mieszkalny z serialu „Alternatywy 4”?",
+    "answer": "Alternatywy 4 (na Ursynowie)"
+  },
+  {
+    "id": "kino-010",
+    "categoryId": "kino",
+    "question": "Jak miał na imię serialowy taksówkarz ze „Zmienników”, w którego wcielił się Mieczysław Hryniewicz?",
+    "answer": "Jacek Żytkiewicz"
+  }
+]

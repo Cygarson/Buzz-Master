@@ -1,0 +1,62 @@
+[
+  {
+    "id": "absurdy-001",
+    "categoryId": "absurdy",
+    "question": "Jaki produkt spożywczy znaleziony w egipskich grobowcach ma ponad 3000 lat i nadal nadaje się do jedzenia?",
+    "answer": "Miód"
+  },
+  {
+    "id": "absurdy-002",
+    "categoryId": "absurdy",
+    "question": "Jakie jest oficjalne narodowe zwierzę Szkocji (choć nie istnieje w przyrodzie)?",
+    "answer": "Jednorożec"
+  },
+  {
+    "id": "absurdy-003",
+    "categoryId": "absurdy",
+    "question": "Czy banan z botanicznego punktu widzenia jest jagodą, czy orzechem?",
+    "answer": "Jagodą (a truskawka nie jest jagodą!)"
+  },
+  {
+    "id": "absurdy-004",
+    "categoryId": "absurdy",
+    "question": "Jakiego koloru jest skóra niedźwiedzia polarnego pod jego białym futrem?",
+    "answer": "Czarnego"
+  },
+  {
+    "id": "absurdy-005",
+    "categoryId": "absurdy",
+    "question": "Na której planecie Układu Słonecznego dzień (jeden obrót wokół własnej osi) jest dłuższy niż tamtejszy rok?",
+    "answer": "Wenus"
+  },
+  {
+    "id": "absurdy-006",
+    "categoryId": "absurdy",
+    "question": "W 1932 roku Australia stoczyła krótką „wojnę” z dużymi nielotnymi ptakami, którą w praktyce przegrała. O jakie ptaki chodzi?",
+    "answer": "Emu (Wielka Wojna Emu)"
+  },
+  {
+    "id": "absurdy-007",
+    "categoryId": "absurdy",
+    "question": "Ile razy w przybliżeniu bije ludzkie serce w ciągu jednej doby? (rzędu 10 tys., 100 tys. czy 1 mln)",
+    "answer": "Około 100 tysięcy razy"
+  },
+  {
+    "id": "absurdy-008",
+    "categoryId": "absurdy",
+    "question": "Dlaczego króliki i świnki morskie nie potrafią wymiotować, a jakie inne zwierzę domowe również dzieli tę osobliwą cechę — koń czy pies?",
+    "answer": "Koń (oraz szczury i króliki)"
+  },
+  {
+    "id": "absurdy-009",
+    "categoryId": "absurdy",
+    "question": "Który element ludzkiej głowy niemal nie zmienia swojego rozmiaru od wczesnego dzieciństwa — gałka oczna czy małżowina uszna?",
+    "answer": "Gałka oczna (prawie nie zmienia rozmiaru po wczesnym dzieciństwie)"
+  },
+  {
+    "id": "absurdy-010",
+    "categoryId": "absurdy",
+    "question": "Jak nazywa się lęk przed długimi wyrazami, przewrotnie będący jednym z najdłuższych słów w słownikach?",
+    "answer": "Hipopotomonstroseskwipedaliofobia"
+  }
+]

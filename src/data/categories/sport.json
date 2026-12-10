@@ -1,0 +1,62 @@
+[
+  {
+    "id": "sport-001",
+    "categoryId": "sport",
+    "question": "Ile minut trwa regulaminowy czas gry w jednym meczu piłki nożnej (bez doliczonego czasu i dogrywki)?",
+    "answer": "90 minut"
+  },
+  {
+    "id": "sport-002",
+    "categoryId": "sport",
+    "question": "Która polska tenisistka czterokrotnie wygrała wielkoszlemowy turniej French Open (Roland Garros) w grze pojedynczej?",
+    "answer": "Iga Świątek"
+  },
+  {
+    "id": "sport-003",
+    "categoryId": "sport",
+    "question": "W jakim mieście w 1972 roku odbyły się igrzyska olimpijskie, na których Wojciech Fortuna zdobył złoty medal w skokach narciarskich?",
+    "answer": "Sapporo"
+  },
+  {
+    "id": "sport-004",
+    "categoryId": "sport",
+    "question": "Ile punktów zdobywa koszykarz za celny rzut zza linii 6,75 m (w NBA 7,24 m)?",
+    "answer": "3 punkty"
+  },
+  {
+    "id": "sport-005",
+    "categoryId": "sport",
+    "question": "Jak nazywa się polski skoczek narciarski zwany „Orłem z Wisły”, czterokrotny zdobywca Kryształowej Kuli?",
+    "answer": "Adam Małysz"
+  },
+  {
+    "id": "sport-006",
+    "categoryId": "sport",
+    "question": "Ile kółek znajduje się na fladze olimpijskiej i jakie są ich kolory?",
+    "answer": "5 kółek (niebieskie, żółte, czarne, zielone, czerwone)"
+  },
+  {
+    "id": "sport-007",
+    "categoryId": "sport",
+    "question": "W jakiej dyscyplinie sportu Robert Kubica jako pierwszy Polak wygrał wyścig rangi Grand Prix w 2008 roku?",
+    "answer": "Formuła 1"
+  },
+  {
+    "id": "sport-008",
+    "categoryId": "sport",
+    "question": "Do ilu punktów rozgrywa się standardowy set w siatkówce halowej (poza tie-breakiem)?",
+    "answer": "Do 25 punktów (z przewagą minimum 2 punktów)"
+  },
+  {
+    "id": "sport-009",
+    "categoryId": "sport",
+    "question": "Kto strzelił najwięcej bramek w historii reprezentacji Polski w piłce nożnej?",
+    "answer": "Robert Lewandowski"
+  },
+  {
+    "id": "sport-010",
+    "categoryId": "sport",
+    "question": "Ile metrów liczy dystans biegu maratońskiego?",
+    "answer": "42 kilometry i 195 metrów"
+  }
+]
