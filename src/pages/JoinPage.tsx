@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Crown, Lock, Mic, UserCheck, Users } from 'lucide-react';
 import { RoomNotFound } from '../components/RoomNotFound';
-import { joinAsHost, joinAsPlayer, subscribeToRoom } from '../services/roomService';
+import { joinAsHost, joinAsPlayer, leaveRoom, subscribeToRoom } from '../services/roomService';
 import type { RoomDoc, UserRole } from '../types/game';
 import { isRoomExpired } from '../utils/gameLogic';
 import {
@@ -94,17 +94,32 @@ export function JoinPage() {
     }
   }
 
+  async function handleLeaveToHome() {
+    setIsSubmitting(true);
+    clearRoomSessionRole(roomCode);
+    try {
+      await leaveRoom(roomCode, sessionId);
+    } catch {
+      // Ignoruj błędy przy wychodzeniu
+    } finally {
+      setIsSubmitting(false);
+      navigate('/');
+    }
+  }
+
   return (
     <div className="studio-bg flex min-h-[100dvh] select-none touch-manipulation flex-col items-center justify-center px-4 py-6">
       <div className="w-full max-w-md">
         <div className="mb-5 flex items-center justify-between">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:text-white"
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={handleLeaveToHome}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:text-white disabled:opacity-50"
           >
             <ArrowLeft className="h-4 w-4" />
             Zmień pokój
-          </Link>
+          </button>
           <span className="font-display rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-sm font-bold tracking-[0.2em] text-amber-300">
             POKÓJ {roomCode}
           </span>

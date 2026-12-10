@@ -21,6 +21,7 @@ import {
   isRoomExpired,
   markAnswerCorrect,
   markAnswerWrong,
+  removePlayerFromRoom,
   resetGameForReplay,
   revealNoWinner,
   selectCategory,
@@ -283,13 +284,18 @@ export async function joinAsHost(
       throw new Error(`Rola Prowadzącego jest już zajęta przez: ${room.hostName ?? 'innego gracza'}.`);
     }
 
-    const updatedPlayers = { ...room.players };
-    delete updatedPlayers[sessionId];
+    const cleanedRoom = room.players[sessionId]
+      ? removePlayerFromRoom(room, sessionId, Math.random, Date.now())
+      : room;
 
     tx.update(ref, {
       hostId: sessionId,
       hostName: trimmedNick,
-      players: updatedPlayers,
+      players: cleanedRoom.players,
+      status: cleanedRoom.status,
+      activeBuzzerId: cleanedRoom.activeBuzzerId,
+      blockedPlayerIds: cleanedRoom.blockedPlayerIds,
+      categoryPickerId: cleanedRoom.categoryPickerId,
       revision: increment(1),
       updatedAt: Date.now(),
     });
@@ -331,11 +337,72 @@ export async function joinAsPlayer(
 
     const nextHostId = room.hostId === sessionId ? null : room.hostId;
     const nextHostName = room.hostId === sessionId ? null : room.hostName;
+    const nextCategoryPickerId =
+      room.status === 'CATEGORY_SELECT' &&
+      (!room.categoryPickerId || !room.players[room.categoryPickerId])
+        ? sessionId
+        : room.categoryPickerId;
 
     tx.update(ref, {
       players: updatedPlayers,
       hostId: nextHostId,
       hostName: nextHostName,
+      categoryPickerId: nextCategoryPickerId,
+      revision: increment(1),
+      updatedAt: now,
+    });
+  });
+}
+
+export async function removePlayerInRoom(code: string, playerId: string): Promise<void> {
+  const firestore = requireDb();
+  const ref = getRoomRef(code);
+
+  await runTransaction(firestore, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const room = snap.data() as RoomDoc;
+    if (!room.players[playerId]) return;
+
+    const next = removePlayerFromRoom(room, playerId, Math.random, Date.now());
+    tx.update(ref, {
+      players: next.players,
+      status: next.status,
+      activeBuzzerId: next.activeBuzzerId,
+      blockedPlayerIds: next.blockedPlayerIds,
+      categoryPickerId: next.categoryPickerId,
+      revision: increment(1),
+      updatedAt: next.updatedAt,
+    });
+  });
+}
+
+export async function leaveRoom(code: string, sessionId: string): Promise<void> {
+  const firestore = requireDb();
+  const ref = getRoomRef(code);
+
+  await runTransaction(firestore, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const room = snap.data() as RoomDoc;
+
+    const hasPlayer = Boolean(room.players[sessionId]);
+    const isHost = room.hostId === sessionId;
+    if (!hasPlayer && !isHost) return;
+
+    const now = Date.now();
+    const next = hasPlayer
+      ? removePlayerFromRoom(room, sessionId, Math.random, now)
+      : room;
+
+    tx.update(ref, {
+      players: next.players,
+      status: next.status,
+      activeBuzzerId: next.activeBuzzerId,
+      blockedPlayerIds: next.blockedPlayerIds,
+      categoryPickerId: next.categoryPickerId,
+      hostId: isHost ? null : room.hostId,
+      hostName: isHost ? null : room.hostName,
       revision: increment(1),
       updatedAt: now,
     });

@@ -7,8 +7,8 @@ import {
   ChevronUp,
   Dices,
   Eye,
-  Home,
   Lock,
+  LogOut,
   Mic,
   Minus,
   Play,
@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Unlock,
   Users,
+  UserX,
   XCircle,
 } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -30,6 +31,7 @@ import {
   markWrongInRoom,
   nextRoundInRoom,
   releaseHostRole,
+  removePlayerInRoom,
   restartGameInRoom,
   revealNoWinnerInRoom,
   selectCategoryInRoom,
@@ -251,9 +253,10 @@ export function HostPage() {
             onClick={handleExitRoom}
             aria-label="Wyjdź na stronę główną"
             title="Wyjdź na stronę główną"
-            className="flex cursor-pointer items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 p-2 text-rose-200 active:scale-95"
+            className="flex cursor-pointer items-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-200 active:scale-95"
           >
-            <Home className="h-4 w-4" />
+            <LogOut className="h-3.5 w-3.5" />
+            Wyjdź
           </button>
         </div>
       </header>
@@ -660,6 +663,17 @@ export function HostPage() {
                         className="flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 active:scale-95"
                       >
                         <Plus className="h-3.5 w-3.5" />1
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void runAction(null, () => removePlayerInRoom(room.code, p.id))
+                        }
+                        aria-label={`Usuń gracza ${p.name}`}
+                        title={`Usuń gracza ${p.name} z pokoju`}
+                        className="flex cursor-pointer items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/20 p-1.5 text-rose-200 active:scale-95"
+                      >
+                        <UserX className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>

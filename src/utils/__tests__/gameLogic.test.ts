@@ -18,6 +18,7 @@ import {
   isRoomExpired,
   markAnswerCorrect,
   markAnswerWrong,
+  removePlayerFromRoom,
   resetGameForReplay,
   revealNoWinner,
   selectCategory,
@@ -237,5 +238,31 @@ describe('gameLogic — full state machine, scoring, blocking & replay', () => {
     expect(isRoomExpired(activeRoom, 1_000_000 + ROOM_INACTIVE_TTL_MS - 1)).toBe(false);
     expect(isRoomExpired(activeRoom, 1_000_000 + ROOM_INACTIVE_TTL_MS + 1)).toBe(true);
     expect(isRoomExpired({ ...activeRoom, closed: true }, 1_000_000)).toBe(true);
+  });
+
+  it('removes players cleanly and reassigns active buzzer or category picker when needed', () => {
+    let room = makeRoomWithPlayers(5);
+    room = startGame(room, ALL_QUESTIONS, () => 0, 1000);
+    expect(room.categoryPickerId).toBe('p1');
+
+    // Removing the current categoryPickerId reassigns it to another remaining player
+    room = removePlayerFromRoom(room, 'p1', () => 0, 1100);
+    expect(room.players.p1).toBeUndefined();
+    expect(['p2', 'p3']).toContain(room.categoryPickerId);
+
+    // Removing the activeBuzzerId in BUZZED clears activeBuzzerId and returns to OPEN
+    room = selectCategory(room, 'kino', ALL_QUESTIONS, () => 0, 1200);
+    room = unlockBuzzers(room, 1300);
+    room = triggerBuzzer(room, 'p2', 1400);
+    expect(room.status).toBe('BUZZED');
+    room = removePlayerFromRoom(room, 'p2', () => 0, 1500);
+    expect(room.players.p2).toBeUndefined();
+    expect(room.status).toBe('OPEN');
+    expect(room.activeBuzzerId).toBeNull();
+
+    // Removing the last remaining player sets categoryPickerId to null
+    room = removePlayerFromRoom(room, 'p3', () => 0, 1600);
+    expect(Object.keys(room.players)).toHaveLength(0);
+    expect(room.categoryPickerId).toBeNull();
   });
 });

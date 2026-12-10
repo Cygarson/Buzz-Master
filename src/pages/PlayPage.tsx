@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Crown, Home, Lock, RefreshCw, Sparkles, Trophy, Zap } from 'lucide-react';
+import { Crown, Lock, LogOut, RefreshCw, Sparkles, Trophy, Zap } from 'lucide-react';
 import { RoomNotFound } from '../components/RoomNotFound';
 import {
   forceRefreshRoom,
   joinAsPlayer,
   pressBuzzerInRoom,
+  removePlayerInRoom,
   subscribeToRoom,
 } from '../services/roomService';
 import type { RoomDoc } from '../types/game';
@@ -27,6 +28,7 @@ export function PlayPage() {
   const prevActiveBuzzerRef = useRef<string | null>(null);
   const leavingRef = useRef(false);
   const reclaimingRef = useRef(false);
+  const wasJoinedRef = useRef(false);
   const buzzLockRef = useRef(false);
 
   useEffect(() => {
@@ -48,7 +50,18 @@ export function PlayPage() {
       clearRoomSessionRole(roomCode);
       return;
     }
-    if (!room.players[session.sessionId] && !reclaimingRef.current) {
+    const inRoom = Boolean(room.players[session.sessionId]);
+    if (inRoom) {
+      wasJoinedRef.current = true;
+      return;
+    }
+    if (wasJoinedRef.current) {
+      leavingRef.current = true;
+      clearRoomSessionRole(roomCode);
+      navigate(`/room/${roomCode}/join`, { replace: true });
+      return;
+    }
+    if (!reclaimingRef.current) {
       reclaimingRef.current = true;
       void joinAsPlayer(roomCode, session.sessionId, session.nick)
         .catch(() => {
@@ -128,10 +141,17 @@ export function PlayPage() {
     navigate(`/room/${roomCode}/join`);
   }
 
-  function handleExitRoom() {
+  async function handleExitRoom() {
+    if (!session) return;
     leavingRef.current = true;
     clearRoomSessionRole(roomCode);
-    navigate('/');
+    try {
+      await removePlayerInRoom(roomCode, session.sessionId);
+    } catch {
+      // Ignoruj błędy przy opuszczaniu pokoju
+    } finally {
+      navigate('/');
+    }
   }
 
   async function handleRefresh() {
@@ -228,9 +248,10 @@ export function PlayPage() {
             onClick={handleExitRoom}
             aria-label="Wyjdź na stronę główną"
             title="Wyjdź na stronę główną"
-            className="flex cursor-pointer items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 p-2 text-rose-200 active:scale-95"
+            className="flex cursor-pointer items-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-200 active:scale-95"
           >
-            <Home className="h-4 w-4" />
+            <LogOut className="h-3.5 w-3.5" />
+            Wyjdź
           </button>
         </div>
       </header>

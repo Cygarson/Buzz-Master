@@ -559,3 +559,35 @@ export function areAllPlayersBlocked(room: RoomDoc): boolean {
   const blockedSet = new Set(room.blockedPlayerIds);
   return playerIds.every((id) => blockedSet.has(id));
 }
+
+export function removePlayerFromRoom(
+  room: RoomDoc,
+  playerId: string,
+  rng: () => number = Math.random,
+  now: number = Date.now(),
+): RoomDoc {
+  if (!room.players[playerId]) return room;
+
+  const nextPlayers = { ...room.players };
+  delete nextPlayers[playerId];
+
+  const nextBlockedPlayerIds = room.blockedPlayerIds.filter((id) => id !== playerId);
+  const wasActiveBuzzer = room.status === 'BUZZED' && room.activeBuzzerId === playerId;
+  const nextStatus = wasActiveBuzzer ? 'OPEN' : room.status;
+  const nextActiveBuzzerId = wasActiveBuzzer ? null : room.activeBuzzerId;
+
+  const nextCategoryPickerId =
+    room.categoryPickerId === playerId
+      ? pickRandomPlayerId(nextPlayers, [], rng)
+      : room.categoryPickerId;
+
+  return {
+    ...room,
+    status: nextStatus,
+    players: nextPlayers,
+    activeBuzzerId: nextActiveBuzzerId,
+    blockedPlayerIds: nextBlockedPlayerIds,
+    categoryPickerId: nextCategoryPickerId,
+    updatedAt: now,
+  };
+}
