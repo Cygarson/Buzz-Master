@@ -46,9 +46,37 @@ describe('gameLogic — room creation & lobby validation', () => {
     expect(code).toMatch(/^[A-Z0-9]{4}$/);
   });
 
-  it('blocks starting when there are 0 players, 0 categories, or too few questions', () => {
+  it('blocks starting when host is missing, there are 0 players, 0 categories, or too few questions', () => {
     const emptyRoom = createInitialRoom('WXYZ', 1000);
-    expect(validateLobbyStart(emptyRoom, ALL_QUESTIONS).canStart).toBe(false);
+    const emptyRes = validateLobbyStart(emptyRoom, ALL_QUESTIONS);
+    expect(emptyRes.canStart).toBe(false);
+    expect(emptyRes.reason).toContain('Prowadzący');
+
+    const playersWithoutHost: RoomDoc = {
+      ...makeRoomWithPlayers(5),
+      hostId: null,
+      hostName: null,
+    };
+    const noHostRes = validateLobbyStart(playersWithoutHost, ALL_QUESTIONS);
+    expect(noHostRes.canStart).toBe(false);
+    expect(noHostRes.reason).toContain('Prowadzący');
+    expect(() => startGame(playersWithoutHost, ALL_QUESTIONS, () => 0, 1000)).toThrowError(
+      /Prowadzący/,
+    );
+
+    const hostWithoutPlayers: RoomDoc = {
+      ...createInitialRoom('HOST', 1000),
+      totalRounds: 5,
+      hostId: 'host-1',
+      hostName: 'Marek',
+      players: {},
+    };
+    const noPlayersRes = validateLobbyStart(hostWithoutPlayers, ALL_QUESTIONS);
+    expect(noPlayersRes.canStart).toBe(false);
+    expect(noPlayersRes.reason).toContain('uczestnik');
+    expect(() => startGame(hostWithoutPlayers, ALL_QUESTIONS, () => 0, 1000)).toThrowError(
+      /uczestnik/,
+    );
 
     const noCatsRoom: RoomDoc = {
       ...makeRoomWithPlayers(5),

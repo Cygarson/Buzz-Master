@@ -307,10 +307,10 @@ export function TvPage() {
                 className={`rounded-full px-3 py-1 text-xs font-bold ${
                   room.hostId
                     ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'bg-slate-800 text-slate-400'
+                    : 'border border-amber-400/35 bg-amber-500/15 text-amber-300'
                 }`}
               >
-                {room.hostId ? 'Gotowy' : 'Brak'}
+                {room.hostId ? 'Gotowy' : 'Wymagany'}
               </span>
             </div>
 

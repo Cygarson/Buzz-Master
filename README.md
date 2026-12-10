@@ -6,7 +6,7 @@ Nowoczesna, wieloosobowa aplikacja webowa typu party-quiz w stylu studia telewiz
 
 ## Najważniejsze funkcje
 
-- **Ekran TV (`/room/:code/tv`)** — czytelny z kanapy układ bez przewijania w trakcie rundy, kod QR do szybkiego dołączania, konfiguracja liczby rund (`5`, `10`, `20`, `30`, `50`), włączanie/wyłączanie kategorii, podium TOP 3 i syntezator dźwięków teleturniejowych w **Web Audio API** (przycisk *Dźwięk: WŁ / WYŁ*).
+- **Ekran TV (`/room/:code/tv`)** — czytelny z kanapy układ bez przewijania w trakcie rundy, kod QR do szybkiego dołączania, konfiguracja liczby rund (`5`, `10`, `20`, `30`, `50`), włączanie/wyłączanie kategorii (start wymaga obecności Prowadzącego i co najmniej 1 Uczestnika), podium TOP 3 i syntezator dźwięków teleturniejowych w **Web Audio API** (przycisk *Dźwięk: WŁ / WYŁ*).
 - **Telefon Prowadzącego (`/room/:code/host`)** — podgląd pytania oraz poprawnej odpowiedzi, odblokowywanie buzzerów, przyznawanie punktów (`+10 pkt` / `-5 pkt`), awaryjne losowanie kategorii za gracza oraz ręczna korekta punktów.
 - **Telefon Uczestnika (`/room/:code/play`)** — ogromny, responsywny przycisk **BUZZ** (atomowa synchronizacja przez transakcję Firestore `runTransaction` + wibracja), wybór kategorii w siatce `2 × 5` przez zwycięzcę poprzedniego pytania, blokada po złej odpowiedzi.
 - **100 pytań na start w 10 kategoriach** — osobne pliki JSON w `src/data/categories/`, bez kopiowania pytań do bazy Firestore (w bazie zapisywane są wyłącznie `usedQuestionIds`).

@@ -102,12 +102,29 @@ export function getTotalCountsByCategory(allQuestions: Question[]): Record<Categ
 }
 
 export function validateLobbyStart(room: RoomDoc, allQuestions: Question[]): LobbyValidationResult {
+  const hasHost = Boolean(room.hostId);
   const playerCount = Object.keys(room.players).length;
   const availableQuestions = countAvailableQuestions(
     room.activeCategories,
     room.usedQuestionIds,
     allQuestions,
   );
+
+  if (!hasHost && playerCount === 0) {
+    return {
+      canStart: false,
+      reason: 'Aby rozpocząć grę, potrzebny jest Prowadzący oraz co najmniej 1 uczestnik.',
+      availableQuestions,
+    };
+  }
+
+  if (!hasHost) {
+    return {
+      canStart: false,
+      reason: 'Aby rozpocząć grę, do pokoju musi dołączyć Prowadzący.',
+      availableQuestions,
+    };
+  }
 
   if (playerCount === 0) {
     return {
