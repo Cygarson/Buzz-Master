@@ -99,34 +99,34 @@ export function HomePage() {
         <FirebaseConfigBanner />
 
         <div className="mb-10 text-center">
-          <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
-            <Zap className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+          <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-300/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#FCE39D] shadow-[0_0_24px_rgba(245,197,99,0.16)]">
+            <Zap className="h-3.5 w-3.5 fill-[#F5C563] text-[#F5C563]" />
             Teleturniej na żywo
           </div>
-          <h1 className="font-display text-5xl font-bold tracking-tight text-white sm:text-6xl">
-            BUZZ <span className="text-amber-400">MASTER</span>
+          <h1 className="font-display text-5xl font-bold tracking-tight text-white drop-shadow-[0_6px_28px_rgba(245,197,99,0.22)] sm:text-6xl">
+            BUZZ <span className="text-[#F5C563]">MASTER</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-base text-slate-300 sm:text-lg">
+          <p className="mx-auto mt-3 max-w-xl text-base text-slate-300/90 sm:text-lg">
             Rodzinny teleturniej imprezowy z buzzerami. Ekran TV na laptopie, telefony w dłoń i kto pierwszy, ten lepszy!
           </p>
         </div>
 
         {staleNotice && (
-          <div className="mx-auto mb-6 max-w-xl rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-center text-sm font-medium text-amber-200">
+          <div className="mx-auto mb-6 max-w-xl rounded-2xl border border-amber-300/35 bg-amber-300/10 px-4 py-3 text-center text-sm font-medium text-[#FCE39D]">
             {staleNotice}
           </div>
         )}
 
         {error && (
-          <div className="mx-auto mb-6 max-w-xl rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-center text-sm font-medium text-rose-200">
+          <div className="mx-auto mb-6 max-w-xl rounded-2xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-center text-sm font-medium text-rose-200">
             {error}
           </div>
         )}
 
         <div className="grid gap-6 md:grid-cols-2">
-          <div className="studio-card-gold flex flex-col justify-between rounded-3xl p-7">
+          <div className="prime-stage flex flex-col justify-between rounded-3xl p-7">
             <div>
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-300/15 text-[#F5C563] shadow-[0_0_24px_rgba(245,197,99,0.2)]">
                 <Tv className="h-6 w-6" />
               </div>
               <h2 className="font-display text-2xl font-bold text-white">Nowa rozgrywka</h2>
@@ -138,7 +138,7 @@ export function HomePage() {
               type="button"
               onClick={handleCreateRoom}
               disabled={isCreating || isJoining}
-              className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-amber-400 px-6 py-4 text-base font-bold text-slate-950 shadow-lg shadow-amber-500/25 transition hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className="prime-btn-gold mt-6 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Tv className="h-5 w-5" />
               {isCreating ? 'Tworzenie pokoju...' : 'Utwórz pokój (Ekran TV)'}
@@ -150,7 +150,7 @@ export function HomePage() {
             className="studio-card flex flex-col justify-between rounded-3xl p-7"
           >
             <div>
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-400/15 text-cyan-300 shadow-[0_0_24px_rgba(34,211,238,0.16)]">
                 <Users className="h-6 w-6" />
               </div>
               <h2 className="font-display text-2xl font-bold text-white">Dołącz do pokoju</h2>
@@ -181,7 +181,7 @@ export function HomePage() {
                       e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4),
                     );
                   }}
-                  className="font-display w-full rounded-2xl border border-slate-700 bg-slate-950/75 px-4 py-3.5 text-center text-3xl font-bold tracking-[0.35em] text-white placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none"
+                  className="font-display w-full rounded-2xl border border-amber-300/20 bg-slate-950/80 px-4 py-3.5 text-center text-3xl font-bold tracking-[0.35em] text-[#FCE39D] placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/20"
                 />
               </div>
             </div>
@@ -189,7 +189,7 @@ export function HomePage() {
             <button
               type="submit"
               disabled={isJoining || isCreating || joinCode.length !== 4}
-              className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-cyan-400 px-6 py-4 text-base font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-cyan-300/50 bg-gradient-to-b from-cyan-300 to-cyan-500 px-6 py-4 text-base font-bold text-slate-950 shadow-[0_12px_30px_rgba(34,211,238,0.22)] transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isJoining ? 'Sprawdzanie...' : 'Dalej'}
               <ArrowRight className="h-5 w-5" />
@@ -197,7 +197,7 @@ export function HomePage() {
           </form>
         </div>
 
-        <p className="mt-8 text-center text-xs font-semibold tracking-wider text-slate-500">
+        <p className="mt-8 text-center text-xs font-semibold tracking-widest text-slate-500">
           Buzz Master {APP_VERSION}
         </p>
       </div>

@@ -9,18 +9,18 @@ interface RoomNotFoundProps {
 export function RoomNotFound({ code, expired = false }: RoomNotFoundProps) {
   return (
     <div className="studio-bg flex min-h-[100dvh] items-center justify-center p-6">
-      <div className="studio-card w-full max-w-md rounded-3xl p-8 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400">
+      <div className="prime-stage w-full max-w-md rounded-3xl p-8 text-center">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-rose-400/30 bg-rose-500/15 text-rose-300 shadow-[0_0_24px_rgba(244,63,94,0.2)]">
           <AlertCircle className="h-8 w-8" />
         </div>
         <h1 className="font-display text-2xl font-bold text-white">
           {expired ? (
             <>
-              Pokój <span className="text-amber-400">{code}</span> został zakończony
+              Pokój <span className="text-[#F5C563]">{code}</span> został zakończony
             </>
           ) : (
             <>
-              Nie znaleziono pokoju <span className="text-amber-400">{code}</span>
+              Nie znaleziono pokoju <span className="text-[#F5C563]">{code}</span>
             </>
           )}
         </h1>
@@ -31,7 +31,7 @@ export function RoomNotFound({ code, expired = false }: RoomNotFoundProps) {
         </p>
         <Link
           to="/"
-          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 px-5 py-3.5 font-semibold text-slate-950 transition hover:bg-amber-400"
+          className="prime-btn-gold mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-bold transition active:scale-[0.98]"
         >
           <ArrowLeft className="h-5 w-5" />
           Wróć na stronę główną

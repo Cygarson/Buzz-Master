@@ -241,32 +241,32 @@ export function TvPage() {
             to="/"
             className="font-display flex items-center gap-2 text-2xl font-bold tracking-tight text-white hover:opacity-90"
           >
-            <Zap className="h-7 w-7 fill-amber-400 text-amber-400" />
-            BUZZ <span className="text-amber-400">MASTER</span>
+            <Zap className="h-7 w-7 fill-[#F5C563] text-[#F5C563] drop-shadow-[0_0_12px_rgba(245,197,99,0.45)]" />
+            BUZZ <span className="text-[#F5C563]">MASTER</span>
           </Link>
-          <span className="font-display rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-1 text-base font-bold tracking-[0.22em] text-amber-300">
+          <span className="font-display rounded-xl border border-amber-300/35 bg-amber-300/10 px-3.5 py-1 text-base font-bold tracking-[0.22em] text-[#FCE39D] shadow-[0_0_20px_rgba(245,197,99,0.12)]">
             {room.code}
           </span>
           <span
             className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold sm:inline-flex ${
               connectionStatus === 'live'
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border-amber-500/35 bg-amber-500/10 text-amber-300'
+                ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300'
+                : 'border-amber-300/35 bg-amber-300/10 text-[#FCE39D]'
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                connectionStatus === 'live' ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'
+                connectionStatus === 'live' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'animate-pulse bg-[#F5C563]'
               }`}
             />
             {connectionStatus === 'live' ? 'Na żywo' : 'Synchronizacja...'}
           </span>
-          <span className="hidden rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold text-slate-400 md:inline-block">
+          <span className="hidden rounded-lg border border-amber-300/15 bg-slate-950/75 px-2 py-0.5 text-[11px] font-semibold text-slate-400 md:inline-block">
             {APP_VERSION}
           </span>
           {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
-            <span className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-1 text-base font-semibold text-slate-200">
-              Runda <span className="font-bold text-amber-400">{room.currentRound}</span> /{' '}
+            <span className="rounded-xl border border-amber-300/25 bg-slate-950/80 px-4 py-1 text-base font-semibold text-slate-200">
+              Runda <span className="font-bold text-[#F5C563]">{room.currentRound}</span> /{' '}
               {room.totalRounds}
             </span>
           )}
@@ -274,8 +274,8 @@ export function TvPage() {
 
         <div className="flex items-center gap-3">
           {room.hostName && (
-            <div className="hidden items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-1.5 text-sm font-medium text-amber-200 md:flex">
-              <Mic className="h-4 w-4 text-amber-400" />
+            <div className="hidden items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-1.5 text-sm font-medium text-[#FCE39D] md:flex">
+              <Mic className="h-4 w-4 text-[#F5C563]" />
               Prowadzący: <span className="font-bold text-white">{room.hostName}</span>
             </div>
           )}
@@ -285,7 +285,7 @@ export function TvPage() {
             className={`flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold transition ${
               soundOn
                 ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-                : 'border-slate-700 bg-slate-900/80 text-slate-400 hover:text-slate-200'
+                : 'border-amber-300/15 bg-slate-950/80 text-slate-400 hover:text-slate-200'
             }`}
           >
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -296,7 +296,7 @@ export function TvPage() {
             disabled={refreshing}
             onClick={handleRefresh}
             title="Odśwież stan pokoju i sprawdź aktualizacje"
-            className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500 disabled:opacity-50"
+            className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300/20 bg-slate-950/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-300/40 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
             <span className="hidden xl:inline">Odśwież</span>
@@ -325,12 +325,12 @@ export function TvPage() {
         <main className="grid min-h-0 flex-1 grid-cols-12 gap-6">
           {/* Lewa kolumna: QR + Kod + Prowadzący + Gracze */}
           <div className="col-span-12 flex min-h-0 flex-col gap-4 lg:col-span-5">
-            <div className="studio-card-gold flex items-center gap-6 rounded-3xl p-5">
-              <div className="shrink-0 rounded-2xl bg-white p-3 shadow-xl">
+            <div className="prime-stage flex items-center gap-6 rounded-3xl p-5">
+              <div className="shrink-0 rounded-2xl border-2 border-amber-200/80 bg-white p-3 shadow-[0_12px_36px_rgba(245,197,99,0.22)]">
                 <QRCodeSVG value={joinUrl} size={148} level="M" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#FCE39D]">
                   Zeskanuj telefonem lub wejdź
                 </p>
                 <p className="mt-1 truncate text-sm text-slate-300">{window.location.origin}</p>
@@ -338,7 +338,7 @@ export function TvPage() {
                   <span className="text-xs uppercase tracking-wider text-slate-400">
                     Kod pokoju
                   </span>
-                  <div className="font-display text-5xl font-black tracking-[0.22em] text-white">
+                  <div className="font-display text-5xl font-black tracking-[0.22em] text-white drop-shadow-[0_4px_20px_rgba(245,197,99,0.28)]">
                     {room.code}
                   </div>
                 </div>
@@ -351,8 +351,8 @@ export function TvPage() {
                 <div
                   className={`flex h-10 w-10 items-center justify-center rounded-xl ${
                     room.hostId
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-gradient-to-br from-[#FCE39D] to-[#D99B26] text-[#050814] shadow-[0_0_18px_rgba(245,197,99,0.3)]'
+                      : 'bg-slate-900 text-slate-400'
                   }`}
                 >
                   <Mic className="h-5 w-5" />
@@ -369,8 +369,8 @@ export function TvPage() {
               <span
                 className={`rounded-full px-3 py-1 text-xs font-bold ${
                   room.hostId
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'border border-amber-400/35 bg-amber-500/15 text-amber-300'
+                    ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                    : 'border border-amber-300/35 bg-amber-300/15 text-[#FCE39D]'
                 }`}
               >
                 {room.hostId ? 'Gotowy' : 'Wymagany'}
@@ -384,13 +384,13 @@ export function TvPage() {
                   <Users className="h-5 w-5 text-cyan-400" />
                   Uczestnicy
                 </div>
-                <span className="rounded-full bg-cyan-500/15 px-3 py-0.5 text-sm font-bold text-cyan-300">
+                <span className="rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-0.5 text-sm font-bold text-cyan-300">
                   {participantsList.length}
                 </span>
               </div>
 
               {participantsList.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-slate-700/80 p-4 text-center text-sm text-slate-400">
+                <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-amber-300/20 bg-slate-950/40 p-4 text-center text-sm text-slate-400">
                   Zeskanuj kod QR telefonami i wybierz rolę „Uczestnik”.
                 </div>
               ) : (
@@ -398,9 +398,9 @@ export function TvPage() {
                   {participantsList.map((player) => (
                     <div
                       key={player.id}
-                      className="animate-pop-in flex items-center gap-2.5 rounded-xl border border-slate-700/70 bg-slate-900/75 px-3.5 py-2.5"
+                      className="animate-pop-in flex items-center gap-2.5 rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 shadow-sm"
                     >
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400" />
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
                       <span className="truncate text-base font-semibold text-white">
                         {player.name}
                       </span>
@@ -444,8 +444,8 @@ export function TvPage() {
                           onClick={() => handleRoundsChange(count)}
                           className={`font-display cursor-pointer rounded-2xl border py-3 text-xl font-bold transition ${
                             active
-                              ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20'
-                              : 'border-slate-700 bg-slate-900/70 text-slate-200 hover:border-slate-500'
+                              ? 'prime-btn-gold'
+                              : 'border-white/10 bg-slate-950/75 text-slate-200 hover:border-amber-300/40'
                           }`}
                         >
                           {count}
@@ -472,8 +472,8 @@ export function TvPage() {
                           onClick={() => handleToggleCategory(cat.id)}
                           className={`flex cursor-pointer items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-left transition ${
                             enabled
-                              ? 'border-cyan-400/50 bg-slate-900/90 text-white'
-                              : 'border-slate-800 bg-slate-950/50 text-slate-500'
+                              ? 'border-cyan-400/50 bg-slate-950/85 text-white shadow-[0_0_20px_rgba(34,211,238,0.1)]'
+                              : 'border-white/5 bg-slate-950/45 text-slate-500'
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-2.5">
@@ -511,13 +511,13 @@ export function TvPage() {
 
               <div className="mt-5 pt-2">
                 {lobbyValidation && !lobbyValidation.canStart ? (
-                  <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 px-5 py-4 text-center text-base font-semibold text-amber-200">
+                  <div className="rounded-2xl border border-amber-300/35 bg-amber-300/10 px-5 py-4 text-center text-base font-semibold text-[#FCE39D]">
                     {lobbyValidation.reason}
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 px-5 py-4 text-center text-base font-bold text-emerald-200 shadow-[0_0_24px_rgba(16,185,129,0.15)]">
+                  <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 px-5 py-4 text-center text-base font-bold text-emerald-200 shadow-[0_0_28px_rgba(16,185,129,0.16)]">
                     Wszystko gotowe! Prowadzący może kliknąć{' '}
-                    <span className="text-amber-300">„Rozpocznij grę”</span> na swoim telefonie.
+                    <span className="text-[#FCE39D]">„Rozpocznij grę”</span> na swoim telefonie.
                   </div>
                 )}
               </div>
@@ -532,15 +532,15 @@ export function TvPage() {
           {/* Scena główna pytania / wyboru kategorii */}
           <section className="col-span-12 flex min-h-0 flex-col lg:col-span-8">
             {room.status === 'CATEGORY_SELECT' && (
-              <div className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-7">
+              <div className="prime-stage flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-7">
                 <div className="text-center">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/15 px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-amber-300">
-                    <Sparkles className="h-4 w-4" />
+                  <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-300/10 px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-[#FCE39D]">
+                    <Sparkles className="h-4 w-4 text-[#F5C563]" />
                     Wybór kategorii
                   </span>
                   <h2 className="font-display mt-4 text-4xl font-bold text-white xl:text-5xl">
                     Kategorię wybiera teraz:{' '}
-                    <span className="text-amber-400">
+                    <span className="text-[#F5C563]">
                       {pickerPlayer?.name ?? 'Gracz'}
                     </span>
                   </h2>
@@ -556,8 +556,8 @@ export function TvPage() {
                           key={cat.id}
                           className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 transition ${
                             exhausted
-                              ? 'border-slate-800 bg-slate-950/50 opacity-40'
-                              : 'border-slate-700/80 bg-slate-900/75'
+                              ? 'border-white/5 bg-slate-950/45 opacity-40'
+                              : 'border-amber-300/20 bg-slate-950/75 shadow-[0_8px_24px_rgba(0,0,0,0.35)]'
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-3">
@@ -574,7 +574,7 @@ export function TvPage() {
                               {cat.name}
                             </span>
                           </div>
-                          <span className="ml-2 shrink-0 rounded-xl bg-slate-800 px-3 py-1 text-sm font-bold text-slate-300">
+                          <span className="ml-2 shrink-0 rounded-xl border border-white/10 bg-slate-900/90 px-3 py-1 text-sm font-bold text-slate-300">
                             {rem} pyt.
                           </span>
                         </div>
@@ -583,14 +583,14 @@ export function TvPage() {
                   )}
                 </div>
 
-                <p className="text-center text-base text-slate-400">
+                <p className="text-center text-base text-slate-300/80">
                   Wybór słowny — powiedz Prowadzącemu, którą kategorię z ekranu TV wybierasz!
                 </p>
               </div>
             )}
 
             {room.status !== 'CATEGORY_SELECT' && (
-              <div className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8">
+              <div className="prime-stage flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8">
                 {/* Górne pigułki: Kategoria + Status Buzzerów */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   {currentCategory && (
@@ -603,20 +603,20 @@ export function TvPage() {
                   )}
 
                   {room.status === 'LOCKED' && (
-                    <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-600 bg-slate-800/80 px-4 py-2 text-base font-bold text-slate-200">
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/80 px-4 py-2 text-base font-bold text-slate-200">
                       <Lock className="h-5 w-5 text-slate-400" />
                       Buzzery zablokowane — Prowadzący czyta pytanie
                     </div>
                   )}
                   {room.status === 'OPEN' && (
-                    <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-500/20 px-4 py-2 text-base font-bold text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.25)]">
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/55 bg-emerald-500/20 px-4 py-2 text-base font-bold text-emerald-300 shadow-[0_0_28px_rgba(16,185,129,0.28)]">
                       <Unlock className="h-5 w-5" />
                       BUZZERY OTWARTE!
                     </div>
                   )}
                   {room.status === 'BUZZED' && (
-                    <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/60 bg-amber-500/20 px-4 py-2 text-base font-bold text-amber-300">
-                      <Zap className="h-5 w-5 fill-amber-400" />
+                    <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-300/60 bg-amber-300/20 px-4 py-2 text-base font-bold text-[#FCE39D]">
+                      <Zap className="h-5 w-5 fill-[#F5C563] text-[#F5C563]" />
                       ZGŁOSZENIE!
                     </div>
                   )}
@@ -629,7 +629,7 @@ export function TvPage() {
 
                 {/* Duża treść pytania czytelna z kanapy */}
                 <div className="my-auto flex flex-col items-center justify-center py-4 text-center">
-                  <p className="font-display max-w-4xl text-4xl font-bold leading-tight text-white xl:text-5xl">
+                  <p className="font-display max-w-4xl text-4xl font-bold leading-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)] xl:text-5xl">
                     {currentQuestion?.question ?? 'Ładowanie pytania...'}
                   </p>
                 </div>
@@ -637,8 +637,8 @@ export function TvPage() {
                 {/* Dolny baner stanu: Buzzer / Odsłonięcie / Zła odpowiedź */}
                 <div className="shrink-0">
                   {room.status === 'BUZZED' && activeBuzzerPlayer && (
-                    <div className="animate-pop-in animate-buzzer-gold rounded-2xl border border-amber-400 bg-amber-500/20 px-6 py-5 text-center">
-                      <p className="text-sm font-bold uppercase tracking-[0.22em] text-amber-300">
+                    <div className="animate-pop-in animate-buzzer-gold studio-card-gold rounded-2xl px-6 py-5 text-center">
+                      <p className="text-sm font-bold uppercase tracking-[0.22em] text-[#FCE39D]">
                         Najszybszy buzzer
                       </p>
                       <p className="font-display mt-1 text-4xl font-black text-white xl:text-5xl">
@@ -648,7 +648,7 @@ export function TvPage() {
                   )}
 
                   {room.status === 'OPEN' && room.lastOutcome.type === 'WRONG' && (
-                    <div className="animate-pop-in rounded-2xl border border-rose-500/40 bg-rose-500/15 px-6 py-4 text-center">
+                    <div className="animate-pop-in rounded-2xl border border-rose-400/45 bg-rose-500/15 px-6 py-4 text-center">
                       <p className="text-xl font-bold text-rose-200">
                         {room.lastOutcome.playerName} — zła odpowiedź ({POINTS_WRONG} pkt)! Buzzery nadal otwarte dla pozostałych!
                       </p>
@@ -656,7 +656,7 @@ export function TvPage() {
                   )}
 
                   {room.status === 'REVEAL' && (
-                    <div className="animate-pop-in rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-6 py-5 text-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+                    <div className="animate-pop-in rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-6 py-5 text-center shadow-[0_0_34px_rgba(16,185,129,0.22)]">
                       {room.lastOutcome.type === 'CORRECT' ? (
                         <p className="mb-1 text-base font-bold text-emerald-300">
                           Brawo {room.lastOutcome.playerName}! (+{POINTS_CORRECT} pkt)
@@ -680,10 +680,10 @@ export function TvPage() {
           <aside className="studio-card col-span-12 flex min-h-0 flex-col rounded-3xl p-6 lg:col-span-4">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-display flex items-center gap-2 text-2xl font-bold text-white">
-                <Trophy className="h-6 w-6 text-amber-400" />
+                <Trophy className="h-6 w-6 text-[#F5C563]" />
                 Wyniki
               </h3>
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <span className="rounded-full border border-amber-300/20 bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#FCE39D]">
                 Na żywo
               </span>
             </div>
@@ -700,24 +700,24 @@ export function TvPage() {
                     key={player.id}
                     className={`flex items-center justify-between rounded-2xl border px-4 py-3 transition ${
                       isActiveBuzzer
-                        ? 'border-amber-400 bg-amber-500/20 shadow-[0_0_20px_rgba(245,158,11,0.25)]'
+                        ? 'border-[#F5C563] bg-amber-300/15 shadow-[0_0_22px_rgba(245,197,99,0.22)]'
                         : isPicker
                           ? 'border-cyan-400/60 bg-cyan-500/15'
                           : isBlocked
                             ? 'border-rose-500/35 bg-rose-500/10 opacity-70'
-                            : 'border-slate-700/70 bg-slate-900/75'
+                            : 'border-white/10 bg-slate-950/70'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span
                         className={`font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-bold ${
                           index === 0
-                            ? 'bg-amber-400 text-slate-950'
+                            ? 'bg-gradient-to-br from-[#FCE39D] to-[#D99B26] text-[#050814]'
                             : index === 1
-                              ? 'bg-slate-300 text-slate-950'
+                              ? 'bg-slate-200 text-[#050814]'
                               : index === 2
-                                ? 'bg-orange-400 text-slate-950'
-                                : 'bg-slate-800 text-slate-300'
+                                ? 'bg-amber-600/80 text-white'
+                                : 'bg-slate-900 text-slate-300'
                         }`}
                       >
                         {index + 1}
@@ -725,7 +725,7 @@ export function TvPage() {
                       <div className="min-w-0">
                         <p className="truncate text-lg font-bold text-white">{player.name}</p>
                         {isActiveBuzzer && (
-                          <p className="text-xs font-bold text-amber-300">Odpowiada</p>
+                          <p className="text-xs font-bold text-[#FCE39D]">Odpowiada</p>
                         )}
                         {isPicker && (
                           <p className="text-xs font-bold text-cyan-300">Wybiera kategorię</p>
@@ -749,10 +749,10 @@ export function TvPage() {
 
       {/* STAN 7: FINISHED (PODIUM) */}
       {room.status === 'FINISHED' && (
-        <main className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8">
+        <main className="prime-stage flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8">
           <div className="text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-1 text-sm font-bold uppercase tracking-widest text-amber-300">
-              <Crown className="h-4 w-4" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-300/10 px-4 py-1 text-sm font-bold uppercase tracking-widest text-[#FCE39D]">
+              <Crown className="h-4 w-4 text-[#F5C563]" />
               Koniec gry
             </span>
             <h1 className="font-display mt-2 text-4xl font-black text-white xl:text-5xl">
@@ -766,11 +766,11 @@ export function TvPage() {
             <div className="animate-pop-in flex flex-col items-center">
               {rankedPlayers[1] ? (
                 <>
-                  <Medal className="mb-2 h-8 w-8 text-slate-300" />
+                  <Medal className="mb-2 h-8 w-8 text-slate-200" />
                   <p className="mb-2 truncate text-2xl font-bold text-white">
                     {rankedPlayers[1].name}
                   </p>
-                  <div className="flex h-36 w-full flex-col items-center justify-center rounded-t-3xl border border-slate-400/40 bg-gradient-to-b from-slate-300/25 to-slate-800/70 p-4">
+                  <div className="flex h-36 w-full flex-col items-center justify-center rounded-t-3xl border border-slate-300/35 bg-gradient-to-b from-slate-200/20 to-slate-900/80 p-4">
                     <span className="font-display text-4xl font-black text-slate-200">2</span>
                     <span className="mt-1 text-xl font-bold tabular-nums text-white">
                       {rankedPlayers[1].score} pkt
@@ -786,12 +786,12 @@ export function TvPage() {
             <div className="animate-pop-in flex flex-col items-center">
               {rankedPlayers[0] && (
                 <>
-                  <Crown className="mb-2 h-11 w-11 fill-amber-400 text-amber-300" />
-                  <p className="mb-2 truncate text-3xl font-black text-amber-300">
+                  <Crown className="mb-2 h-11 w-11 fill-[#F5C563] text-[#FCE39D] drop-shadow-[0_0_14px_rgba(245,197,99,0.5)]" />
+                  <p className="mb-2 truncate text-3xl font-black text-[#FCE39D]">
                     {rankedPlayers[0].name}
                   </p>
-                  <div className="flex h-48 w-full flex-col items-center justify-center rounded-t-3xl border border-amber-400/60 bg-gradient-to-b from-amber-400/35 to-amber-900/40 p-4 shadow-[0_0_40px_rgba(245,158,11,0.28)]">
-                    <span className="font-display text-5xl font-black text-amber-300">1</span>
+                  <div className="flex h-48 w-full flex-col items-center justify-center rounded-t-3xl border border-amber-300/60 bg-gradient-to-b from-[#F5C563]/35 to-amber-950/60 p-4 shadow-[0_0_46px_rgba(245,197,99,0.28)]">
+                    <span className="font-display text-5xl font-black text-[#FCE39D]">1</span>
                     <span className="mt-1 text-2xl font-black tabular-nums text-white">
                       {rankedPlayers[0].score} pkt
                     </span>
@@ -804,12 +804,12 @@ export function TvPage() {
             <div className="animate-pop-in flex flex-col items-center">
               {rankedPlayers[2] ? (
                 <>
-                  <Medal className="mb-2 h-8 w-8 text-orange-400" />
+                  <Medal className="mb-2 h-8 w-8 text-amber-500" />
                   <p className="mb-2 truncate text-2xl font-bold text-white">
                     {rankedPlayers[2].name}
                   </p>
-                  <div className="flex h-28 w-full flex-col items-center justify-center rounded-t-3xl border border-orange-400/40 bg-gradient-to-b from-orange-400/25 to-slate-800/70 p-4">
-                    <span className="font-display text-4xl font-black text-orange-300">3</span>
+                  <div className="flex h-28 w-full flex-col items-center justify-center rounded-t-3xl border border-amber-500/40 bg-gradient-to-b from-amber-600/25 to-slate-900/80 p-4">
+                    <span className="font-display text-4xl font-black text-amber-400">3</span>
                     <span className="mt-1 text-xl font-bold tabular-nums text-white">
                       {rankedPlayers[2].score} pkt
                     </span>
@@ -828,7 +828,7 @@ export function TvPage() {
                 {rankedPlayers.slice(3).map((p, idx) => (
                   <div
                     key={p.id}
-                    className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-2 text-sm font-semibold text-slate-200"
+                    className="rounded-xl border border-white/10 bg-slate-950/80 px-4 py-2 text-sm font-semibold text-slate-200"
                   >
                     #{idx + 4} {p.name}: <strong className="text-white">{p.score} pkt</strong>
                   </div>
@@ -840,7 +840,7 @@ export function TvPage() {
               type="button"
               disabled={busy}
               onClick={handleRestart}
-              className="flex cursor-pointer items-center gap-2.5 rounded-2xl bg-amber-400 px-8 py-4 text-xl font-black text-slate-950 shadow-xl shadow-amber-500/25 transition hover:bg-amber-300 active:scale-[0.98] disabled:opacity-50"
+              className="prime-btn-gold flex cursor-pointer items-center gap-2.5 rounded-2xl px-8 py-4 text-xl font-black transition active:scale-[0.98] disabled:opacity-50"
             >
               <RotateCcw className="h-6 w-6" />
               Zagraj ponownie

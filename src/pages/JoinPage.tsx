@@ -115,17 +115,17 @@ export function JoinPage() {
             type="button"
             disabled={isSubmitting}
             onClick={handleLeaveToHome}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:text-white disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300/20 bg-slate-950/70 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-amber-300/40 hover:text-white disabled:opacity-50"
           >
             <ArrowLeft className="h-4 w-4" />
             Zmień pokój
           </button>
-          <span className="font-display rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-sm font-bold tracking-[0.2em] text-amber-300">
+          <span className="font-display rounded-xl border border-amber-300/35 bg-amber-300/10 px-3 py-1.5 text-sm font-bold tracking-[0.2em] text-[#FCE39D]">
             POKÓJ {roomCode}
           </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="studio-card rounded-3xl p-6">
+        <form onSubmit={handleSubmit} className="prime-stage rounded-3xl p-6">
           <h1 className="font-display text-2xl font-bold text-white">Wejdź do gry</h1>
           <p className="mt-1 text-sm text-slate-400">
             Podaj swój nick i wybierz rolę na tym urządzeniu.
@@ -155,7 +155,7 @@ export function JoinPage() {
                 setError(null);
                 setNick(e.target.value);
               }}
-              className="w-full select-text rounded-2xl border border-slate-700 bg-slate-950/75 px-4 py-3.5 text-lg font-semibold text-white placeholder:text-slate-600 focus:border-amber-400 focus:outline-none"
+              className="w-full select-text rounded-2xl border border-amber-300/20 bg-slate-950/80 px-4 py-3.5 text-lg font-semibold text-white placeholder:text-slate-600 focus:border-[#F5C563] focus:outline-none focus:ring-2 focus:ring-[#F5C563]/20"
             />
           </div>
 
@@ -169,8 +169,8 @@ export function JoinPage() {
                 onClick={() => setRole('player')}
                 className={`flex w-full cursor-pointer items-center gap-4 rounded-2xl border p-4 text-left transition ${
                   role === 'player'
-                    ? 'border-cyan-400 bg-cyan-500/15 shadow-[0_0_24px_rgba(34,211,238,0.18)]'
-                    : 'border-slate-700/80 bg-slate-900/60 hover:border-slate-600'
+                    ? 'border-cyan-400/75 bg-cyan-500/15 shadow-[0_0_26px_rgba(34,211,238,0.2)]'
+                    : 'border-white/10 bg-slate-950/60 hover:border-amber-300/30'
                 }`}
               >
                 <div
@@ -201,10 +201,10 @@ export function JoinPage() {
                 }}
                 className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
                   isHostTakenByOther
-                    ? 'cursor-not-allowed border-slate-800 bg-slate-900/40 opacity-60'
+                    ? 'cursor-not-allowed border-white/5 bg-slate-950/40 opacity-60'
                     : role === 'host'
-                      ? 'cursor-pointer border-amber-400 bg-amber-500/15 shadow-[0_0_24px_rgba(245,158,11,0.2)]'
-                      : 'cursor-pointer border-slate-700/80 bg-slate-900/60 hover:border-slate-600'
+                      ? 'cursor-pointer border-[#F5C563] bg-amber-300/15 shadow-[0_0_28px_rgba(245,197,99,0.22)]'
+                      : 'cursor-pointer border-white/10 bg-slate-950/60 hover:border-amber-300/30'
                 }`}
               >
                 <div
@@ -212,8 +212,8 @@ export function JoinPage() {
                     isHostTakenByOther
                       ? 'bg-slate-800 text-slate-500'
                       : role === 'host'
-                        ? 'bg-amber-400 text-slate-950'
-                        : 'bg-slate-800 text-amber-300'
+                        ? 'bg-[#F5C563] text-[#050814]'
+                        : 'bg-slate-900 text-[#F5C563]'
                   }`}
                 >
                   {isHostTakenByOther ? <Lock className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
@@ -222,7 +222,7 @@ export function JoinPage() {
                   <div className="flex items-center gap-2 font-bold text-white">
                     Prowadzący
                     {!isHostTakenByOther && role === 'host' && (
-                      <Crown className="h-4 w-4 text-amber-300" />
+                      <Crown className="h-4 w-4 text-[#F5C563]" />
                     )}
                   </div>
                   {isHostTakenByOther ? (
@@ -242,7 +242,7 @@ export function JoinPage() {
           <button
             type="submit"
             disabled={isSubmitting || nick.trim().length < 2}
-            className="mt-6 w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-4 text-base font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="prime-btn-gold mt-6 w-full cursor-pointer rounded-2xl px-6 py-4 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting ? 'Dołączanie...' : 'Wejdź do pokoju'}
           </button>

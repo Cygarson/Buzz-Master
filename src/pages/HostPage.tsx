@@ -209,7 +209,7 @@ export function HostPage() {
       {/* Górny pasek telefonu Prowadzącego */}
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#FCE39D] to-[#D99B26] text-[#050814] shadow-[0_0_18px_rgba(245,197,99,0.28)]">
             <Mic className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -219,12 +219,12 @@ export function HostPage() {
                 title={connectionStatus === 'live' ? 'Połączono na żywo' : 'Synchronizacja...'}
                 className={`h-2 w-2 shrink-0 rounded-full ${
                   connectionStatus === 'live'
-                    ? 'bg-emerald-400'
-                    : 'animate-pulse bg-amber-400'
+                    ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                    : 'animate-pulse bg-[#F5C563]'
                 }`}
               />
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FCE39D]">
               Prowadzący • {room.code} • {APP_VERSION}
             </p>
           </div>
@@ -237,14 +237,14 @@ export function HostPage() {
             onClick={handleRefresh}
             aria-label="Odśwież"
             title="Odśwież"
-            className="flex cursor-pointer items-center justify-center rounded-xl border border-slate-700 bg-slate-900/80 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
+            className="flex cursor-pointer items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
           <button
             type="button"
             onClick={handleChangeRole}
-            className="flex cursor-pointer items-center gap-1 rounded-xl border border-slate-700 bg-slate-900/80 px-2.5 py-2 text-xs font-semibold text-slate-200 active:scale-95"
+            className="flex cursor-pointer items-center gap-1 rounded-xl border border-amber-300/20 bg-slate-950/75 px-2.5 py-2 text-xs font-semibold text-slate-200 active:scale-95"
           >
             Zmień rolę / nazwę
           </button>
@@ -270,14 +270,16 @@ export function HostPage() {
       {/* Główna zawartość według stanu gry */}
       <main className="flex flex-1 flex-col gap-3">
         {room.status === 'LOBBY' && (
-          <div className="studio-card flex flex-1 flex-col justify-between rounded-3xl p-6 text-center">
+          <div className="prime-stage flex flex-1 flex-col justify-between rounded-3xl p-6 text-center">
             <div className="my-auto">
-              <Mic className="mx-auto mb-3 h-12 w-12 text-amber-400" />
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-300/15 text-[#F5C563]">
+                <Mic className="h-7 w-7" />
+              </div>
               <h1 className="font-display text-2xl font-bold text-white">Lobby pokoju {room.code}</h1>
               <p className="mt-2 text-sm text-slate-300">
                 Uczestnicy w pokoju: <strong className="text-white">{rankedPlayers.length}</strong>
                 <br />
-                Wybrana liczba rund: <strong className="text-amber-300">{room.totalRounds}</strong>
+                Wybrana liczba rund: <strong className="text-[#FCE39D]">{room.totalRounds}</strong>
               </p>
 
               {rankedPlayers.length > 0 && (
@@ -285,7 +287,7 @@ export function HostPage() {
                   {rankedPlayers.map((p) => (
                     <span
                       key={p.id}
-                      className="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-1 text-xs font-semibold text-slate-200"
+                      className="rounded-xl border border-white/10 bg-slate-950/75 px-3 py-1 text-xs font-semibold text-slate-200"
                     >
                       {p.name}
                     </span>
@@ -296,7 +298,7 @@ export function HostPage() {
 
             <div className="mt-5">
               {lobbyValidation && !lobbyValidation.canStart && (
-                <p className="mb-2.5 text-xs font-semibold text-amber-300">
+                <p className="mb-2.5 text-xs font-semibold text-[#FCE39D]">
                   {lobbyValidation.reason}
                 </p>
               )}
@@ -304,9 +306,9 @@ export function HostPage() {
                 type="button"
                 disabled={!lobbyValidation?.canStart || busyForCurrentState}
                 onClick={() => void runAction('LOBBY', () => startGameInRoom(room))}
-                className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 px-6 py-4 text-lg font-black text-slate-950 shadow-lg shadow-amber-500/25 transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                className="prime-btn-gold flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-lg font-black transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Play className="h-5 w-5 fill-slate-950" />
+                <Play className="h-5 w-5 fill-[#050814]" />
                 Rozpocznij grę
               </button>
             </div>
@@ -315,13 +317,13 @@ export function HostPage() {
 
         {room.status === 'CATEGORY_SELECT' && (
           <div className="flex flex-1 flex-col gap-3">
-            <div className="studio-card rounded-2xl px-4 py-3 text-center">
+            <div className="prime-stage rounded-2xl px-4 py-3 text-center">
               <span className="rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-widest text-cyan-300">
                 Runda {room.currentRound} / {room.totalRounds}
               </span>
               <h2 className="font-display mt-1.5 text-lg font-bold text-white">
                 Kategorię wybiera ustnie:{' '}
-                <span className="text-amber-400">{pickerPlayer?.name ?? 'Gracz'}</span>
+                <span className="text-[#F5C563]">{pickerPlayer?.name ?? 'Gracz'}</span>
               </h2>
               <p className="mt-0.5 text-xs text-slate-400">
                 Zapytaj uczestnika i kliknij wskazaną kategorię poniżej
@@ -340,8 +342,8 @@ export function HostPage() {
                     onClick={() => handleSelectCategory(cat.id)}
                     className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
                       exhausted
-                        ? 'cursor-not-allowed border-slate-800 bg-slate-950/50 opacity-35'
-                        : 'cursor-pointer border-slate-700/80 bg-slate-900/85 hover:border-amber-400/50 active:scale-[0.97]'
+                        ? 'cursor-not-allowed border-white/5 bg-slate-950/45 opacity-35'
+                        : 'cursor-pointer border-white/10 bg-slate-950/80 hover:border-amber-300/50 active:scale-[0.97]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -356,7 +358,7 @@ export function HostPage() {
                       >
                         <CategoryIcon categoryId={cat.id} className="h-4 w-4" />
                       </span>
-                      <span className="rounded-lg bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300">
+                      <span className="rounded-lg border border-white/10 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-slate-300">
                         {remaining}
                       </span>
                     </div>
@@ -374,7 +376,7 @@ export function HostPage() {
               onClick={() =>
                 void runAction('CATEGORY_SELECT', () => selectRandomCategoryByHost(room))
               }
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-sm font-bold text-amber-200 transition active:scale-[0.98] disabled:opacity-50"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-300/15 px-4 py-3 text-sm font-bold text-[#FCE39D] transition active:scale-[0.98] disabled:opacity-50"
             >
               <Dices className="h-4 w-4" />
               Wylosuj kategorię
@@ -397,7 +399,7 @@ export function HostPage() {
                   {currentCategory.name}
                 </span>
               )}
-              <span className="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-slate-200">
+              <span className="rounded-xl border border-amber-300/20 bg-slate-950/80 px-3 py-1.5 text-xs font-bold text-[#FCE39D]">
                 Runda {room.currentRound} / {room.totalRounds}
               </span>
             </div>
@@ -406,7 +408,7 @@ export function HostPage() {
             {room.status === 'BUZZED' && (
               <div className="flex flex-col gap-2.5">
                 <div className="studio-card-gold rounded-2xl px-4 py-3 text-center">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#FCE39D]">
                     Zgłosił się jako pierwszy
                   </p>
                   <p className="font-display mt-0.5 text-3xl font-black text-white">
@@ -428,7 +430,7 @@ export function HostPage() {
                     type="button"
                     disabled={busyForCurrentState}
                     onClick={() => void runAction('BUZZED', () => markCorrectInRoom(room))}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-emerald-500 px-4 py-4 text-center font-black text-slate-950 shadow-lg shadow-emerald-500/25 active:scale-[0.97] disabled:opacity-50"
+                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-500 px-4 py-4 text-center font-black text-[#050814] shadow-lg shadow-emerald-500/25 active:scale-[0.97] disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-7 w-7" />
                     <span className="text-base">Dobrze</span>
@@ -439,7 +441,7 @@ export function HostPage() {
                     type="button"
                     disabled={busyForCurrentState}
                     onClick={() => void runAction('BUZZED', () => markWrongInRoom(room))}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl bg-rose-500 px-4 py-4 text-center font-black text-white shadow-lg shadow-rose-500/25 active:scale-[0.97] disabled:opacity-50"
+                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-rose-400/60 bg-gradient-to-b from-rose-500 to-rose-600 px-4 py-4 text-center font-black text-white shadow-lg shadow-rose-500/25 active:scale-[0.97] disabled:opacity-50"
                   >
                     <XCircle className="h-7 w-7" />
                     <span className="text-base">Źle</span>
@@ -468,7 +470,7 @@ export function HostPage() {
                   type="button"
                   disabled={busyForCurrentState}
                   onClick={() => void runAction('REVEAL', () => nextRoundInRoom(room))}
-                  className="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl bg-amber-400 px-6 py-4 text-slate-950 shadow-lg shadow-amber-500/25 active:scale-[0.98] disabled:opacity-50"
+                  className="prime-btn-gold flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-6 py-4 active:scale-[0.98] disabled:opacity-50"
                 >
                   <span className="flex items-center gap-2 text-xl font-black">
                     {room.currentRound >= room.totalRounds ? 'Dalej — pokaż podium' : 'Dalej'}
@@ -484,7 +486,7 @@ export function HostPage() {
             )}
 
             {/* Karta pytania + odpowiedzi (w BUZZED odpowiedź była już wyżej, więc pokazujemy kompaktowo pytanie) */}
-            <div className="studio-card rounded-3xl p-4">
+            <div className="prime-stage rounded-3xl p-4">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Pytanie do przeczytania
               </p>
@@ -511,7 +513,7 @@ export function HostPage() {
                   type="button"
                   disabled={busyForCurrentState}
                   onClick={() => void runAction('LOCKED', () => unlockBuzzersInRoom(room))}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl bg-emerald-500 px-6 py-4 text-lg font-black text-slate-950 shadow-lg shadow-emerald-500/25 transition active:scale-[0.98] disabled:opacity-50"
+                  className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-500 px-6 py-4 text-lg font-black text-[#050814] shadow-lg shadow-emerald-500/25 transition active:scale-[0.98] disabled:opacity-50"
                 >
                   <Unlock className="h-6 w-6" />
                   Odblokuj buzzery
@@ -520,7 +522,7 @@ export function HostPage() {
                   type="button"
                   disabled={busyForCurrentState}
                   onClick={() => void runAction('LOCKED', () => revealNoWinnerInRoom(room))}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm font-semibold text-slate-300 active:scale-[0.98] disabled:opacity-50"
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm font-semibold text-slate-300 active:scale-[0.98] disabled:opacity-50"
                 >
                   <Eye className="h-4 w-4" />
                   Pokaż odpowiedź na TV (nikt nie odpowiada)
@@ -555,8 +557,8 @@ export function HostPage() {
                   onClick={() => void runAction('OPEN', () => revealNoWinnerInRoom(room))}
                   className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-bold transition active:scale-[0.98] disabled:opacity-50 ${
                     allBlocked
-                      ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20'
-                      : 'border border-slate-700 bg-slate-900/80 text-slate-200'
+                      ? 'prime-btn-gold'
+                      : 'border border-white/10 bg-slate-950/80 text-slate-200'
                   }`}
                 >
                   <Eye className="h-5 w-5" />
@@ -570,7 +572,7 @@ export function HostPage() {
                 type="button"
                 disabled={busyForCurrentState}
                 onClick={() => void runAction('BUZZED', () => revealNoWinnerInRoom(room))}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-2.5 text-xs font-semibold text-slate-300 active:scale-[0.98] disabled:opacity-50"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-2.5 text-xs font-semibold text-slate-300 active:scale-[0.98] disabled:opacity-50"
               >
                 <Eye className="h-4 w-4" />
                 Pokaż odpowiedź na TV (nikt nie odpowiada)
@@ -580,9 +582,9 @@ export function HostPage() {
         )}
 
         {room.status === 'FINISHED' && (
-          <div className="studio-card flex flex-1 flex-col justify-between rounded-3xl p-6 text-center">
+          <div className="prime-stage flex flex-1 flex-col justify-between rounded-3xl p-6 text-center">
             <div className="my-auto">
-              <h2 className="font-display text-3xl font-black text-amber-400">Gra zakończona!</h2>
+              <h2 className="font-display text-3xl font-black text-[#FCE39D]">Gra zakończona!</h2>
               <p className="mt-2 text-sm text-slate-300">
                 Podium jest widoczne na ekranie TV. Możesz od razu rozpocząć rewanż.
               </p>
@@ -591,12 +593,12 @@ export function HostPage() {
                   {rankedPlayers.slice(0, 3).map((p, idx) => (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2 text-sm"
+                      className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2 text-sm"
                     >
                       <span className="font-bold text-white">
                         #{idx + 1} {p.name}
                       </span>
-                      <span className="font-bold tabular-nums text-amber-300">{p.score} pkt</span>
+                      <span className="font-bold tabular-nums text-[#FCE39D]">{p.score} pkt</span>
                     </div>
                   ))}
                 </div>
@@ -607,7 +609,7 @@ export function HostPage() {
               type="button"
               disabled={busyForCurrentState}
               onClick={() => void runAction('FINISHED', () => restartGameInRoom(room))}
-              className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-amber-400 px-6 py-4 text-base font-black text-slate-950 shadow-lg shadow-amber-500/20 active:scale-[0.98] disabled:opacity-50"
+              className="prime-btn-gold mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-black active:scale-[0.98] disabled:opacity-50"
             >
               <RotateCcw className="h-5 w-5" />
               Zagraj ponownie
@@ -634,14 +636,14 @@ export function HostPage() {
           </button>
 
           {playersOpen && (
-            <div className="flex flex-col gap-2 border-t border-slate-800 px-4 py-3">
+            <div className="flex flex-col gap-2 border-t border-white/10 px-4 py-3">
               {rankedPlayers.length === 0 ? (
                 <p className="text-xs text-slate-400">Brak uczestników w pokoju.</p>
               ) : (
                 rankedPlayers.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-white">{p.name}</p>
