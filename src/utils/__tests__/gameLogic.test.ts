@@ -4,6 +4,7 @@ import type { RoomDoc } from '../../types/game';
 import {
   POINTS_CORRECT,
   POINTS_WRONG,
+  ROOM_INACTIVE_TTL_MS,
   adjustPlayerScore,
   advanceFromReveal,
   areAllPlayersBlocked,
@@ -14,6 +15,7 @@ import {
   generateRoomCode,
   getRankedPlayers,
   getRemainingCountsByCategory,
+  isRoomExpired,
   markAnswerCorrect,
   markAnswerWrong,
   resetGameForReplay,
@@ -227,5 +229,13 @@ describe('gameLogic — full state machine, scoring, blocking & replay', () => {
 
     room = adjustPlayerScore(room, 'p1', 5, 1400);
     expect(room.players.p1.score).toBe(4);
+  });
+
+  it('detects closed or TTL-expired rooms accurately', () => {
+    const activeRoom = createInitialRoom('LIVE', 1_000_000);
+    expect(isRoomExpired(null)).toBe(true);
+    expect(isRoomExpired(activeRoom, 1_000_000 + ROOM_INACTIVE_TTL_MS - 1)).toBe(false);
+    expect(isRoomExpired(activeRoom, 1_000_000 + ROOM_INACTIVE_TTL_MS + 1)).toBe(true);
+    expect(isRoomExpired({ ...activeRoom, closed: true }, 1_000_000)).toBe(true);
   });
 });

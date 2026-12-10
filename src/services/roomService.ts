@@ -18,6 +18,7 @@ import {
   createInitialRoom,
   drawRandomAvailableCategory,
   generateRoomCode,
+  isRoomExpired,
   markAnswerCorrect,
   markAnswerWrong,
   resetGameForReplay,
@@ -47,6 +48,7 @@ function getRoomSignature(room: RoomDoc): string {
     .join(',');
   return [
     room.status,
+    room.closed ? '1' : '0',
     room.updatedAt,
     room.activeBuzzerId ?? '',
     room.currentQuestionId ?? '',
@@ -71,7 +73,7 @@ export async function createRoom(): Promise<string> {
     const code = generateRoomCode();
     const ref = doc(firestore, 'rooms', code);
     const existing = await getDocFromServer(ref);
-    if (!existing.exists()) {
+    if (!existing.exists() || isRoomExpired(existing.data() as RoomDoc)) {
       const roomDoc = createInitialRoom(code, Date.now());
       await setDoc(ref, roomDoc);
       return code;
@@ -85,7 +87,28 @@ export async function checkRoomExists(code: string): Promise<boolean> {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized)) return false;
   const snap = await getDocFromServer(getRoomRef(normalized));
-  return snap.exists();
+  if (!snap.exists()) return false;
+  return !isRoomExpired(snap.data() as RoomDoc);
+}
+
+export async function forceRefreshRoom(code: string): Promise<RoomDoc | null> {
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(normalized) || !db) return null;
+  const snap = await getDocFromServer(getRoomRef(normalized));
+  return snap.exists() ? (snap.data() as RoomDoc) : null;
+}
+
+export async function closeRoom(code: string): Promise<void> {
+  const ref = getRoomRef(code);
+  const now = Date.now();
+  await updateDoc(ref, {
+    closed: true,
+    closedAt: now,
+    hostId: null,
+    hostName: null,
+    revision: increment(1),
+    updatedAt: now,
+  });
 }
 
 export function subscribeToRoom(
@@ -103,7 +126,10 @@ export function subscribeToRoom(
   let disposed = false;
   let lastStateSignature = '';
   let lastServerEventAt = 0;
+  let hiddenSince: number | null =
+    document.visibilityState === 'hidden' ? Date.now() : null;
   let inFlight = false;
+  let currentUnsub: Unsubscribe | null = null;
 
   const deliverSnapshot = (data: RoomDoc | null, fromServer: boolean, fromPoll = false) => {
     if (disposed) return;
@@ -151,34 +177,66 @@ export function subscribeToRoom(
     }
   };
 
-  const unsub = onSnapshot(
-    ref,
-    (snapshot) => {
-      const fromServer = !snapshot.metadata.fromCache;
-      if (!snapshot.exists()) {
-        if (fromServer) {
-          deliverSnapshot(null, true);
+  const attachListener = () => {
+    if (disposed) return;
+    currentUnsub?.();
+    currentUnsub = onSnapshot(
+      ref,
+      (snapshot) => {
+        const fromServer = !snapshot.metadata.fromCache;
+        if (!snapshot.exists()) {
+          if (fromServer) {
+            deliverSnapshot(null, true);
+          }
+          return;
         }
-        return;
-      }
-      deliverSnapshot(snapshot.data() as RoomDoc, fromServer);
-    },
-    () => {
-      if (!disposed) {
-        onStatusChange?.('reconnecting');
-      }
-    },
-  );
+        deliverSnapshot(snapshot.data() as RoomDoc, fromServer);
+      },
+      () => {
+        if (!disposed) {
+          onStatusChange?.('reconnecting');
+        }
+      },
+    );
+  };
 
-  const handleWakeUp = () => {
+  attachListener();
+
+  const handleVisibility = () => {
+    if (document.visibilityState === 'hidden') {
+      hiddenSince = Date.now();
+      return;
+    }
+    const wasHiddenMs = hiddenSince !== null ? Date.now() - hiddenSince : 0;
+    hiddenSince = null;
+    if (wasHiddenMs >= 15_000) {
+      attachListener();
+    }
+    void syncFromServer();
+  };
+
+  const handleFocus = () => {
     if (document.visibilityState === 'visible') {
       void syncFromServer();
     }
   };
 
-  window.addEventListener('focus', handleWakeUp);
-  window.addEventListener('online', handleWakeUp);
-  document.addEventListener('visibilitychange', handleWakeUp);
+  const handleOnline = () => {
+    attachListener();
+    void syncFromServer();
+  };
+
+  const handlePageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) {
+      attachListener();
+      void syncFromServer();
+    }
+  };
+
+  window.addEventListener('focus', handleFocus);
+  window.addEventListener('online', handleOnline);
+  window.addEventListener('pageshow', handlePageShow);
+  document.addEventListener('visibilitychange', handleVisibility);
 
   const stallCheckTimer = window.setInterval(() => {
     if (
@@ -192,10 +250,11 @@ export function subscribeToRoom(
 
   return () => {
     disposed = true;
-    unsub();
-    window.removeEventListener('focus', handleWakeUp);
-    window.removeEventListener('online', handleWakeUp);
-    document.removeEventListener('visibilitychange', handleWakeUp);
+    currentUnsub?.();
+    window.removeEventListener('focus', handleFocus);
+    window.removeEventListener('online', handleOnline);
+    window.removeEventListener('pageshow', handlePageShow);
+    document.removeEventListener('visibilitychange', handleVisibility);
     window.clearInterval(stallCheckTimer);
   };
 }
@@ -217,6 +276,9 @@ export async function joinAsHost(
     }
 
     const room = snap.data() as RoomDoc;
+    if (isRoomExpired(room)) {
+      throw new Error('Pokój wygasł lub został zakończony.');
+    }
     if (room.hostId && room.hostId !== sessionId) {
       throw new Error(`Rola Prowadzącego jest już zajęta przez: ${room.hostName ?? 'innego gracza'}.`);
     }
@@ -251,6 +313,9 @@ export async function joinAsPlayer(
     }
 
     const room = snap.data() as RoomDoc;
+    if (isRoomExpired(room)) {
+      throw new Error('Pokój wygasł lub został zakończony.');
+    }
     const now = Date.now();
     const existingPlayer = room.players[sessionId];
 

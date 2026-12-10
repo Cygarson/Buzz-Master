@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Dices,
   Eye,
+  Home,
   Lock,
   Mic,
   Minus,
@@ -23,6 +24,7 @@ import { RoomNotFound } from '../components/RoomNotFound';
 import { ALL_QUESTIONS, CATEGORIES, getCategoryMeta, getQuestionById } from '../data/questionsLoader';
 import {
   adjustScoreInRoom,
+  forceRefreshRoom,
   joinAsHost,
   markCorrectInRoom,
   markWrongInRoom,
@@ -44,9 +46,11 @@ import {
   areAllPlayersBlocked,
   getRankedPlayers,
   getRemainingCountsByCategory,
+  isRoomExpired,
   validateLobbyStart,
 } from '../utils/gameLogic';
-import { getRoomSession } from '../utils/session';
+import { checkForAppUpdateAndReload } from '../utils/appUpdate';
+import { clearRoomSessionRole, getRoomSession } from '../utils/session';
 import { APP_VERSION } from '../version';
 
 export function HostPage() {
@@ -58,6 +62,7 @@ export function HostPage() {
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('live');
   const [pendingStatus, setPendingStatus] = useState<GameStatus | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [playersOpen, setPlayersOpen] = useState(false);
   const leavingRef = useRef(false);
@@ -79,6 +84,11 @@ export function HostPage() {
 
   useEffect(() => {
     if (!room || !session || leavingRef.current) return;
+
+    if (isRoomExpired(room)) {
+      clearRoomSessionRole(roomCode);
+      return;
+    }
 
     if (room.hostId && room.hostId !== session.sessionId) {
       navigate(`/room/${roomCode}/join`, { replace: true });
@@ -127,6 +137,10 @@ export function HostPage() {
     return <RoomNotFound code={roomCode} />;
   }
 
+  if (isRoomExpired(room)) {
+    return <RoomNotFound code={roomCode} expired />;
+  }
+
   const currentCategory = getCategoryMeta(room.currentCategoryId);
   const currentQuestion = getQuestionById(room.currentQuestionId);
   const pickerPlayer = room.categoryPickerId ? room.players[room.categoryPickerId] : null;
@@ -157,6 +171,29 @@ export function HostPage() {
       await releaseHostRole(roomCode, session.sessionId);
     } finally {
       navigate(`/room/${roomCode}/join`);
+    }
+  }
+
+  async function handleExitRoom() {
+    if (!session) return;
+    leavingRef.current = true;
+    clearRoomSessionRole(roomCode);
+    try {
+      await releaseHostRole(roomCode, session.sessionId);
+    } finally {
+      navigate('/');
+    }
+  }
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      const reloaded = await checkForAppUpdateAndReload(true);
+      if (reloaded) return;
+      const fresh = await forceRefreshRoom(roomCode);
+      setRoom(fresh);
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -191,14 +228,34 @@ export function HostPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleChangeRole}
-          className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200 active:scale-95"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Zmień rolę / nazwę
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={handleRefresh}
+            aria-label="Odśwież"
+            title="Odśwież"
+            className="flex cursor-pointer items-center justify-center rounded-xl border border-slate-700 bg-slate-900/80 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={handleChangeRole}
+            className="flex cursor-pointer items-center gap-1 rounded-xl border border-slate-700 bg-slate-900/80 px-2.5 py-2 text-xs font-semibold text-slate-200 active:scale-95"
+          >
+            Zmień rolę / nazwę
+          </button>
+          <button
+            type="button"
+            onClick={handleExitRoom}
+            aria-label="Wyjdź na stronę główną"
+            title="Wyjdź na stronę główną"
+            className="flex cursor-pointer items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 p-2 text-rose-200 active:scale-95"
+          >
+            <Home className="h-4 w-4" />
+          </button>
+        </div>
       </header>
 
       {error && (

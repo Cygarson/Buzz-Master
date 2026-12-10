@@ -71,6 +71,8 @@ export interface RoomDoc {
   wrongAnswerNonce: number;
   gameVersion: number;
   revision?: number;
+  closed?: boolean;
+  closedAt?: number | null;
   createdAt: number;
   updatedAt: number;
 }

@@ -4,7 +4,13 @@ import { ArrowLeft, Crown, Lock, Mic, UserCheck, Users } from 'lucide-react';
 import { RoomNotFound } from '../components/RoomNotFound';
 import { joinAsHost, joinAsPlayer, subscribeToRoom } from '../services/roomService';
 import type { RoomDoc, UserRole } from '../types/game';
-import { generateSessionId, getRoomSession, saveRoomSession } from '../utils/session';
+import { isRoomExpired } from '../utils/gameLogic';
+import {
+  clearRoomSessionRole,
+  generateSessionId,
+  getRoomSession,
+  saveRoomSession,
+} from '../utils/session';
 
 export function JoinPage() {
   const { code = '' } = useParams();
@@ -36,6 +42,14 @@ export function JoinPage() {
     }
   }, [isHostTakenByOther, role]);
 
+  const isExpiredRoom = Boolean(room && isRoomExpired(room));
+
+  useEffect(() => {
+    if (isExpiredRoom) {
+      clearRoomSessionRole(roomCode);
+    }
+  }, [isExpiredRoom, roomCode]);
+
   if (room === undefined) {
     return (
       <div className="studio-bg flex min-h-[100dvh] items-center justify-center p-6 text-slate-300">
@@ -46,6 +60,10 @@ export function JoinPage() {
 
   if (room === null) {
     return <RoomNotFound code={roomCode} />;
+  }
+
+  if (isExpiredRoom) {
+    return <RoomNotFound code={roomCode} expired />;
   }
 
   async function handleSubmit(e: FormEvent) {

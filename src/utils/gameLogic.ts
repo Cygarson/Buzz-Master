@@ -5,6 +5,16 @@ export const ROUND_OPTIONS = [5, 10, 20, 30, 50] as const;
 export const DEFAULT_ROUNDS = 20;
 export const POINTS_CORRECT = 1;
 export const POINTS_WRONG = -1;
+export const ROOM_INACTIVE_TTL_MS = 2 * 60 * 60 * 1000;
+
+export function isRoomExpired(
+  room: Pick<RoomDoc, 'closed' | 'updatedAt'> | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!room) return true;
+  if (room.closed === true) return true;
+  return now - room.updatedAt > ROOM_INACTIVE_TTL_MS;
+}
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -49,6 +59,8 @@ export function createInitialRoom(code: string, now: number = Date.now()): RoomD
     wrongAnswerNonce: 0,
     gameVersion: 1,
     revision: 0,
+    closed: false,
+    closedAt: null,
     createdAt: now,
     updatedAt: now,
   };

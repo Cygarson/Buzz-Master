@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Check,
@@ -7,6 +7,8 @@ import {
   Lock,
   Medal,
   Mic,
+  Power,
+  RefreshCw,
   RotateCcw,
   Sparkles,
   Trophy,
@@ -25,6 +27,8 @@ import {
   getQuestionById,
 } from '../data/questionsLoader';
 import {
+  closeRoom,
+  forceRefreshRoom,
   restartGameInRoom,
   subscribeToRoom,
   updateLobbySettings,
@@ -39,8 +43,10 @@ import {
   getRankedPlayers,
   getRemainingCountsByCategory,
   getTotalCountsByCategory,
+  isRoomExpired,
   validateLobbyStart,
 } from '../utils/gameLogic';
+import { checkForAppUpdateAndReload } from '../utils/appUpdate';
 import {
   isSoundEnabled,
   playBuzzerPress,
@@ -57,11 +63,13 @@ import {
 export function TvPage() {
   const { code = '' } = useParams();
   const roomCode = code.toUpperCase();
+  const navigate = useNavigate();
 
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('live');
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const prevRoomRef = useRef<RoomDoc | null>(null);
@@ -154,6 +162,10 @@ export function TvPage() {
     return <RoomNotFound code={roomCode} />;
   }
 
+  if (isRoomExpired(room)) {
+    return <RoomNotFound code={roomCode} expired />;
+  }
+
   const joinUrl = `${window.location.origin}/?room=${room.code}&v=${APP_VERSION}`;
   const currentCategory = getCategoryMeta(room.currentCategoryId);
   const currentQuestion = getQuestionById(room.currentQuestionId);
@@ -180,6 +192,31 @@ export function TvPage() {
       ? room.activeCategories.filter((id) => id !== catId)
       : [...room.activeCategories, catId];
     await updateLobbySettings(room.code, { activeCategories: next });
+  }
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      const reloaded = await checkForAppUpdateAndReload(true);
+      if (reloaded) return;
+      const fresh = await forceRefreshRoom(roomCode);
+      setRoom(fresh);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  async function handleCloseRoom() {
+    if (!room) return;
+    setBusy(true);
+    try {
+      await closeRoom(room.code);
+      navigate('/');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Nie udało się zamknąć pokoju.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleRestart() {
@@ -253,6 +290,26 @@ export function TvPage() {
           >
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             Dźwięk: {soundOn ? 'WŁ' : 'WYŁ'}
+          </button>
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={handleRefresh}
+            title="Odśwież stan pokoju i sprawdź aktualizacje"
+            className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden xl:inline">Odśwież</span>
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleCloseRoom}
+            title="Zakończ pokój i wróć na stronę główną"
+            className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-50"
+          >
+            <Power className="h-4 w-4" />
+            <span className="hidden md:inline">Zakończ pokój</span>
           </button>
         </div>
       </header>

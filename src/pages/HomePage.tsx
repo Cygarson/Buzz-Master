@@ -4,24 +4,47 @@ import { ArrowRight, Tv, Users, Zap } from 'lucide-react';
 import { FirebaseConfigBanner } from '../components/FirebaseConfigBanner';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { checkRoomExists, createRoom } from '../services/roomService';
+import { APP_VERSION } from '../version';
 
 export function HomePage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [joinCode, setJoinCode] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [staleNotice, setStaleNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const roomParam = searchParams.get('room');
-    if (roomParam) {
-      const cleaned = roomParam.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-      if (cleaned) {
-        setJoinCode(cleaned);
-      }
-    }
-  }, [searchParams]);
+    if (!roomParam) return;
+
+    const cleaned = roomParam.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (!cleaned) return;
+
+    setJoinCode(cleaned);
+    if (!isFirebaseConfigured || cleaned.length !== 4) return;
+
+    let cancelled = false;
+    void checkRoomExists(cleaned)
+      .then((exists) => {
+        if (cancelled || exists) return;
+        setJoinCode('');
+        setStaleNotice(
+          `Poprzedni pokój „${cleaned}” już wygasł lub nie istnieje. Wpisz nowy kod lub utwórz nowy pokój.`,
+        );
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('room');
+        setSearchParams(nextParams, { replace: true });
+      })
+      .catch(() => {
+        // Przy błędzie sieci pozostaw wpisany kod
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, setSearchParams]);
 
   async function handleCreateRoom() {
     if (!isFirebaseConfigured) {
@@ -29,6 +52,7 @@ export function HomePage() {
       return;
     }
     setError(null);
+    setStaleNotice(null);
     setIsCreating(true);
     try {
       const code = await createRoom();
@@ -53,11 +77,12 @@ export function HomePage() {
     }
 
     setError(null);
+    setStaleNotice(null);
     setIsJoining(true);
     try {
       const exists = await checkRoomExists(cleaned);
       if (!exists) {
-        setError(`Pokój „${cleaned}” nie istnieje. Sprawdź kod na ekranie TV.`);
+        setError(`Pokój „${cleaned}” nie istnieje lub wygasł. Sprawdź kod na ekranie TV.`);
         return;
       }
       navigate(`/room/${cleaned}/join`);
@@ -85,6 +110,12 @@ export function HomePage() {
             Rodzinny teleturniej imprezowy z buzzerami. Ekran TV na laptopie, telefony w dłoń i kto pierwszy, ten lepszy!
           </p>
         </div>
+
+        {staleNotice && (
+          <div className="mx-auto mb-6 max-w-xl rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-center text-sm font-medium text-amber-200">
+            {staleNotice}
+          </div>
+        )}
 
         {error && (
           <div className="mx-auto mb-6 max-w-xl rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-center text-sm font-medium text-rose-200">
@@ -145,6 +176,7 @@ export function HomePage() {
                   value={joinCode}
                   onChange={(e) => {
                     setError(null);
+                    setStaleNotice(null);
                     setJoinCode(
                       e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4),
                     );
@@ -164,6 +196,10 @@ export function HomePage() {
             </button>
           </form>
         </div>
+
+        <p className="mt-8 text-center text-xs font-semibold tracking-wider text-slate-500">
+          Buzz Master {APP_VERSION}
+        </p>
       </div>
     </div>
   );

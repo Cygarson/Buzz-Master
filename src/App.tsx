@@ -5,28 +5,34 @@ import { HostPage } from './pages/HostPage';
 import { JoinPage } from './pages/JoinPage';
 import { PlayPage } from './pages/PlayPage';
 import { TvPage } from './pages/TvPage';
-import { APP_VERSION } from './version';
+import { checkForAppUpdateAndReload } from './utils/appUpdate';
 
 export function App() {
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`/version.json?ts=${Date.now()}`, {
-      cache: 'no-store',
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { version?: string } | null) => {
-        if (!data?.version || data.version === APP_VERSION) return;
-        const reloadKey = `buzz-master:reloaded:${data.version}`;
-        if (sessionStorage.getItem(reloadKey)) return;
-        sessionStorage.setItem(reloadKey, '1');
-        window.location.reload();
-      })
-      .catch(() => {
-        // Ignoruj błędy sieci przy sprawdzaniu wersji
-      });
+    let lastCheckedAt = Date.now();
+    void checkForAppUpdateAndReload();
 
-    return () => controller.abort();
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        lastCheckedAt = Date.now();
+        void checkForAppUpdateAndReload();
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastCheckedAt >= 30_000) {
+        lastCheckedAt = Date.now();
+        void checkForAppUpdateAndReload();
+      }
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   return (
