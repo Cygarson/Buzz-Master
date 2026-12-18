@@ -8,6 +8,7 @@ import { useWakeLock } from '../hooks/useWakeLock';
 import {
   isPermanentRoomError,
   joinAsPlayer,
+  nudgeRoomSync,
   pressBuzzerInRoom,
   removePlayerInRoom,
   resyncRoom,
@@ -345,7 +346,10 @@ export function PlayPage() {
 
       {/* WYBÓR KATEGORII (wybór słowny — klika Prowadzący) */}
       {room.status === 'CATEGORY_SELECT' && isPicker && (
-        <main className="studio-card-gold flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center">
+        <main
+          onPointerDown={() => nudgeRoomSync(roomCode)}
+          className="studio-card-gold flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center"
+        >
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-300/20 text-[#FCE39D]">
             <Sparkles className="h-8 w-8" />
           </div>
@@ -362,7 +366,10 @@ export function PlayPage() {
       )}
 
       {room.status === 'CATEGORY_SELECT' && !isPicker && (
-        <main className="prime-stage flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center">
+        <main
+          onPointerDown={() => nudgeRoomSync(roomCode)}
+          className="prime-stage flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center"
+        >
           <Lock className="mb-3 h-12 w-12 text-[#F5C563]" />
           <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
             Runda {room.currentRound} / {room.totalRounds}

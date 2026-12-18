@@ -1,12 +1,14 @@
 import {
+  disableNetwork,
   doc,
+  enableNetwork,
   getDocFromServer,
   increment,
   onSnapshot,
-  runTransaction,
+  runTransaction as firestoreRunTransaction,
   serverTimestamp,
-  setDoc,
-  updateDoc,
+  setDoc as firestoreSetDoc,
+  updateDoc as firestoreUpdateDoc,
   type DocumentData,
   type Firestore,
   type Unsubscribe,
@@ -23,6 +25,7 @@ import {
   drawRandomAvailableCategory,
   generateRoomCode,
   isRoomExpired,
+  isStaleRoomSnapshot,
   markAnswerCorrect,
   markAnswerWrong,
   removePlayerFromRoom,
@@ -38,13 +41,25 @@ export type ConnectionStatus = 'live' | 'syncing' | 'reconnecting' | 'offline';
 const DEFAULT_TIMEOUT_MS = 10_000;
 const BUZZ_TIMEOUT_MS = 8_000;
 const INITIAL_LOAD_TIMEOUT_MS = 6_500;
-const RESYNC_COOLDOWN_MS = 4_000;
+const RESYNC_COOLDOWN_MS = 2_500;
+const NETWORK_RESET_COOLDOWN_MS = 12_000;
+const WATCHDOG_TICK_MS = 2_000;
+const SLEEP_DRIFT_THRESHOLD_MS = 5_000;
+const MISSED_UPDATE_MIN_AGE_MS = 2_000;
 const MAX_PLAYERS_PER_ROOM = 30;
 const BACKOFF_STEPS_MS = [2_000, 4_000, 8_000, 16_000, 30_000] as const;
 
 type CodedError = Error & { code?: string; permanent?: boolean };
 
-const activeRoomSyncers = new Map<string, Set<() => Promise<RoomDoc | null>>>();
+interface RoomSyncHandle {
+  forceResync: () => Promise<RoomDoc | null>;
+  nudge: () => void;
+}
+
+const activeRoomSyncers = new Map<string, Set<RoomSyncHandle>>();
+let activeWritesCount = 0;
+let lastNetworkResetAt = 0;
+let networkResetPromise: Promise<void> | null = null;
 
 function isBrowserOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -309,21 +324,90 @@ function getRoomSignature(room: RoomDoc): string {
   ].join('|');
 }
 
-function registerSyncer(code: string, syncer: () => Promise<RoomDoc | null>): () => void {
+function registerSyncer(code: string, handle: RoomSyncHandle): () => void {
   let set = activeRoomSyncers.get(code);
   if (!set) {
     set = new Set();
     activeRoomSyncers.set(code, set);
   }
-  set.add(syncer);
+  set.add(handle);
   return () => {
     const current = activeRoomSyncers.get(code);
     if (!current) return;
-    current.delete(syncer);
+    current.delete(handle);
     if (current.size === 0) {
       activeRoomSyncers.delete(code);
     }
   };
+}
+
+async function trackWrite<T>(fn: () => Promise<T>): Promise<T> {
+  activeWritesCount += 1;
+  try {
+    return await fn();
+  } finally {
+    activeWritesCount = Math.max(0, activeWritesCount - 1);
+  }
+}
+
+const setDoc: typeof firestoreSetDoc = ((...args: Parameters<typeof firestoreSetDoc>) =>
+  trackWrite(() => firestoreSetDoc(...args))) as typeof firestoreSetDoc;
+
+const updateDoc: typeof firestoreUpdateDoc = ((...args: Parameters<typeof firestoreUpdateDoc>) =>
+  trackWrite(() => firestoreUpdateDoc(...args))) as typeof firestoreUpdateDoc;
+
+const runTransaction: typeof firestoreRunTransaction = ((
+  ...args: Parameters<typeof firestoreRunTransaction>
+) => trackWrite(() => firestoreRunTransaction(...args))) as typeof firestoreRunTransaction;
+
+/**
+ * Wymusza realne zamknięcie i ponowne otwarcie połączenia sieciowego Firestore
+ * (samo unsub + onSnapshot często ponownie używa tego samego „martwego” strumienia WebChannel).
+ */
+async function resetFirestoreNetwork(
+  firestore: Firestore,
+  minGapMs = NETWORK_RESET_COOLDOWN_MS,
+): Promise<void> {
+  if (isBrowserOffline()) return;
+  if (activeWritesCount > 0) return;
+  const now = Date.now();
+  if (minGapMs > 0 && now - lastNetworkResetAt < minGapMs) return;
+  if (networkResetPromise) return networkResetPromise;
+
+  lastNetworkResetAt = now;
+  networkResetPromise = (async () => {
+    try {
+      await withTimeout(disableNetwork(firestore), 3_000, 'Timeout resetu połączenia (disable).');
+    } catch (err) {
+      console.error('[roomService] Błąd disableNetwork podczas resetu połączenia:', err);
+    } finally {
+      try {
+        await withTimeout(enableNetwork(firestore), 4_000, 'Timeout resetu połączenia (enable).');
+      } catch (err) {
+        console.error('[roomService] Błąd enableNetwork podczas resetu połączenia:', err);
+      }
+      networkResetPromise = null;
+    }
+  })();
+
+  return networkResetPromise;
+}
+
+function getWatchdogThresholdMs(status: RoomDoc['status'] | null): number | null {
+  switch (status) {
+    case 'CATEGORY_SELECT':
+    case 'LOCKED':
+    case 'REVEAL':
+      return 6_000;
+    case 'OPEN':
+    case 'BUZZED':
+      return 10_000;
+    case 'LOBBY':
+      return 20_000;
+    case 'FINISHED':
+    default:
+      return null;
+  }
 }
 
 export async function createRoom(): Promise<string> {
@@ -399,18 +483,33 @@ export async function forceRefreshRoom(code: string): Promise<RoomDoc | null> {
 }
 
 /**
- * Wymusza ponowne podpięcie aktywnych nasłuchiwaczy onSnapshot dla pokoju
- * oraz pobiera świeży stan z serwera (z zachowaniem sesji gracza).
+ * Wymusza realny reset połączenia sieciowego, ponowne podpięcie aktywnych
+ * nasłuchiwaczy onSnapshot dla pokoju oraz pobiera świeży stan z serwera
+ * (z zachowaniem sesji gracza).
  */
 export async function resyncRoom(code: string): Promise<RoomDoc | null> {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized) || !db) return null;
   const syncers = activeRoomSyncers.get(normalized);
   if (syncers && syncers.size > 0) {
-    const results = await Promise.all(Array.from(syncers).map((fn) => fn()));
+    const results = await Promise.all(Array.from(syncers).map((h) => h.forceResync()));
     return results[0] ?? null;
   }
   return forceRefreshRoom(normalized);
+}
+
+/**
+ * Ciche, ograniczone cooldownem sprawdzenie stanu pokoju (np. po dotknięciu
+ * ekranu oczekiwania na telefonie). Nie wywołuje migotania statusu.
+ */
+export function nudgeRoomSync(code: string): void {
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(normalized) || !db) return;
+  const syncers = activeRoomSyncers.get(normalized);
+  if (!syncers) return;
+  for (const handle of syncers) {
+    handle.nudge();
+  }
 }
 
 export async function closeRoom(code: string): Promise<void> {
@@ -446,13 +545,22 @@ export function subscribeToRoom(
     return () => {};
   }
 
+  const firestore = requireDb();
   const ref = getRoomRef(normalized);
   let disposed = false;
   let hasDeliveredInitial = false;
   let verifiedMissingOnce = false;
+  let fatalErrorActive = false;
+  let healingStream = false;
   let lastStateSignature = '';
+  let lastServerRevision = -1;
+  let lastServerCreatedAt = 0;
+  let lastServerEventAt = 0;
+  let lastSnapshotServerAt = 0;
+  let lastRoomStatus: RoomDoc['status'] | null = null;
   let lastStatus: ConnectionStatus = isBrowserOffline() ? 'offline' : 'syncing';
   let lastSyncAt = 0;
+  let lastTickAt = Date.now();
   let hiddenSince: number | null =
     typeof document !== 'undefined' && document.visibilityState === 'hidden' ? Date.now() : null;
   let inFlightSync: Promise<RoomDoc | null> | null = null;
@@ -462,6 +570,7 @@ export function subscribeToRoom(
   let reconnectTimer: number | null = null;
   let initialLoadTimer: number | null = null;
   let missingRetryTimer: number | null = null;
+  let watchdogTimer: number | null = null;
 
   const setStatus = (next: ConnectionStatus) => {
     if (disposed || lastStatus === next) return;
@@ -484,13 +593,39 @@ export function subscribeToRoom(
       window.clearTimeout(missingRetryTimer);
       missingRetryTimer = null;
     }
+    if (watchdogTimer !== null) {
+      window.clearInterval(watchdogTimer);
+      watchdogTimer = null;
+    }
+  };
+
+  const healZombieStream = async (minGapMs = NETWORK_RESET_COOLDOWN_MS) => {
+    if (disposed || healingStream || isBrowserOffline() || fatalErrorActive) return;
+    if (activeWritesCount > 0) return;
+    healingStream = true;
+    try {
+      currentUnsub?.();
+      currentUnsub = null;
+      await resetFirestoreNetwork(firestore, minGapMs);
+      if (!disposed) {
+        attachListener();
+      }
+    } finally {
+      healingStream = false;
+    }
   };
 
   const deliverSnapshot = (data: RoomDoc | null, fromServer: boolean, fromPoll = false) => {
     if (disposed) return;
 
+    const nowMs = Date.now();
     if (fromServer) {
+      fatalErrorActive = false;
       backoffAttempt = 0;
+      lastServerEventAt = nowMs;
+      if (!fromPoll) {
+        lastSnapshotServerAt = nowMs;
+      }
       if (reconnectTimer !== null) {
         window.clearTimeout(reconnectTimer);
         reconnectTimer = null;
@@ -517,6 +652,7 @@ export function subscribeToRoom(
       }
       hasDeliveredInitial = true;
       lastStateSignature = 'NULL';
+      lastRoomStatus = null;
       onData(null);
       return;
     }
@@ -524,6 +660,38 @@ export function subscribeToRoom(
     if (missingRetryTimer !== null) {
       window.clearTimeout(missingRetryTimer);
       missingRetryTimer = null;
+    }
+
+    // Nigdy nie cofaj UI do starszej rewizji tej samej instancji pokoju (np. spóźniony getDocFromServer)
+    if (isStaleRoomSnapshot(data, lastServerRevision, lastServerCreatedAt)) {
+      return;
+    }
+
+    const incomingRev = data.revision ?? 0;
+    const sameRoomInstance =
+      lastServerCreatedAt > 0 && Math.abs(data.createdAt - lastServerCreatedAt) < 60_000;
+    const updateAgeMs = getEstimatedServerNow() - data.updatedAt;
+    const missedByListener =
+      fromPoll &&
+      fromServer &&
+      hasDeliveredInitial &&
+      sameRoomInstance &&
+      lastServerRevision >= 0 &&
+      incomingRev > lastServerRevision &&
+      (updateAgeMs >= MISSED_UPDATE_MIN_AGE_MS || Math.abs(updateAgeMs) > 30_000) &&
+      nowMs - lastSnapshotServerAt >= MISSED_UPDATE_MIN_AGE_MS;
+
+    if (fromServer) {
+      lastServerRevision = sameRoomInstance ? Math.max(lastServerRevision, incomingRev) : incomingRev;
+      lastServerCreatedAt = data.createdAt;
+    }
+    lastRoomStatus = data.status;
+
+    if (missedByListener) {
+      console.warn(
+        `[roomService] Wykryto opóźniony/martwy strumień onSnapshot w pokoju ${normalized} (rev ${incomingRev}) — resetuję połączenie.`,
+      );
+      void healZombieStream();
     }
 
     const sig = getRoomSignature(data);
@@ -593,6 +761,9 @@ export function subscribeToRoom(
         if (!disposed) {
           setStatus(isBrowserOffline() ? 'offline' : 'reconnecting');
           const code = getErrorCode(err);
+          if (isFatalFirestoreCode(code)) {
+            fatalErrorActive = true;
+          }
           if (!hasDeliveredInitial || force || isFatalFirestoreCode(code)) {
             onError?.(mapped);
           }
@@ -649,6 +820,9 @@ export function subscribeToRoom(
         console.error(`[roomService] Błąd nasłuchiwania pokoju ${normalized}:`, err);
         if (disposed) return;
         const code = getErrorCode(err);
+        if (isFatalFirestoreCode(code)) {
+          fatalErrorActive = true;
+        }
         const mapped = mapFirestoreError(err, 'Utracono połączenie na żywo z pokojem.');
         setStatus(isBrowserOffline() ? 'offline' : 'reconnecting');
         if (!hasDeliveredInitial || isFatalFirestoreCode(code)) {
@@ -680,22 +854,47 @@ export function subscribeToRoom(
     }
     const wasHiddenMs = hiddenSince !== null ? Date.now() - hiddenSince : 0;
     hiddenSince = null;
+    lastTickAt = Date.now();
     if (isBrowserOffline()) {
       setStatus('offline');
       return;
     }
-    if (wasHiddenMs >= 10_000 || lastStatus !== 'live') {
+    if (wasHiddenMs >= 15_000) {
+      backoffAttempt = 0;
+      void healZombieStream().finally(() => {
+        if (!disposed) void syncFromServer(false);
+      });
+      return;
+    }
+    if (wasHiddenMs >= 5_000 || lastStatus !== 'live') {
       backoffAttempt = 0;
       attachListener();
+      void syncFromServer(false);
+      return;
+    }
+    // Nawet krótkie zablokowanie/przełączenie (1–5 s) na iOS Safari potrafi uśpić strumień
+    if (wasHiddenMs >= 1_000) {
+      void syncFromServer(false);
+    }
+  };
+
+  const handleFocus = () => {
+    if (document.visibilityState !== 'visible' || isBrowserOffline()) return;
+    lastTickAt = Date.now();
+    if (lastStatus !== 'live' || Date.now() - lastServerEventAt >= RESYNC_COOLDOWN_MS) {
       void syncFromServer(false);
     }
   };
 
   const handleOnline = () => {
     backoffAttempt = 0;
-    attachListener();
-    void syncFromServer(true).catch(() => {
-      // Błąd obsłużony w syncFromServer
+    fatalErrorActive = false;
+    void healZombieStream(0).finally(() => {
+      if (!disposed) {
+        void syncFromServer(true).catch(() => {
+          // Błąd obsłużony w syncFromServer
+        });
+      }
     });
   };
 
@@ -710,23 +909,68 @@ export function subscribeToRoom(
   };
 
   const handlePageShow = (event: PageTransitionEvent) => {
-    if (event.persisted || lastStatus !== 'live') {
+    lastTickAt = Date.now();
+    if (event.persisted) {
       backoffAttempt = 0;
-      attachListener();
+      void healZombieStream(0).finally(() => {
+        if (!disposed) void syncFromServer(false);
+      });
+      return;
+    }
+    if (lastStatus !== 'live' || Date.now() - lastServerEventAt >= RESYNC_COOLDOWN_MS) {
       void syncFromServer(false);
     }
   };
 
+  // Cichy, adaptacyjny watchdog chroniący przed „martwym” strumieniem na telefonach
+  // przy jednoczesnej oszczędności limitu odczytów Spark (brak odczytów w FINISHED / w tle / przy świeżych zdarzeniach).
+  watchdogTimer = window.setInterval(() => {
+    const now = Date.now();
+    const tickDrift = now - lastTickAt;
+    lastTickAt = now;
+
+    if (
+      disposed ||
+      fatalErrorActive ||
+      isBrowserOffline() ||
+      document.visibilityState !== 'visible' ||
+      !hasDeliveredInitial
+    ) {
+      return;
+    }
+
+    if (tickDrift > SLEEP_DRIFT_THRESHOLD_MS) {
+      void syncFromServer(false);
+      return;
+    }
+
+    const thresholdMs = getWatchdogThresholdMs(lastRoomStatus);
+    if (thresholdMs === null) return;
+
+    if (now - lastServerEventAt >= thresholdMs) {
+      void syncFromServer(false);
+    }
+  }, WATCHDOG_TICK_MS);
+
+  window.addEventListener('focus', handleFocus);
   window.addEventListener('online', handleOnline);
   window.addEventListener('offline', handleOffline);
   window.addEventListener('pageshow', handlePageShow);
   document.addEventListener('visibilitychange', handleVisibility);
 
-  const unregisterSyncer = registerSyncer(normalized, async () => {
-    backoffAttempt = 0;
-    verifiedMissingOnce = false;
-    attachListener();
-    return syncFromServer(true);
+  const unregisterSyncer = registerSyncer(normalized, {
+    forceResync: async () => {
+      backoffAttempt = 0;
+      fatalErrorActive = false;
+      verifiedMissingOnce = false;
+      await healZombieStream(0);
+      return syncFromServer(true);
+    },
+    nudge: () => {
+      if (!disposed && !isBrowserOffline() && document.visibilityState === 'visible') {
+        void syncFromServer(false);
+      }
+    },
   });
 
   return () => {
@@ -735,6 +979,7 @@ export function subscribeToRoom(
     unregisterSyncer();
     currentUnsub?.();
     currentUnsub = null;
+    window.removeEventListener('focus', handleFocus);
     window.removeEventListener('online', handleOnline);
     window.removeEventListener('offline', handleOffline);
     window.removeEventListener('pageshow', handlePageShow);
@@ -1080,33 +1325,35 @@ export async function pressBuzzerInRoom(code: string, playerId: string): Promise
   const ref = getRoomRef(code);
 
   try {
-    return await withTimeout(
-      runTransaction(firestore, async (tx) => {
-        const snap = await tx.get(ref);
-        if (!snap.exists()) return false;
-        const room = normalizeRoomDoc(snap.data());
+    return await trackWrite(() =>
+      withTimeout(
+        runTransaction(firestore, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return false;
+          const room = normalizeRoomDoc(snap.data());
 
-        if (
-          room.closed ||
-          room.status !== 'OPEN' ||
-          room.activeBuzzerId !== null ||
-          !room.players[playerId] ||
-          room.blockedPlayerIds.includes(playerId)
-        ) {
-          return false;
-        }
+          if (
+            room.closed ||
+            room.status !== 'OPEN' ||
+            room.activeBuzzerId !== null ||
+            !room.players[playerId] ||
+            room.blockedPlayerIds.includes(playerId)
+          ) {
+            return false;
+          }
 
-        tx.update(ref, {
-          status: 'BUZZED',
-          activeBuzzerId: playerId,
-          buzzedAt: serverTimestamp(),
-          revision: increment(1),
-          updatedAt: serverTimestamp(),
-        });
-        return true;
-      }),
-      BUZZ_TIMEOUT_MS,
-      'Nie udało się wysłać zgłoszenia (przekroczono czas). Sprawdź połączenie.',
+          tx.update(ref, {
+            status: 'BUZZED',
+            activeBuzzerId: playerId,
+            buzzedAt: serverTimestamp(),
+            revision: increment(1),
+            updatedAt: serverTimestamp(),
+          });
+          return true;
+        }),
+        BUZZ_TIMEOUT_MS,
+        'Nie udało się wysłać zgłoszenia (przekroczono czas). Sprawdź połączenie.',
+      ),
     );
   } catch (err) {
     console.error('[roomService] Błąd zgłoszenia buzzera:', err);

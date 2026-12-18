@@ -16,6 +16,22 @@ export function isRoomExpired(
   return now - room.updatedAt > ROOM_INACTIVE_TTL_MS;
 }
 
+/**
+ * Zwraca true, gdy przychodzący snapshot należy do tej samej instancji pokoju,
+ * ale ma starszą rewizję niż ostatni potwierdzony przez serwer stan.
+ */
+export function isStaleRoomSnapshot(
+  incoming: Pick<RoomDoc, 'revision' | 'createdAt'>,
+  lastServerRevision: number,
+  lastServerCreatedAt: number,
+): boolean {
+  if (lastServerRevision < 0 || lastServerCreatedAt <= 0) return false;
+  const sameRoomInstance = Math.abs(incoming.createdAt - lastServerCreatedAt) < 60_000;
+  if (!sameRoomInstance) return false;
+  const incomingRev = incoming.revision ?? 0;
+  return incomingRev < lastServerRevision;
+}
+
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export interface LobbyValidationResult {

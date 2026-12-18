@@ -16,6 +16,7 @@ import {
   getRankedPlayers,
   getRemainingCountsByCategory,
   isRoomExpired,
+  isStaleRoomSnapshot,
   markAnswerCorrect,
   markAnswerWrong,
   removePlayerFromRoom,
@@ -264,5 +265,15 @@ describe('gameLogic — full state machine, scoring, blocking & replay', () => {
     room = removePlayerFromRoom(room, 'p3', () => 0, 1600);
     expect(Object.keys(room.players)).toHaveLength(0);
     expect(room.categoryPickerId).toBeNull();
+  });
+
+  it('rejects stale room snapshots from the same room instance without blocking recreated rooms', () => {
+    expect(isStaleRoomSnapshot({ revision: 14, createdAt: 1_000_000 }, 15, 1_000_000)).toBe(true);
+    expect(isStaleRoomSnapshot({ revision: 15, createdAt: 1_000_000 }, 15, 1_000_000)).toBe(false);
+    expect(isStaleRoomSnapshot({ revision: 16, createdAt: 1_000_000 }, 15, 1_000_000)).toBe(false);
+    // Recreated room (e.g. 2+ hours later reusing same code) starts at revision 0 and must be accepted
+    expect(isStaleRoomSnapshot({ revision: 0, createdAt: 9_000_000 }, 15, 1_000_000)).toBe(false);
+    // Before any server snapshot, nothing is stale
+    expect(isStaleRoomSnapshot({ revision: 0, createdAt: 1_000_000 }, -1, 0)).toBe(false);
   });
 });
