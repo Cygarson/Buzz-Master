@@ -7,13 +7,12 @@ import sportQuestions from './categories/sport.json';
 import przyrodaQuestions from './categories/przyroda.json';
 import popkulturaQuestions from './categories/popkultura.json';
 import absurdyQuestions from './categories/absurdy.json';
-import sylwesterQuestions from './categories/sylwester.json';
 import type { CategoryId, CategoryMeta, Question } from '../types/game';
 
 export const CATEGORIES: CategoryMeta[] = [
   {
     id: 'kino',
-    name: 'Polskie Kino i Seriale',
+    name: 'Kino i Seriale',
     shortName: 'Kino',
     accentColor: '#F59E0B',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
@@ -83,14 +82,6 @@ export const CATEGORIES: CategoryMeta[] = [
     badgeClass: 'bg-yellow-500/15 text-yellow-300 border-yellow-400/30',
     glowClass: 'hover:border-yellow-400/60 hover:shadow-[0_0_24px_rgba(234,179,8,0.22)]',
   },
-  {
-    id: 'sylwester',
-    name: 'Sylwester i Tradycje',
-    shortName: 'Sylwester',
-    accentColor: '#F43F5E',
-    badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-400/30',
-    glowClass: 'hover:border-rose-400/60 hover:shadow-[0_0_24px_rgba(244,63,94,0.22)]',
-  },
 ];
 
 export const ALL_CATEGORY_IDS: CategoryId[] = CATEGORIES.map((c) => c.id);
@@ -105,7 +96,6 @@ export const ALL_QUESTIONS: Question[] = [
   ...(przyrodaQuestions as Question[]),
   ...(popkulturaQuestions as Question[]),
   ...(absurdyQuestions as Question[]),
-  ...(sylwesterQuestions as Question[]),
 ];
 
 export const QUESTIONS_BY_CATEGORY: Record<CategoryId, Question[]> = {
@@ -118,7 +108,6 @@ export const QUESTIONS_BY_CATEGORY: Record<CategoryId, Question[]> = {
   przyroda: przyrodaQuestions as Question[],
   popkultura: popkulturaQuestions as Question[],
   absurdy: absurdyQuestions as Question[],
-  sylwester: sylwesterQuestions as Question[],
 };
 
 export const QUESTIONS_BY_ID: Record<string, Question> = Object.fromEntries(

@@ -6,7 +6,6 @@ import {
   HelpCircle,
   Lightbulb,
   Music,
-  PartyPopper,
   Sparkles,
   Trophy,
   UtensilsCrossed,
@@ -38,8 +37,6 @@ export function CategoryIcon({ categoryId, ...props }: CategoryIconProps) {
       return <Gamepad2 {...props} />;
     case 'absurdy':
       return <Lightbulb {...props} />;
-    case 'sylwester':
-      return <PartyPopper {...props} />;
     default:
       return <HelpCircle {...props} />;
   }

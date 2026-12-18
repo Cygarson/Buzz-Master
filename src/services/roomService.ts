@@ -250,7 +250,10 @@ function normalizeRoomDoc(raw: DocumentData): RoomDoc {
   };
 
   const activeCategories = Array.isArray(raw.activeCategories)
-    ? (raw.activeCategories as CategoryId[])
+    ? (raw.activeCategories as unknown[]).filter(
+        (id): id is CategoryId =>
+          typeof id === 'string' && ALL_CATEGORY_IDS.includes(id as CategoryId),
+      )
     : [...ALL_CATEGORY_IDS];
 
   return {

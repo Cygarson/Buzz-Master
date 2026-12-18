@@ -58,5 +58,545 @@
     "categoryId": "wiedza",
     "question": "Jaki metal jest jedynym metalem występującym w stanie ciekłym w temperaturze pokojowej?",
     "answer": "Rtęć"
+  },
+  {
+    "id": "wiedza-011",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko włoskiego artysty renesansu, który namalował słynną „Monę Lisę” i „Ostatnią Wieczerzę”.",
+    "answer": "Leonardo da Vinci"
+  },
+  {
+    "id": "wiedza-012",
+    "categoryId": "wiedza",
+    "question": "Jaki jest wzór chemiczny czystej wody?",
+    "answer": "H2O"
+  },
+  {
+    "id": "wiedza-013",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko amerykańskiego astronauty, który w 1969 roku jako pierwszy człowiek postawił stopę na Księżycu.",
+    "answer": "Neil Armstrong"
+  },
+  {
+    "id": "wiedza-014",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko włoskiego żeglarza w służbie Hiszpanii, który w 1492 roku dotarł do Ameryki.",
+    "answer": "Krzysztof Kolumb"
+  },
+  {
+    "id": "wiedza-015",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko angielskiego dramaturga ze Stratfordu, autora tragedii „Romeo i Julia” oraz „Hamlet”.",
+    "answer": "William Szekspir"
+  },
+  {
+    "id": "wiedza-016",
+    "categoryId": "wiedza",
+    "question": "Jak nazywał się najwyższy bóg w mitologii greckiej, władca nieba i piorunów zasiadający na górze Olimp?",
+    "answer": "Zeus"
+  },
+  {
+    "id": "wiedza-017",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się oficjalna waluta Japonii?",
+    "answer": "Jen"
+  },
+  {
+    "id": "wiedza-018",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się słynny starożytny amfiteatr w Rzymie, w którym odbywały się walki gladiatorów?",
+    "answer": "Koloseum"
+  },
+  {
+    "id": "wiedza-019",
+    "categoryId": "wiedza",
+    "question": "Jaki narząd jest największym pod względem powierzchni organem ludzkiego ciała?",
+    "answer": "Skóra"
+  },
+  {
+    "id": "wiedza-020",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i numer pierwszego historycznego władcy Polski, który w 966 roku przyjął chrzest.",
+    "answer": "Mieszko I"
+  },
+  {
+    "id": "wiedza-021",
+    "categoryId": "wiedza",
+    "question": "Jaką grecką literą oznacza się w matematyce stosunek obwodu koła do jego średnicy, wynoszący w przybliżeniu 3,14?",
+    "answer": "Pi"
+  },
+  {
+    "id": "wiedza-022",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko urodzonego w Niemczech fizyka, twórcy teorii względności i słynnego równania E = mc².",
+    "answer": "Albert Einstein"
+  },
+  {
+    "id": "wiedza-023",
+    "categoryId": "wiedza",
+    "question": "W którym roku upadł mur berliński, co stało się symbolem końca podziału Niemiec i zimnej wojny?",
+    "answer": "1989"
+  },
+  {
+    "id": "wiedza-024",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko polskiego astronoma z Torunia, twórcy teorii heliocentrycznej głoszącej, że Ziemia krąży wokół Słońca.",
+    "answer": "Mikołaj Kopernik"
+  },
+  {
+    "id": "wiedza-025",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i przydomek pierwszego koronowanego króla Polski, który przyjął koronę w 1025 roku.",
+    "answer": "Bolesław Chrobry"
+  },
+  {
+    "id": "wiedza-026",
+    "categoryId": "wiedza",
+    "question": "Jaki pierwiastek chemiczny o liczbie atomowej 1 jest najlżejszym i najbardziej rozpowszechnionym pierwiastkiem we Wszechświecie?",
+    "answer": "Wodór"
+  },
+  {
+    "id": "wiedza-027",
+    "categoryId": "wiedza",
+    "question": "Jaki hormon wydzielany przez trzustkę obniża poziom glukozy we krwi i jest niezbędny w leczeniu cukrzycy typu 1?",
+    "answer": "Insulina"
+  },
+  {
+    "id": "wiedza-028",
+    "categoryId": "wiedza",
+    "question": "Ile złotych gwiazd znajduje się na niebieskiej fladze Unii Europejskiej?",
+    "answer": "12"
+  },
+  {
+    "id": "wiedza-029",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko niemieckiego rzemieślnika z Moguncji, który w XV wieku opracował w Europie druk z użyciem ruchomej czcionki.",
+    "answer": "Johannes Gutenberg"
+  },
+  {
+    "id": "wiedza-030",
+    "categoryId": "wiedza",
+    "question": "Jak nazywał się pierwszy na świecie antybiotyk, odkryty przypadkowo w 1928 roku przez szkockiego lekarza Alexandra Fleminga?",
+    "answer": "Penicylina"
+  },
+  {
+    "id": "wiedza-031",
+    "categoryId": "wiedza",
+    "question": "Jaki materiał wybuchowy opatentował w 1867 roku szwedzki chemik Alfred Nobel, fundator słynnej nagrody?",
+    "answer": "Dynamit"
+  },
+  {
+    "id": "wiedza-032",
+    "categoryId": "wiedza",
+    "question": "Pod jakim pseudonimem tworzył brytyjski pisarz Eric Arthur Blair, autor powieści „Rok 1984” i „Folwark zwierzęcy”?",
+    "answer": "George Orwell"
+  },
+  {
+    "id": "wiedza-033",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko polskiego pisarza, laureata Literackiej Nagrody Nobla z 1905 roku, autora „Quo vadis” i „Trylogii”.",
+    "answer": "Henryk Sienkiewicz"
+  },
+  {
+    "id": "wiedza-034",
+    "categoryId": "wiedza",
+    "question": "Ilu posłów zasiada zgodnie z konstytucją w polskim Sejmie?",
+    "answer": "460"
+  },
+  {
+    "id": "wiedza-035",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się słynne paryskie muzeum sztuki ze szklaną piramidą na dziedzińcu, w którym znajduje się posąg „Wenus z Milo”?",
+    "answer": "Luwr"
+  },
+  {
+    "id": "wiedza-036",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się słynne mauzoleum z białego marmuru w indyjskim mieście Agra, wzniesione w XVII wieku na polecenie władcy Szahdżahana?",
+    "answer": "Tadź Mahal"
+  },
+  {
+    "id": "wiedza-037",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko norweskiego malarza, twórcy słynnego ekspresjonistycznego obrazu „Krzyk” z 1893 roku.",
+    "answer": "Edvard Munch"
+  },
+  {
+    "id": "wiedza-038",
+    "categoryId": "wiedza",
+    "question": "W którym roku Jurij Gagarin odbył pierwszy w historii lot człowieka w kosmos?",
+    "answer": "1961"
+  },
+  {
+    "id": "wiedza-039",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się najbardziej znany międzynarodowy język sztuczny, stworzony w XIX wieku przez Ludwika Zamenhofa?",
+    "answer": "Esperanto"
+  },
+  {
+    "id": "wiedza-040",
+    "categoryId": "wiedza",
+    "question": "Który ciężki metal oznaczany jest w układzie okresowym symbolem chemicznym Pb, pochodzącym od jego łacińskiej nazwy?",
+    "answer": "Ołów"
+  },
+  {
+    "id": "wiedza-041",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko angielskiego fizyka z XVII wieku, który sformułował trzy zasady dynamiki i prawo powszechnego ciążenia.",
+    "answer": "Isaac Newton"
+  },
+  {
+    "id": "wiedza-042",
+    "categoryId": "wiedza",
+    "question": "Ile dni liczy rok przestępny w kalendarzu gregoriańskim?",
+    "answer": "366"
+  },
+  {
+    "id": "wiedza-043",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko francuskiego cesarza urodzonego na Korsyce, który po klęsce w 1815 roku został zesłany na Wyspę Świętej Heleny.",
+    "answer": "Napoleon Bonaparte"
+  },
+  {
+    "id": "wiedza-044",
+    "categoryId": "wiedza",
+    "question": "W którym roku Polska odzyskała niepodległość po 123 latach zaborów?",
+    "answer": "1918"
+  },
+  {
+    "id": "wiedza-045",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się przyrząd nawigacyjny z igłą magnetyczną, służący do wyznaczania kierunków świata?",
+    "answer": "Kompas"
+  },
+  {
+    "id": "wiedza-046",
+    "categoryId": "wiedza",
+    "question": "Jakie nazwisko nosili dwaj amerykańscy bracia, którzy w 1903 roku wykonali pierwszy udany, kontrolowany lot samolotem z napędem silnikowym?",
+    "answer": "Wright"
+  },
+  {
+    "id": "wiedza-047",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko duńskiego pisarza z XIX wieku, autora baśni „Brzydkie kaczątko” i „Królowa Śniegu”.",
+    "answer": "Hans Christian Andersen"
+  },
+  {
+    "id": "wiedza-048",
+    "categoryId": "wiedza",
+    "question": "Jak nazywała się grecka bogini miłości i piękna, której rzymskim odpowiednikiem była Wenus?",
+    "answer": "Afrodyta"
+  },
+  {
+    "id": "wiedza-049",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko hiszpańskiego malarza, współtwórcy kubizmu, który namalował antywojenny obraz „Guernica”.",
+    "answer": "Pablo Picasso"
+  },
+  {
+    "id": "wiedza-050",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się monumentalny posąg w Nowym Jorku, podarowany Stanom Zjednoczonym przez Francję i odsłonięty w 1886 roku?",
+    "answer": "Statua Wolności"
+  },
+  {
+    "id": "wiedza-051",
+    "categoryId": "wiedza",
+    "question": "Ile zębów stałych ma w pełnym uzębieniu dorosły człowiek, wliczając cztery tak zwane zęby mądrości?",
+    "answer": "32"
+  },
+  {
+    "id": "wiedza-052",
+    "categoryId": "wiedza",
+    "question": "Jakim czteroliterowym skrótem określa się założony w 1949 roku sojusz wojskowy — Organizację Traktatu Północnoatlantyckiego?",
+    "answer": "NATO"
+  },
+  {
+    "id": "wiedza-053",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się starożytne rzymskie miasto w Italii, zasypane popiołem wulkanicznym podczas wybuchu Wezuwiusza w 79 roku naszej ery, słynące z odlewów ciał mieszkańców?",
+    "answer": "Pompeje"
+  },
+  {
+    "id": "wiedza-054",
+    "categoryId": "wiedza",
+    "question": "W którym roku wybuchła wielka rewolucja francuska, symbolicznie rozpoczęta zdobyciem Bastylii 14 lipca?",
+    "answer": "1789"
+  },
+  {
+    "id": "wiedza-055",
+    "categoryId": "wiedza",
+    "question": "Podaj imię, numer i nazwisko polskiego króla, który w 1683 roku poprowadził zwycięską odsiecz wiedeńską.",
+    "answer": "Jan III Sobieski"
+  },
+  {
+    "id": "wiedza-056",
+    "categoryId": "wiedza",
+    "question": "Jaką wartość w skali pH ma roztwór idealnie obojętny, taki jak czysta woda w temperaturze 25 stopni Celsjusza?",
+    "answer": "7"
+  },
+  {
+    "id": "wiedza-057",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się przyrząd służący do pomiaru ciśnienia atmosferycznego?",
+    "answer": "Barometr"
+  },
+  {
+    "id": "wiedza-058",
+    "categoryId": "wiedza",
+    "question": "Jaka liczba jest najmniejszą i jednocześnie jedyną parzystą liczbą pierwszą?",
+    "answer": "2"
+  },
+  {
+    "id": "wiedza-059",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko urodzonego w Szkocji wynalazcy, który w 1876 roku opatentował w Stanach Zjednoczonych telefon.",
+    "answer": "Alexander Graham Bell"
+  },
+  {
+    "id": "wiedza-060",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko polskiego farmaceuty i pioniera przemysłu naftowego, który w 1853 roku skonstruował lampę naftową.",
+    "answer": "Ignacy Łukasiewicz"
+  },
+  {
+    "id": "wiedza-061",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko brytyjskiej pisarki zwanej Królową Kryminału, twórczyni postaci detektywa Herkulesa Poirota i panny Marple.",
+    "answer": "Agatha Christie"
+  },
+  {
+    "id": "wiedza-062",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko polskiej poetki związanej z Krakowem, która w 1996 roku otrzymała Literacką Nagrodę Nobla.",
+    "answer": "Wisława Szymborska"
+  },
+  {
+    "id": "wiedza-063",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko meksykańskiej malarki z XX wieku, słynącej z barwnych autoportretów i charakterystycznych zrośniętych brwi.",
+    "answer": "Frida Kahlo"
+  },
+  {
+    "id": "wiedza-064",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko katalońskiego architekta, twórcy słynnej bazyliki Sagrada Família w Barcelonie.",
+    "answer": "Antoni Gaudí"
+  },
+  {
+    "id": "wiedza-065",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się czerwony barwnik zawarty w krwinkach czerwonych, odpowiedzialny za transport tlenu w organizmie człowieka?",
+    "answer": "Hemoglobina"
+  },
+  {
+    "id": "wiedza-066",
+    "categoryId": "wiedza",
+    "question": "Jak w ekonomii nazywa się długotrwały wzrost ogólnego poziomu cen w gospodarce, skutkujący spadkiem siły nabywczej pieniądza?",
+    "answer": "Inflacja"
+  },
+  {
+    "id": "wiedza-067",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko brytyjskiego informatyka, który w 1989 roku w ośrodku CERN opracował koncepcję systemu World Wide Web (WWW).",
+    "answer": "Tim Berners-Lee"
+  },
+  {
+    "id": "wiedza-068",
+    "categoryId": "wiedza",
+    "question": "Jak w mitologii egipskiej nazywał się bóg zmarłych i mumifikacji, przedstawiany najczęściej jako człowiek z głową szakala?",
+    "answer": "Anubis"
+  },
+  {
+    "id": "wiedza-069",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się najsłynniejsza starożytna świątynia poświęcona bogini Atenie, wzniesiona w V wieku przed naszą erą na ateńskim Akropolu?",
+    "answer": "Partenon"
+  },
+  {
+    "id": "wiedza-070",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się najmniejsza kość w ciele człowieka, znajdująca się w uchu środkowym?",
+    "answer": "Strzemiączko"
+  },
+  {
+    "id": "wiedza-071",
+    "categoryId": "wiedza",
+    "question": "Jak nazywała się słynna ostatnia królowa hellenistycznego Egiptu, związana z Juliuszem Cezarem i Markiem Antoniuszem?",
+    "answer": "Kleopatra"
+  },
+  {
+    "id": "wiedza-072",
+    "categoryId": "wiedza",
+    "question": "W którym roku zakończyła się II wojna światowa?",
+    "answer": "1945"
+  },
+  {
+    "id": "wiedza-073",
+    "categoryId": "wiedza",
+    "question": "Który powszechny metal oznaczany jest w układzie okresowym symbolem chemicznym Fe?",
+    "answer": "Żelazo"
+  },
+  {
+    "id": "wiedza-074",
+    "categoryId": "wiedza",
+    "question": "Ile wszystkich pól — białych i czarnych łącznie — ma standardowa szachownica?",
+    "answer": "64"
+  },
+  {
+    "id": "wiedza-075",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się pismo punktowe stworzone w XIX wieku we Francji, umożliwiające osobom niewidomym czytanie za pomocą dotyku?",
+    "answer": "Alfabet Braille’a"
+  },
+  {
+    "id": "wiedza-076",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się przyrząd optyczny służący do oglądania obiektów zbyt małych, by dostrzec je gołym okiem, na przykład bakterii i komórek?",
+    "answer": "Mikroskop"
+  },
+  {
+    "id": "wiedza-077",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko polskiego poety, autora popularnych wierszy dla dzieci „Lokomotywa”, „Słoń Trąbalski” i „Rzepka”.",
+    "answer": "Julian Tuwim"
+  },
+  {
+    "id": "wiedza-078",
+    "categoryId": "wiedza",
+    "question": "Jak w mitologii greckiej nazywał się bóg mórz i oceanów, przedstawiany zwykle z trójzębem w dłoni?",
+    "answer": "Posejdon"
+  },
+  {
+    "id": "wiedza-079",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko hiszpańskiego surrealisty, autora słynnego obrazu „Trwałość pamięci” z miękkimi, topniejącymi zegarami.",
+    "answer": "Salvador Dalí"
+  },
+  {
+    "id": "wiedza-080",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się najsłynniejsza żelazna budowla w Paryżu, wzniesiona w 1889 roku na wystawę światową?",
+    "answer": "Wieża Eiffla"
+  },
+  {
+    "id": "wiedza-081",
+    "categoryId": "wiedza",
+    "question": "Która witamina, oznaczana pojedynczą literą alfabetu, powstaje w ludzkiej skórze pod wpływem promieniowania słonecznego?",
+    "answer": "Witamina D"
+  },
+  {
+    "id": "wiedza-082",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się oficjalna waluta Wielkiej Brytanii?",
+    "answer": "Funt szterling"
+  },
+  {
+    "id": "wiedza-083",
+    "categoryId": "wiedza",
+    "question": "W którym roku Sejm Czteroletni uchwalił w Warszawie Konstytucję 3 maja?",
+    "answer": "1791"
+  },
+  {
+    "id": "wiedza-084",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko przywódcy „Solidarności”, który w 1983 roku otrzymał Pokojową Nagrodę Nobla, a w 1990 roku został prezydentem Polski.",
+    "answer": "Lech Wałęsa"
+  },
+  {
+    "id": "wiedza-085",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się jednostka najczęściej używana do wyrażania poziomu natężenia dźwięku, oznaczana skrótem dB?",
+    "answer": "Decybel"
+  },
+  {
+    "id": "wiedza-086",
+    "categoryId": "wiedza",
+    "question": "Jaki pierwiastek chemiczny o symbolu C jest podstawą wszystkich związków organicznych, a w czystej postaci tworzy zarówno grafit, jak i diament?",
+    "answer": "Węgiel"
+  },
+  {
+    "id": "wiedza-087",
+    "categoryId": "wiedza",
+    "question": "Jak nazywał się starożytny grecki matematyk, którego imieniem nazwano słynne twierdzenie o bokach trójkąta prostokątnego (a² + b² = c²)?",
+    "answer": "Pitagoras"
+  },
+  {
+    "id": "wiedza-088",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko francuskiego mikrobiologa z XIX wieku, który opracował szczepionkę przeciwko wściekliźnie i metodę konserwacji żywności przez podgrzewanie.",
+    "answer": "Louis Pasteur"
+  },
+  {
+    "id": "wiedza-089",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko wynalazcy serbskiego pochodzenia, pioniera prądu przemiennego, od którego nazwiska pochodzi nazwa słynnej marki samochodów elektrycznych.",
+    "answer": "Nikola Tesla"
+  },
+  {
+    "id": "wiedza-090",
+    "categoryId": "wiedza",
+    "question": "Jak nazywał się legendarny starożytny grecki poeta, któremu tradycyjnie przypisuje się autorstwo eposów „Iliada” i „Odyseja”?",
+    "answer": "Homer"
+  },
+  {
+    "id": "wiedza-091",
+    "categoryId": "wiedza",
+    "question": "Jak w językoznawstwie nazywa się wyraz lub zdanie, które czyta się tak samo od lewej do prawej i od prawej do lewej, na przykład „kajak”?",
+    "answer": "Palindrom"
+  },
+  {
+    "id": "wiedza-092",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko francuskiego malarza, od którego obrazu „Impresja, wschód słońca” pochodzi nazwa kierunku impresjonizm.",
+    "answer": "Claude Monet"
+  },
+  {
+    "id": "wiedza-093",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się średniowieczny styl architektoniczny z XII–XV wieku, rozpoznawalny po ostrych łukach, sklepieniach krzyżowo-żebrowych i wysokich witrażach?",
+    "answer": "Gotyk"
+  },
+  {
+    "id": "wiedza-094",
+    "categoryId": "wiedza",
+    "question": "Który narząd wewnętrzny człowieka odpowiada za produkcję żółci i neutralizację toksyn, w tym alkoholu, oraz ma wyjątkową zdolność regeneracji?",
+    "answer": "Wątroba"
+  },
+  {
+    "id": "wiedza-095",
+    "categoryId": "wiedza",
+    "question": "Jak nazywa się dziewiąty, święty miesiąc kalendarza muzułmańskiego, w którym wyznawcy islamu poszczą od świtu do zachodu słońca?",
+    "answer": "Ramadan"
+  },
+  {
+    "id": "wiedza-096",
+    "categoryId": "wiedza",
+    "question": "Jakim sześcioliterowym skrótem określa się agendę ONZ odpowiedzialną za naukę, kulturę i oświatę, prowadzącą listę światowego dziedzictwa?",
+    "answer": "UNESCO"
+  },
+  {
+    "id": "wiedza-097",
+    "categoryId": "wiedza",
+    "question": "W którym roku Stany Zjednoczone przyjęły 4 lipca Deklarację Niepodległości?",
+    "answer": "1776"
+  },
+  {
+    "id": "wiedza-098",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko niemieckiego fizyka, pierwszego w historii laureata Nagrody Nobla z fizyki, który w 1895 roku odkrył promieniowanie X.",
+    "answer": "Wilhelm Röntgen"
+  },
+  {
+    "id": "wiedza-099",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko niemieckojęzycznego pisarza urodzonego w Pradze, autora powieści „Proces” i opowiadania „Przemiana”.",
+    "answer": "Franz Kafka"
+  },
+  {
+    "id": "wiedza-100",
+    "categoryId": "wiedza",
+    "question": "Podaj imię i nazwisko holenderskiego malarza z XVII wieku, zwanego mistrzem z Delft, twórcy słynnego obrazu „Dziewczyna z perłą”.",
+    "answer": "Johannes Vermeer"
   }
 ]

@@ -58,5 +58,545 @@
     "categoryId": "kuchnia",
     "question": "Jak nazywają się tradycyjne poznańskie rogale wypiekane na 11 listopada z nadzieniem z białego maku?",
     "answer": "Rogale świętomarcińskie"
+  },
+  {
+    "id": "kuchnia-011",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się klasyczna neapolitańska pizza z sosem pomidorowym, mozzarellą i świeżą bazylią, której kolory nawiązują do flagi Włoch?",
+    "answer": "Margherita"
+  },
+  {
+    "id": "kuchnia-012",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna hiszpańska potrawa z Walencji, przygotowywana na szerokiej patelni głównie z ryżu, szafranu i dodatków takich jak owoce morza lub mięso?",
+    "answer": "Paella"
+  },
+  {
+    "id": "kuchnia-013",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się popularna japońska potrawa z gotowanego ryżu zaprawionego octem ryżowym, często podawana z surową rybą i wodorostami nori?",
+    "answer": "Sushi"
+  },
+  {
+    "id": "kuchnia-014",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się kremowa bliskowschodnia pasta do smarowania, przygotowywana głównie z ugotowanej ciecierzycy i sezamowej pasty tahini?",
+    "answer": "Hummus"
+  },
+  {
+    "id": "kuchnia-015",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna polska zupa gotowana na zakwasie z mąki żytniej, podawana często z białą kiełbasą i jajkiem na twardo?",
+    "answer": "Żurek"
+  },
+  {
+    "id": "kuchnia-016",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjne polskie danie z farszu mięsno-ryżowego zawiniętego w sparzone liście białej kapusty, często podawane w sosie pomidorowym?",
+    "answer": "Gołąbki"
+  },
+  {
+    "id": "kuchnia-017",
+    "categoryId": "kuchnia",
+    "question": "Jak po francusku nazywa się słynny maślany rogalik z ciasta półfrancuskiego, jedzony tradycyjnie we Francji na śniadanie?",
+    "answer": "Croissant"
+  },
+  {
+    "id": "kuchnia-018",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjny słony, kruchy grecki ser z mleka owczego i koziego, będący kluczowym składnikiem sałatki greckiej?",
+    "answer": "Feta"
+  },
+  {
+    "id": "kuchnia-019",
+    "categoryId": "kuchnia",
+    "question": "Jaka popularna słodka, korzenna przyprawa powstaje z wysuszonej, zwiniętej w laski kory egzotycznego drzewa?",
+    "answer": "Cynamon"
+  },
+  {
+    "id": "kuchnia-020",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się popularny w kuchni azjatyckiej biały produkt przypominający twaróg, wytwarzany ze skoagulowanego napoju sojowego?",
+    "answer": "Tofu"
+  },
+  {
+    "id": "kuchnia-021",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się mała, intensywna czarna kawa parzona pod wysokim ciśnieniem, będąca bazą dla cappuccino i caffè latte?",
+    "answer": "Espresso"
+  },
+  {
+    "id": "kuchnia-022",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynny meksykański mocny alkohol produkowany ze sfermentowanego soku niebieskiej agawy?",
+    "answer": "Tequila"
+  },
+  {
+    "id": "kuchnia-023",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się klasyczny rzymski sos do makaronu przygotowywany w oryginale z jajek, sera pecorino, podgardla guanciale i czarnego pieprzu — bez śmietany?",
+    "answer": "Carbonara"
+  },
+  {
+    "id": "kuchnia-024",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjny hiszpański chłodnik z Andaluzji, miksowany z surowych pomidorów, ogórków, papryki, czosnku i oliwy z oliwek?",
+    "answer": "Gazpacho"
+  },
+  {
+    "id": "kuchnia-025",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się bardzo ostra, jasnozielona pasta podawana w Japonii do sushi, przygotowywana w oryginale z tartego kłącza chrzanu japońskiego?",
+    "answer": "Wasabi"
+  },
+  {
+    "id": "kuchnia-026",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjne koreańskie danie ze sfermentowanych warzyw — najczęściej kapusty pekińskiej — mocno doprawionych czosnkiem, imbirem i chili?",
+    "answer": "Kimchi"
+  },
+  {
+    "id": "kuchnia-027",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się popularne na Bliskim Wschodzie i w Afryce Północnej danie śniadaniowe z jajek sadzonych bezpośrednio w gęstym sosie z pomidorów i papryki?",
+    "answer": "Szakszuka"
+  },
+  {
+    "id": "kuchnia-028",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjne ciasto z Podlasia i Suwalszczyzny, pieczone warstwami na obracającym się rożnie, przypominające w przekroju pień drzewa ze słojami?",
+    "answer": "Sękacz"
+  },
+  {
+    "id": "kuchnia-029",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna polska zupa gotowana na wywarze mięsnym lub warzywnym z dodatkiem kaszy jęczmiennej i ziemniaków?",
+    "answer": "Krupnik"
+  },
+  {
+    "id": "kuchnia-030",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się niskie, bardzo słodkie polskie ciasto na kruchym spodzie z bogatą polewą, tradycyjnie wypiekane na Wielkanoc?",
+    "answer": "Mazurek"
+  },
+  {
+    "id": "kuchnia-031",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjny cypryjski ser półtwardy, który dzięki wysokiej temperaturze topnienia idealnie nadaje się do grillowania i smażenia na patelni?",
+    "answer": "Halloumi"
+  },
+  {
+    "id": "kuchnia-032",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się bardzo słodki deser popularny w Turcji, Grecji i na Bliskim Wschodzie, złożony z cienkich warstw ciasta filo z orzechami i syropem lub miodem?",
+    "answer": "Baklawa"
+  },
+  {
+    "id": "kuchnia-033",
+    "categoryId": "kuchnia",
+    "question": "Jak po włosku nazywa się rodzaj makaronu w kształcie małych kokardek lub motylków?",
+    "answer": "Farfalle"
+  },
+  {
+    "id": "kuchnia-034",
+    "categoryId": "kuchnia",
+    "question": "Która żółtopomarańczowa przyprawa z kłącza rośliny z rodziny imbirowatych nadaje intensywny złoty kolor mieszance curry?",
+    "answer": "Kurkuma"
+  },
+  {
+    "id": "kuchnia-035",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się związek chemiczny odpowiedzialny za ostry, piekący smak papryczek chili?",
+    "answer": "Kapsaicyna"
+  },
+  {
+    "id": "kuchnia-036",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się wykwalifikowany specjalista w restauracji odpowiedzialny za dobór, przechowywanie i serwowanie win do potraw?",
+    "answer": "Sommelier"
+  },
+  {
+    "id": "kuchnia-037",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna grecka zapiekanka warstwowa z bakłażanów, mielonego mięsa i sosu beszamelowego?",
+    "answer": "Musaka"
+  },
+  {
+    "id": "kuchnia-038",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywają się marynowane w occie lub soli nierozwinięte pąki kwiatowe śródziemnomorskiego krzewu, używane jako pikantny dodatek w kuchni włoskiej?",
+    "answer": "Kapary"
+  },
+  {
+    "id": "kuchnia-039",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się technika kulinarna polegająca na krótkim zanurzeniu warzyw lub owoców we wrzątku, a następnie szybkim schłodzeniu ich w lodowatej wodzie?",
+    "answer": "Blanszowanie"
+  },
+  {
+    "id": "kuchnia-040",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się jedna z najdroższych kaw świata pochodząca z Indonezji, pozyskiwana z ziaren wydobywanych z odchodów łaskuna palmowego?",
+    "answer": "Kopi Luwak"
+  },
+  {
+    "id": "kuchnia-041",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna włoska potrawa z północy kraju, przygotowywana z ryżu arborio lub carnaroli gotowanego powoli w bulionie z winem, masłem i parmezanem?",
+    "answer": "Risotto"
+  },
+  {
+    "id": "kuchnia-042",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjny grecki gęsty sos na bazie jogurtu, startego świeżego ogórka, czosnku, oliwy z oliwek i ziół?",
+    "answer": "Tzatziki"
+  },
+  {
+    "id": "kuchnia-043",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się popularna japońska zupa z aromatycznego bulionu, pszennego makaronu i dodatków takich jak jajko na półmiękko, glony nori i mięso chashu?",
+    "answer": "Ramen"
+  },
+  {
+    "id": "kuchnia-044",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywają się popularne na Bliskim Wschodzie smażone kulki lub kotleciki z mielonej ciecierzycy albo bobu z dodatkiem ziół i przypraw?",
+    "answer": "Falafel"
+  },
+  {
+    "id": "kuchnia-045",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna polska potrawa duszona długo z kiszonej i świeżej kapusty, różnych rodzajów mięs, kiełbasy, suszonych grzybów i śliwek?",
+    "answer": "Bigos"
+  },
+  {
+    "id": "kuchnia-046",
+    "categoryId": "kuchnia",
+    "question": "Jak najczęściej w Polsce nazywają się kruche, cienkie ciastka w kształcie zawiniętej kokardki, smażone na głębokim tłuszczu z okazji tłustego czwartku?",
+    "answer": "Faworki"
+  },
+  {
+    "id": "kuchnia-047",
+    "categoryId": "kuchnia",
+    "question": "Jaki miękki, biały włoski ser w kształcie kulek, wytwarzany tradycyjnie z mleka bawolego lub krowiego, jest podstawą sałatki caprese?",
+    "answer": "Mozzarella"
+  },
+  {
+    "id": "kuchnia-048",
+    "categoryId": "kuchnia",
+    "question": "Jak po włosku nazywa się zarówno rodzaj makaronu w formie dużych prostokątnych płatów, jak i przygotowywana z nich zapiekanka z sosem mięsnym i beszamelem?",
+    "answer": "Lasagne"
+  },
+  {
+    "id": "kuchnia-049",
+    "categoryId": "kuchnia",
+    "question": "Kłącze jakiej aromatycznej rośliny o ostrym, lekko cytrusowym smaku jest popularnym dodatkiem do kuchni azjatyckiej, pierników i rozgrzewającej herbaty?",
+    "answer": "Imbir"
+  },
+  {
+    "id": "kuchnia-050",
+    "categoryId": "kuchnia",
+    "question": "Jaka jedna z najdroższych i najpopularniejszych słodkich przypraw świata pochodzi ze strąków, zwanych laskami, tropikalnego storczyka?",
+    "answer": "Wanilia"
+  },
+  {
+    "id": "kuchnia-051",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się lekki, orzeźwiający napój alkoholowy wytwarzany w wyniku fermentacji soku ze świeżych jabłek?",
+    "answer": "Cydr"
+  },
+  {
+    "id": "kuchnia-052",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynny kubański koktajl przygotowywany z białego rumu, cukru trzcinowego, soku z limonki, wody gazowanej i świeżej mięty?",
+    "answer": "Mojito"
+  },
+  {
+    "id": "kuchnia-053",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjne szwajcarskie danie z gorącego, roztopionego sera z białym winem, w którym macza się kawałki pieczywa na długich widelczykach?",
+    "answer": "Fondue"
+  },
+  {
+    "id": "kuchnia-054",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna węgierska zupa i potrawa z wołowiny, cebuli oraz dużej ilości mielonej papryki, pierwotnie gotowana w kociołku przez pasterzy bydła?",
+    "answer": "Gulasz"
+  },
+  {
+    "id": "kuchnia-055",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynne danie z Peru i Ameryki Łacińskiej, składające się z kawałków surowej ryby lub owoców morza marynowanych w soku z limonki lub cytryny?",
+    "answer": "Ceviche"
+  },
+  {
+    "id": "kuchnia-056",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjny płaski chlebek kuchni indyjskiej, wypiekany z ciasta drożdżowego na ściankach glinianego pieca tandoor?",
+    "answer": "Naan"
+  },
+  {
+    "id": "kuchnia-057",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywają się tradycyjne polskie kluski ziemniaczane krojone skośnie z wałka ciasta w kształt małych rombów?",
+    "answer": "Kopytka"
+  },
+  {
+    "id": "kuchnia-058",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna góralska zupa z kiszonej kapusty gotowana na wywarze z mięsa, najczęściej baraniego lub wieprzowego?",
+    "answer": "Kwaśnica"
+  },
+  {
+    "id": "kuchnia-059",
+    "categoryId": "kuchnia",
+    "question": "Jak na Suwalszczyźnie i Podlasiu nazywają się duże, owalne kluski z ciasta ziemniaczanego nadziewane mielonym mięsem, podawane ze skwarkami?",
+    "answer": "Kartacze"
+  },
+  {
+    "id": "kuchnia-060",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się klasyczny francuski deser na bazie śmietanki, żółtek i cukru, przykryty cienką warstwą twardego, skarmelizowanego palnikiem cukru?",
+    "answer": "Crème brûlée"
+  },
+  {
+    "id": "kuchnia-061",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynny tort bezowy z bitą śmietaną i świeżymi owocami, pochodzący z Australii i Nowej Zelandii, nazwany na cześć rosyjskiej baletnicy?",
+    "answer": "Pavlova"
+  },
+  {
+    "id": "kuchnia-062",
+    "categoryId": "kuchnia",
+    "question": "Jak po włosku nazywa się popularny krótki makaron w kształcie rurek ściętych skośnie na końcach, przypominających stalówki piór?",
+    "answer": "Penne"
+  },
+  {
+    "id": "kuchnia-063",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się niezwykle cenny, aromatyczny grzyb rosnący pod ziemią, którego szuka się w lasach Europy za pomocą wyszkolonych psów lub świń?",
+    "answer": "Trufla"
+  },
+  {
+    "id": "kuchnia-064",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się duży, kolczasty owoc z Azji Południowo-Wschodniej, który ze względu na niezwykle intensywny zapach bywa zakazany w tamtejszym metrze i hotelach?",
+    "answer": "Durian"
+  },
+  {
+    "id": "kuchnia-065",
+    "categoryId": "kuchnia",
+    "question": "Jakim dwuwyrazowym włoskim określeniem opisuje się makaron lub ryż ugotowany tak, by pozostał lekko sprężysty przy gryzieniu?",
+    "answer": "Al dente"
+  },
+  {
+    "id": "kuchnia-066",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się sproszkowana japońska zielona herbata, tradycyjnie ubijana bambusową miotełką chasen i używana też do latte oraz deserów?",
+    "answer": "Matcha"
+  },
+  {
+    "id": "kuchnia-067",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się włoska przystawka z bardzo cienko pokrojonych plastrów surowej polędwicy wołowej, nazwana na cześć weneckiego malarza epoki renesansu?",
+    "answer": "Carpaccio"
+  },
+  {
+    "id": "kuchnia-068",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynne danie z kanadyjskiego Quebecu, składające się z frytek polanych gorącym sosem pieczeniowym i posypanych grudkami świeżego sera?",
+    "answer": "Poutine"
+  },
+  {
+    "id": "kuchnia-069",
+    "categoryId": "kuchnia",
+    "question": "Olejek z jakiego owocu cytrusowego, uprawianego głównie w południowych Włoszech, nadaje charakterystyczny aromat czarnej herbacie Earl Grey?",
+    "answer": "Bergamotka"
+  },
+  {
+    "id": "kuchnia-070",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się skala wprowadzona w 1912 roku przez amerykańskiego farmaceutę, służąca do określania ostrości papryczek chili w jednostkach SHU?",
+    "answer": "Skala Scoville’a"
+  },
+  {
+    "id": "kuchnia-071",
+    "categoryId": "kuchnia",
+    "question": "Jak po włosku nazywa się tradycyjna przekąska z opieczonej kromki chleba natartej czosnkiem, skropionej oliwą i posypanej najczęściej pomidorami z bazylią?",
+    "answer": "Bruschetta"
+  },
+  {
+    "id": "kuchnia-072",
+    "categoryId": "kuchnia",
+    "question": "Jak po hiszpańsku nazywają się niewielkie, różnorodne przekąski — na przykład oliwki czy plastry szynki — podawane tradycyjnie w barach do wina lub piwa?",
+    "answer": "Tapas"
+  },
+  {
+    "id": "kuchnia-073",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się cienki, okrągły placek z mąki kukurydzianej lub pszennej, pochodzący z Meksyku i używany do tacos, burritos oraz quesadilli?",
+    "answer": "Tortilla"
+  },
+  {
+    "id": "kuchnia-074",
+    "categoryId": "kuchnia",
+    "question": "Jak w Polsce nazywają się popularne wietnamskie ruloniki z cienkiego papieru ryżowego, nadziewane farszem mięsno-warzywnym z makaronem sojowym i smażone na chrupko?",
+    "answer": "Sajgonki"
+  },
+  {
+    "id": "kuchnia-075",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się klarowna polska zupa gotowana długo na mięsie drobiowym lub wołowym z włoszczyzną, podawana tradycyjnie w niedzielę z makaronem?",
+    "answer": "Rosół"
+  },
+  {
+    "id": "kuchnia-076",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna polska gęsta zupa mięsna gotowana z drobno pokrojonych fragmentów żołądka wołowego, doprawiana majerankiem i gałką muszkatołową?",
+    "answer": "Flaki"
+  },
+  {
+    "id": "kuchnia-077",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynny miękki francuski ser z Normandii, pokryty delikatną białą skórką pleśniową, z kremowym środkiem po dojrzeniu?",
+    "answer": "Camembert"
+  },
+  {
+    "id": "kuchnia-078",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywają się tradycyjne hiszpańskie podłużne ciastka o gwiaździstym przekroju, smażone na głębokim oleju i często maczane w gęstej gorącej czekoladzie?",
+    "answer": "Churros"
+  },
+  {
+    "id": "kuchnia-079",
+    "categoryId": "kuchnia",
+    "question": "Szyszki jakiej pnącej rośliny dodaje się podczas warzenia piwa, aby nadać mu charakterystyczną goryczkę i aromat?",
+    "answer": "Chmiel"
+  },
+  {
+    "id": "kuchnia-080",
+    "categoryId": "kuchnia",
+    "question": "Jakie jednokomórkowe grzyby odpowiadają za wyrastanie ciasta chlebowego oraz fermentację alkoholową w produkcji piwa i wina?",
+    "answer": "Drożdże"
+  },
+  {
+    "id": "kuchnia-081",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się osoba zawodowo zajmująca się dobieraniem, parzeniem i serwowaniem kawy w kawiarni?",
+    "answer": "Barista"
+  },
+  {
+    "id": "kuchnia-082",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjny japoński napój alkoholowy produkowany w wyniku fermentacji ryżu?",
+    "answer": "Sake"
+  },
+  {
+    "id": "kuchnia-083",
+    "categoryId": "kuchnia",
+    "question": "Jak po włosku nazywa się tradycyjny płaski, puszysty chleb drożdżowy z Ligurii, obficie skrapiany oliwą z oliwek i posypywany solą morską oraz rozmarynem?",
+    "answer": "Focaccia"
+  },
+  {
+    "id": "kuchnia-084",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywają się tradycyjne czeskie krojone kluski gotowane na parze lub w wodzie, z mąki pszennej albo ziemniaków, podawane jako dodatek do sosów i mięs?",
+    "answer": "Knedliki"
+  },
+  {
+    "id": "kuchnia-085",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się japońska technika i potrawa polegająca na szybkim smażeniu krewetek lub warzyw w bardzo lekkim, chrupiącym cieście na głębokim oleju?",
+    "answer": "Tempura"
+  },
+  {
+    "id": "kuchnia-086",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się głęboka, okrągła patelnia z cienkiego metalu o zaokrąglonym dnie, charakterystyczna dla kuchni chińskiej i używana do szybkiego smażenia stir-fry?",
+    "answer": "Wok"
+  },
+  {
+    "id": "kuchnia-087",
+    "categoryId": "kuchnia",
+    "question": "Jak popularnie nazywa się przystawka z drobno posiekanej surowej polędwicy wołowej, podawana w Polsce z surowym żółtkiem, cebulką i ogórkiem kiszonym?",
+    "answer": "Tatar"
+  },
+  {
+    "id": "kuchnia-088",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjny miękki, słony ser podpuszczkowy z mleka owczego, wytwarzany w Karpatach i na Podhalu?",
+    "answer": "Bryndza"
+  },
+  {
+    "id": "kuchnia-089",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjne słodkie pieczywo drożdżowe zaplatane w warkocz i posypywane kruszonką lub makiem, wywodzące się z kuchni żydowskiej?",
+    "answer": "Chałka"
+  },
+  {
+    "id": "kuchnia-090",
+    "categoryId": "kuchnia",
+    "question": "Jak po włosku nazywa się delikatny deser z Piemontu — dosłownie „gotowana śmietanka” — zagęszczany żelatyną i podawany zwykle z sosem owocowym?",
+    "answer": "Panna cotta"
+  },
+  {
+    "id": "kuchnia-091",
+    "categoryId": "kuchnia",
+    "question": "Jak po włosku nazywają się miękkie, niewielkie kluski ziemniaczane, często z rowkami od widelca, podawane z sosami podobnie jak makaron?",
+    "answer": "Gnocchi"
+  },
+  {
+    "id": "kuchnia-092",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynny twardy, dojrzewający ser z mleka krowiego pochodzący z południowo-zachodniej Anglii, często o żółtopomarańczowej barwie?",
+    "answer": "Cheddar"
+  },
+  {
+    "id": "kuchnia-093",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się gęsta, kremowa pasta z prażonych i zmielonych nasion sezamu, używana w kuchni bliskowschodniej między innymi do hummusu i chałwy?",
+    "answer": "Tahini"
+  },
+  {
+    "id": "kuchnia-094",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się aromatyczna przyprawa w postaci małych zielonych strączków, uprawiana głównie w Gwatemali i Indiach, dodawana do kawy po arabsku i pierników?",
+    "answer": "Kardamon"
+  },
+  {
+    "id": "kuchnia-095",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się popularne włoskie wino musujące produkowane na północy kraju głównie ze szczepu glera, będące bazą koktajlu Aperol Spritz?",
+    "answer": "Prosecco"
+  },
+  {
+    "id": "kuchnia-096",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się słynny czerwony przewodnik kulinarny wydawany przez francuskiego producenta opon, przyznający najlepszym restauracjom od jednej do trzech gwiazdek?",
+    "answer": "Michelin"
+  },
+  {
+    "id": "kuchnia-097",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się tradycyjna zupa rybna z francuskiej Marsylii, gotowana z kilku gatunków ryb śródziemnomorskich i owoców morza z dodatkiem szafranu?",
+    "answer": "Bouillabaisse"
+  },
+  {
+    "id": "kuchnia-098",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się znane koreańskie danie serwowane w misce, złożone z białego ryżu przykrytego warzywami, pastą chili gochujang, mięsem i jajkiem sadzonym?",
+    "answer": "Bibimbap"
+  },
+  {
+    "id": "kuchnia-099",
+    "categoryId": "kuchnia",
+    "question": "Jak nazywa się korzenna przyprawa w kształcie małych brązowych ćwieków, będąca suszonymi, nierozwiniętymi pąkami kwiatowymi tropikalnego drzewa?",
+    "answer": "Goździki"
+  },
+  {
+    "id": "kuchnia-100",
+    "categoryId": "kuchnia",
+    "question": "Jak po japońsku nazywa się piąty podstawowy smak — obok słodkiego, słonego, kwaśnego i gorzkiego — odkryty w 1908 roku i opisywany jako głęboki lub rosołowy?",
+    "answer": "Umami"
   }
 ]

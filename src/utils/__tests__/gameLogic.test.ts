@@ -89,12 +89,12 @@ describe('gameLogic — room creation & lobby validation', () => {
     expect(validateLobbyStart(noCatsRoom, ALL_QUESTIONS).canStart).toBe(false);
 
     const tooManyRoundsRoom: RoomDoc = {
-      ...makeRoomWithPlayers(20),
-      activeCategories: ['kino'], // only 10 questions
+      ...makeRoomWithPlayers(101),
+      activeCategories: ['kino'], // 100 questions
     };
     const res = validateLobbyStart(tooManyRoundsRoom, ALL_QUESTIONS);
     expect(res.canStart).toBe(false);
-    expect(res.availableQuestions).toBe(10);
+    expect(res.availableQuestions).toBe(100);
 
     const validRoom = makeRoomWithPlayers(20);
     expect(validateLobbyStart(validRoom, ALL_QUESTIONS).canStart).toBe(true);
@@ -116,7 +116,7 @@ describe('gameLogic — non-repeating question drawing & exhausted categories', 
       getRemainingCountsByCategory(['kino', 'muzyka'], used, ALL_QUESTIONS),
     ).toMatchObject({
       kino: 0,
-      muzyka: 10,
+      muzyka: 100,
     });
 
     expect(() =>
@@ -130,7 +130,7 @@ describe('gameLogic — non-repeating question drawing & exhausted categories', 
       () => 0,
     );
     expect(fallbackCat).toBe('muzyka');
-    expect(countAvailableQuestions(['kino', 'muzyka'], used, ALL_QUESTIONS)).toBe(10);
+    expect(countAvailableQuestions(['kino', 'muzyka'], used, ALL_QUESTIONS)).toBe(100);
   });
 });
 

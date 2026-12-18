@@ -58,5 +58,545 @@
     "categoryId": "popkultura",
     "question": "Jaki tytuł nosi słynny serial Netfliksa o południowokoreańskim turnieju gier dziecięcych o wysoką stawkę?",
     "answer": "Squid Game"
+  },
+  {
+    "id": "popkultura-011",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się popularna darmowa gra battle royale studia Epic Games z 2017 roku, znana ze skakania z latającego autobusu i budowania konstrukcji?",
+    "answer": "Fortnite"
+  },
+  {
+    "id": "popkultura-012",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się seria gier symulujących codzienne życie, w której bohaterowie mówią w języku simlish i mają nad głową zielony kryształek?",
+    "answer": "The Sims"
+  },
+  {
+    "id": "popkultura-013",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się kultowa gra zręcznościowa z 1980 roku, w której żółta okrągła postać zjada kropki w labiryncie i ucieka przed czterema kolorowymi duszkami?",
+    "answer": "Pac-Man"
+  },
+  {
+    "id": "popkultura-014",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się słynna rodzina konsol do gier produkowana przez japońską firmę Sony od 1994 roku?",
+    "answer": "PlayStation"
+  },
+  {
+    "id": "popkultura-015",
+    "categoryId": "popkultura",
+    "question": "Podaj nazwę japońskiej firmy będącej twórcą konsol Game Boy, Wii i Switch oraz serii gier o Mario i Zeldzie.",
+    "answer": "Nintendo"
+  },
+  {
+    "id": "popkultura-016",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się popularna aplikacja społecznościowa chińskiej firmy ByteDance, służąca do publikowania krótkich pionowych filmików wideo?",
+    "answer": "TikTok"
+  },
+  {
+    "id": "popkultura-017",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się aplikacja społecznościowa uruchomiona w 2010 roku i należąca do firmy Meta, znana ze zdjęć, relacji „Stories” i rolek „Reels”?",
+    "answer": "Instagram"
+  },
+  {
+    "id": "popkultura-018",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się darmowa, wielojęzyczna encyklopedia internetowa uruchomiona w 2001 roku, wspólnie tworzona i edytowana przez wolontariuszy z całego świata?",
+    "answer": "Wikipedia"
+  },
+  {
+    "id": "popkultura-019",
+    "categoryId": "popkultura",
+    "question": "Jakim słowem pochodzenia japońskiego określa się kolorowe małe obrazki i buźki używane w wiadomościach tekstowych i mediach społecznościowych?",
+    "answer": "Emoji"
+  },
+  {
+    "id": "popkultura-020",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się słynna gra planszowa o handlu nieruchomościami, w której gracze kupują ulice, stawiają domy oraz hotele i czasem trafiają do więzienia?",
+    "answer": "Monopoly"
+  },
+  {
+    "id": "popkultura-021",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się popularna gra planszowa polegająca na układaniu krzyżujących się słów z wylosowanych płytek z literami o różnej wartości punktowej?",
+    "answer": "Scrabble"
+  },
+  {
+    "id": "popkultura-022",
+    "categoryId": "popkultura",
+    "question": "Podaj nazwę słynnej duńskiej firmy z Billund, która produkuje plastikowe klocki konstrukcyjne łączone za pomocą wypustek.",
+    "answer": "LEGO"
+  },
+  {
+    "id": "popkultura-023",
+    "categoryId": "popkultura",
+    "question": "Jakim trzyliterowym skrótem określa się słynną serię gangsterskich gier akcji studia Rockstar Games z otwartym światem, obejmującą „San Andreas” i „Vice City”?",
+    "answer": "GTA"
+  },
+  {
+    "id": "popkultura-024",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się gra imprezowa studia Innersloth, która w 2020 roku stała się światowym hitem, polegająca na wykonywaniu zadań na statku i wykrywaniu oszustów?",
+    "answer": "Among Us"
+  },
+  {
+    "id": "popkultura-025",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się kultowa sieciowa strzelanka firmy Valve, w której drużyny terrorystów i antyterrorystów rywalizują na mapach takich jak Dust II i Mirage?",
+    "answer": "Counter-Strike"
+  },
+  {
+    "id": "popkultura-026",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się uruchomiona w 2003 roku przez firmę Valve popularna platforma cyfrowej dystrybucji gier wideo na komputery PC?",
+    "answer": "Steam"
+  },
+  {
+    "id": "popkultura-027",
+    "categoryId": "popkultura",
+    "question": "Jak nazywała się kultowa przenośna konsola firmy Nintendo wydana w 1989 roku, początkowo z czarno-zielonym ekranem, sprzedawana w zestawie z grą Tetris?",
+    "answer": "Game Boy"
+  },
+  {
+    "id": "popkultura-028",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się fioletowa platforma streamingowa należąca do Amazona, uruchomiona w 2011 roku i znana głównie z transmisji na żywo z gier wideo?",
+    "answer": "Twitch"
+  },
+  {
+    "id": "popkultura-029",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się popularna od 2015 roku aplikacja do rozmów głosowych, wideo i tekstowych na serwerach tematycznych, z logo stylizowanego pada?",
+    "answer": "Discord"
+  },
+  {
+    "id": "popkultura-030",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się chatbot oparty na sztucznej inteligencji, udostępniony publicznie przez firmę OpenAI w listopadzie 2022 roku?",
+    "answer": "ChatGPT"
+  },
+  {
+    "id": "popkultura-031",
+    "categoryId": "popkultura",
+    "question": "Jak po angielsku nazywa się słynny żart internetowy polegający na podsuwaniu zamaskowanego linku prowadzącego do teledysku „Never Gonna Give You Up”?",
+    "answer": "Rickroll"
+  },
+  {
+    "id": "popkultura-032",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się w mediach społecznościowych słowo lub fraza poprzedzone znakiem krzyżyka (#), służące do oznaczania i wyszukiwania treści tematycznych?",
+    "answer": "Hashtag"
+  },
+  {
+    "id": "popkultura-033",
+    "categoryId": "popkultura",
+    "question": "Jakim słowem pochodzenia angielskiego określa się w popkulturze informację zdradzającą kluczowy zwrot akcji lub zakończenie filmu, serialu, gry albo książki?",
+    "answer": "Spoiler"
+  },
+  {
+    "id": "popkultura-034",
+    "categoryId": "popkultura",
+    "question": "Podaj tytuł słynnej japońskiej mangi i anime Akiry Toriyamy o przygodach Son Goku, poszukującego siedmiu magicznych kul spełniających życzenia.",
+    "answer": "Dragon Ball"
+  },
+  {
+    "id": "popkultura-035",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się słynna niemiecka gra planszowa Klausa Teubera z 1995 roku, w której gracze zbierają surowce na sześciokątnych polach i budują drogi oraz osady?",
+    "answer": "Catan"
+  },
+  {
+    "id": "popkultura-036",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się słynna kolorowa logiczna łamigłówka 3 × 3 × 3, wynaleziona w 1974 roku przez węgierskiego architekta i wykładowcę?",
+    "answer": "Kostka Rubika"
+  },
+  {
+    "id": "popkultura-037",
+    "categoryId": "popkultura",
+    "question": "Jakim dwuwyrazowym angielskim określeniem — dosłownie „pisanka” — nazywa się ukryty żart lub sekret schowany przez twórców w grze wideo, filmie albo programie?",
+    "answer": "Easter egg"
+  },
+  {
+    "id": "popkultura-038",
+    "categoryId": "popkultura",
+    "question": "Podaj pseudonim amerykańskiego scenarzysty komiksowego (zm. 2018), współtwórcy Spider-Mana, Iron Mana i X-Menów, znanego z epizodycznych ról w filmach Marvela.",
+    "answer": "Stan Lee"
+  },
+  {
+    "id": "popkultura-039",
+    "categoryId": "popkultura",
+    "question": "Jak nazywała się słynna japońska kieszonkowa zabawka elektroniczna w kształcie jajka z 1996 roku, w której trzeba było opiekować się wirtualnym zwierzątkiem?",
+    "answer": "Tamagotchi"
+  },
+  {
+    "id": "popkultura-040",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się kryptowaluta stworzona w 2013 roku jako żart, której symbolem jest popularny mem z psem rasy shiba inu (Piesełem)?",
+    "answer": "Dogecoin"
+  },
+  {
+    "id": "popkultura-041",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się darmowa platforma internetowa i system gier z 2006 roku, na której użytkownicy sami tworzą wirtualne światy i minigry?",
+    "answer": "Roblox"
+  },
+  {
+    "id": "popkultura-042",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się popularna gra drużynowa typu MOBA studia Riot Games z 2009 roku, w której dwie pięcioosobowe drużyny walczą o zniszczenie Nexusa rywala?",
+    "answer": "League of Legends"
+  },
+  {
+    "id": "popkultura-043",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się niezwykle szybki niebieski jeż, który od 1991 roku jest maskotką japońskiej firmy Sega?",
+    "answer": "Sonic"
+  },
+  {
+    "id": "popkultura-044",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się rodzina konsol do gier produkowana przez amerykańską firmę Microsoft od 2001 roku?",
+    "answer": "Xbox"
+  },
+  {
+    "id": "popkultura-045",
+    "categoryId": "popkultura",
+    "question": "Jakim dwuliterowym angielskim skrótem określa się technologię wirtualnej rzeczywistości, wykorzystującą specjalne gogle zakładane na głowę?",
+    "answer": "VR"
+  },
+  {
+    "id": "popkultura-046",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się zielony komunikator internetowy przejęty przez Facebooka w 2014 roku, służący do wysyłania wiadomości i prowadzenia rozmów przez internet?",
+    "answer": "WhatsApp"
+  },
+  {
+    "id": "popkultura-047",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się słynny portal społecznościowy założony w 2004 roku przez Marka Zuckerberga na Uniwersytecie Harvarda?",
+    "answer": "Facebook"
+  },
+  {
+    "id": "popkultura-048",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się żółta aplikacja społecznościowa z logo białego duszka, uruchomiona w 2011 roku i znana ze znikających zdjęć oraz codziennych serii wiadomości?",
+    "answer": "Snapchat"
+  },
+  {
+    "id": "popkultura-049",
+    "categoryId": "popkultura",
+    "question": "Jaki trzycyfrowy kod błędu HTTP wyświetla się w przeglądarce internetowej, gdy żądana strona nie została znaleziona („Not Found”)?",
+    "answer": "404"
+  },
+  {
+    "id": "popkultura-050",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się zręcznościowa gra towarzyska polegająca na wyciąganiu pojedynczych drewnianych klocków z wieży i układaniu ich na szczycie, aby konstrukcja nie runęła?",
+    "answer": "Jenga"
+  },
+  {
+    "id": "popkultura-051",
+    "categoryId": "popkultura",
+    "question": "Podaj trzyliterową nazwę popularnej gry karcianej z kolorowymi kartami, w której gracz zostający z jedną kartą na ręku musi głośno krzyknąć nazwę gry.",
+    "answer": "UNO"
+  },
+  {
+    "id": "popkultura-052",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się najsłynniejsza lalka na świecie stworzona przez firmę Mattel w 1959 roku, której partnerem jest Ken?",
+    "answer": "Barbie"
+  },
+  {
+    "id": "popkultura-053",
+    "categoryId": "popkultura",
+    "question": "Podaj imię i nazwisko słynnej brytyjskiej pani archeolog, głównej bohaterki serii gier przygodowych „Tomb Raider”.",
+    "answer": "Lara Croft"
+  },
+  {
+    "id": "popkultura-054",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się kultowy zielony potwór bez rąk z gry „Minecraft”, który cicho podkrada się do gracza, syczy i wybucha?",
+    "answer": "Creeper"
+  },
+  {
+    "id": "popkultura-055",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się fińska gra mobilna studia Rovio z 2009 roku, w której gracze wystrzeliwują z procy kolorowe ptaki w kierunku zielonych świń?",
+    "answer": "Angry Birds"
+  },
+  {
+    "id": "popkultura-056",
+    "categoryId": "popkultura",
+    "question": "Podaj nazwę francuskiej firmy tworzącej i wydającej gry wideo, znanej z serii „Assassin’s Creed”, „Far Cry” i „Rayman”.",
+    "answer": "Ubisoft"
+  },
+  {
+    "id": "popkultura-057",
+    "categoryId": "popkultura",
+    "question": "Podaj nazwę polskiego studia gier z Wrocławia, twórcy serii „Dying Light” i „Call of Juarez”.",
+    "answer": "Techland"
+  },
+  {
+    "id": "popkultura-058",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się słynny amerykański serwis internetowy z pomarańczowym logo małego kosmity, złożony z tysięcy społeczności oznaczanych przedrostkiem „r/”?",
+    "answer": "Reddit"
+  },
+  {
+    "id": "popkultura-059",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się portal społecznościowy należący do Microsoftu, skierowany do profesjonalistów i służący do budowania sieci kontaktów zawodowych?",
+    "answer": "LinkedIn"
+  },
+  {
+    "id": "popkultura-060",
+    "categoryId": "popkultura",
+    "question": "Pod jakim pseudonimem tworzy amerykański youtuber Jimmy Donaldson, który jako pierwszy indywidualny twórca przekroczył 300 milionów subskrypcji na YouTube?",
+    "answer": "MrBeast"
+  },
+  {
+    "id": "popkultura-061",
+    "categoryId": "popkultura",
+    "question": "Jakim trzyliterowym angielskim skrótem określa się w grach wideo postać niezależną, sterowaną przez komputer, a nie przez gracza?",
+    "answer": "NPC"
+  },
+  {
+    "id": "popkultura-062",
+    "categoryId": "popkultura",
+    "question": "Jakim angielskim określeniem nazywa się w internecie sensacyjny lub celowo niedopowiedziany nagłówek, mający skłonić użytkownika do otwarcia linku?",
+    "answer": "Clickbait"
+  },
+  {
+    "id": "popkultura-063",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się hobby polegające na przygotowywaniu strojów i wcielaniu się w postacie z gier, filmów, komiksów lub anime, na przykład podczas konwentów?",
+    "answer": "Cosplay"
+  },
+  {
+    "id": "popkultura-064",
+    "categoryId": "popkultura",
+    "question": "Podaj tytuł popularnej japońskiej mangi i anime Masashiego Kishimoto o młodym ninja marzącym o zostaniu przywódcą swojej wioski (Hokage).",
+    "answer": "Naruto"
+  },
+  {
+    "id": "popkultura-065",
+    "categoryId": "popkultura",
+    "question": "Jak po japońsku nazywa się komiks wydawany tradycyjnie w Japonii — zwykle czarno-biały i czytany od prawej do lewej?",
+    "answer": "Manga"
+  },
+  {
+    "id": "popkultura-066",
+    "categoryId": "popkultura",
+    "question": "Podaj markę i czterocyfrowy model legendarnego telefonu komórkowego wydanego w 2000 roku, słynącego z wytrzymałości, długiej baterii i gry „Snake”.",
+    "answer": "Nokia 3310"
+  },
+  {
+    "id": "popkultura-067",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się internetowy test — na przykład zaznaczanie sygnalizacji świetlnych lub przepisywanie zniekształconych liter — służący do odróżniania człowieka od bota?",
+    "answer": "CAPTCHA"
+  },
+  {
+    "id": "popkultura-068",
+    "categoryId": "popkultura",
+    "question": "Podaj nazwę kultowej amerykańskiej gry fabularnej (RPG) z 1974 roku autorstwa Gary’ego Gygaxa i Dave’a Arnesona, kojarzonej też z serialem „Stranger Things”.",
+    "answer": "Dungeons & Dragons"
+  },
+  {
+    "id": "popkultura-069",
+    "categoryId": "popkultura",
+    "question": "Jak nazywał się kultowy przenośny odtwarzacz kaset magnetofonowych ze słuchawkami, wprowadzony na rynek przez firmę Sony w 1979 roku?",
+    "answer": "Walkman"
+  },
+  {
+    "id": "popkultura-070",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się amerykańska marka aparatów do fotografii natychmiastowej, drukujących zdjęcie z charakterystyczną szeroką białą ramką tuż po jego zrobieniu?",
+    "answer": "Polaroid"
+  },
+  {
+    "id": "popkultura-071",
+    "categoryId": "popkultura",
+    "question": "Jak ma na imię młodszy, wyższy brat włoskiego hydraulika Mario z gier Nintendo, noszący zieloną czapkę i ogrodniczki?",
+    "answer": "Luigi"
+  },
+  {
+    "id": "popkultura-072",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się mobilna gra z rozszerzoną rzeczywistością z 2016 roku, w której gracze chodzili po prawdziwym świecie, aby łapać wirtualne stworki na ekranie telefonu?",
+    "answer": "Pokémon GO"
+  },
+  {
+    "id": "popkultura-073",
+    "categoryId": "popkultura",
+    "question": "Jak ma na imię białowłosy łowca potworów, główny bohater serii książek Andrzeja Sapkowskiego i gier „Wiedźmin”, nazywany Białym Wilkiem?",
+    "answer": "Geralt"
+  },
+  {
+    "id": "popkultura-074",
+    "categoryId": "popkultura",
+    "question": "Podaj nazwę amerykańskiej firmy technologicznej współzałożonej przez Steve’a Jobsa i Steve’a Wozniaka, twórcy iPhone’a, iPada i komputerów Mac.",
+    "answer": "Apple"
+  },
+  {
+    "id": "popkultura-075",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się mobilny system operacyjny rozwijany przez Google, którego maskotką jest mały zielony robot?",
+    "answer": "Android"
+  },
+  {
+    "id": "popkultura-076",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się amerykański serwis streamingowy z czerwonym logo „N”, który w 1997 roku zaczynał od wysyłkowej wypożyczalni płyt DVD?",
+    "answer": "Netflix"
+  },
+  {
+    "id": "popkultura-077",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się popularna aplikacja randkowa z 2012 roku z logo płomienia, znana z przesuwania profili palcem w prawo lub w lewo?",
+    "answer": "Tinder"
+  },
+  {
+    "id": "popkultura-078",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się popularna technologia bezprzewodowej komunikacji krótkiego zasięgu — na przykład do słuchawek i głośników — której niebieskie logo łączy dwie runy?",
+    "answer": "Bluetooth"
+  },
+  {
+    "id": "popkultura-079",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się zdjęcie autoportretowe wykonane zazwyczaj samemu sobie przednim aparatem smartfona lub z użyciem wysięgnika?",
+    "answer": "Selfie"
+  },
+  {
+    "id": "popkultura-080",
+    "categoryId": "popkultura",
+    "question": "Jak w Polsce popularnie nazywa się klasyczna gra planszowa, w której gracze przesuwają po cztery pionki wokół planszy, aby wprowadzić je do „domku” i móc „zbijać” rywali?",
+    "answer": "Chińczyk"
+  },
+  {
+    "id": "popkultura-081",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się niski, sprytny galijski wojownik z długimi żółtymi wąsami i hełmem ze skrzydełkami, przyjaciel potężnego Obeliksa?",
+    "answer": "Asteriks"
+  },
+  {
+    "id": "popkultura-082",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się słynna biała postać z czerwoną kokardką przy uchu i bez narysowanych ust, stworzona przez japońską firmę Sanrio w 1974 roku?",
+    "answer": "Hello Kitty"
+  },
+  {
+    "id": "popkultura-083",
+    "categoryId": "popkultura",
+    "question": "Jak ma na imię młody wojownik w zielonym stroju, główny grywalny bohater serii „The Legend of Zelda”, często mylnie nazywany imieniem księżniczki z tytułu?",
+    "answer": "Link"
+  },
+  {
+    "id": "popkultura-084",
+    "categoryId": "popkultura",
+    "question": "Podaj pełny tytuł kultowej gry MMORPG studia Blizzard Entertainment z 2004 roku, rozgrywającej się w świecie Azeroth, gdzie walczą Przymierze i Horda.",
+    "answer": "World of Warcraft"
+  },
+  {
+    "id": "popkultura-085",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się słynna seria bijatyk zapoczątkowana w 1992 roku, w której walczą Scorpion i Sub-Zero, a zwycięzca może wykonać cios kończący zwany „Fatality”?",
+    "answer": "Mortal Kombat"
+  },
+  {
+    "id": "popkultura-086",
+    "categoryId": "popkultura",
+    "question": "Podaj nazwę pionierskiej amerykańskiej firmy założonej w 1972 roku przez Nolana Bushnella, twórcy gry „Pong” i konsoli 2600.",
+    "answer": "Atari"
+  },
+  {
+    "id": "popkultura-087",
+    "categoryId": "popkultura",
+    "question": "Podaj czteroliterową nazwę japońskiej firmy z branży gier, wielkiego rywala Nintendo w latach 90., twórcy konsol Mega Drive i Dreamcast.",
+    "answer": "Sega"
+  },
+  {
+    "id": "popkultura-088",
+    "categoryId": "popkultura",
+    "question": "Jak pierwotnie nazywał się portal mikroblogowy z logo niebieskiego ptaszka, założony w 2006 roku, który w 2023 roku zmienił nazwę na X?",
+    "answer": "Twitter"
+  },
+  {
+    "id": "popkultura-089",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się komunikator internetowy z logo białego papierowego samolociku na niebieskim tle, uruchomiony w 2013 roku przez Pawła i Nikołaja Durowów?",
+    "answer": "Telegram"
+  },
+  {
+    "id": "popkultura-090",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się założona w 1999 roku w Poznaniu największa polska platforma zakupowa i aukcyjna w internecie?",
+    "answer": "Allegro"
+  },
+  {
+    "id": "popkultura-091",
+    "categoryId": "popkultura",
+    "question": "Jakim angielskim określeniem nazywa się w relacjach internetowych i prywatnych nagłe urwanie wszelkiego kontaktu z drugą osobą bez wyjaśnienia?",
+    "answer": "Ghosting"
+  },
+  {
+    "id": "popkultura-092",
+    "categoryId": "popkultura",
+    "question": "Jakim czteroliterowym angielskim skrótem określa się lęk przed tym, że omija nas coś ciekawego lub ważnego („Fear of Missing Out”)?",
+    "answer": "FOMO"
+  },
+  {
+    "id": "popkultura-093",
+    "categoryId": "popkultura",
+    "question": "Jakim trzyliterowym angielskim skrótem gracze sygnalizują na czacie, że na chwilę odeszli od klawiatury („Away From Keyboard”)?",
+    "answer": "AFK"
+  },
+  {
+    "id": "popkultura-094",
+    "categoryId": "popkultura",
+    "question": "Podaj tytuł słynnej japońskiej mangi i anime Eiichiro Ody o piracie Monkey D. Luffym i jego załodze Słomkowego Kapelusza.",
+    "answer": "One Piece"
+  },
+  {
+    "id": "popkultura-095",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się popularna francuska gra planszowa oparta na skojarzeniach z baśniowymi, pełnymi detali kartami ilustrowanymi przez Marie Cardouat?",
+    "answer": "Dixit"
+  },
+  {
+    "id": "popkultura-096",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się dwuwymiarowy, kwadratowy czarno-biały kod wymyślony w 1994 roku w Japonii w branży motoryzacyjnej, powszechnie skanowany aparatem telefonu?",
+    "answer": "Kod QR"
+  },
+  {
+    "id": "popkultura-097",
+    "categoryId": "popkultura",
+    "question": "Jak nazywa się metoda internetowego oszustwa polegająca na podszywaniu się pod bank, kuriera lub instytucję w celu wyłudzenia haseł albo danych karty?",
+    "answer": "Phishing"
+  },
+  {
+    "id": "popkultura-098",
+    "categoryId": "popkultura",
+    "question": "Jak nazywają się dwaj słowiańscy wojowie z grodu Mirmiłowo, bohaterowie kultowej polskiej serii komiksów Janusza Christy?",
+    "answer": "Kajko i Kokosz"
+  },
+  {
+    "id": "popkultura-099",
+    "categoryId": "popkultura",
+    "question": "Pod jakim pseudonimem ukrywał się anonimowy twórca (lub grupa twórców) pierwszej kryptowaluty — bitcoina — z przełomu 2008 i 2009 roku?",
+    "answer": "Satoshi Nakamoto"
+  },
+  {
+    "id": "popkultura-100",
+    "categoryId": "popkultura",
+    "question": "W którym roku Steve Jobs zaprezentował i firma Apple wprowadziła do sprzedaży pierwszego iPhone’a?",
+    "answer": "2007"
   }
 ]

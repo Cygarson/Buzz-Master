@@ -7,8 +7,7 @@ export type CategoryId =
   | 'sport'
   | 'przyroda'
   | 'popkultura'
-  | 'absurdy'
-  | 'sylwester';
+  | 'absurdy';
 
 export interface CategoryMeta {
   id: CategoryId;

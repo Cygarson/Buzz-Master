@@ -8,9 +8,9 @@ import {
   getQuestionById,
 } from '../../data/questionsLoader';
 
-describe('questionsLoader & 10-category question bank', () => {
-  it('contains all 10 required categories with valid Polish metadata', () => {
-    expect(CATEGORIES).toHaveLength(10);
+describe('questionsLoader & 9-category question bank', () => {
+  it('contains all 9 required categories with valid Polish metadata', () => {
+    expect(CATEGORIES).toHaveLength(9);
     expect(ALL_CATEGORY_IDS).toEqual([
       'kino',
       'muzyka',
@@ -21,7 +21,6 @@ describe('questionsLoader & 10-category question bank', () => {
       'przyroda',
       'popkultura',
       'absurdy',
-      'sylwester',
     ]);
 
     for (const cat of CATEGORIES) {
@@ -30,15 +29,15 @@ describe('questionsLoader & 10-category question bank', () => {
     }
   });
 
-  it('has 10 unique questions per category (100 total) with no empty fields or duplicate IDs', () => {
-    expect(ALL_QUESTIONS).toHaveLength(100);
+  it('has 100 unique questions per category (900 total) with no empty fields or duplicate IDs', () => {
+    expect(ALL_QUESTIONS).toHaveLength(900);
 
     const seenIds = new Set<string>();
     const seenQuestions = new Set<string>();
 
     for (const catId of ALL_CATEGORY_IDS) {
       const catQuestions = QUESTIONS_BY_CATEGORY[catId];
-      expect(catQuestions).toHaveLength(10);
+      expect(catQuestions).toHaveLength(100);
 
       for (const q of catQuestions) {
         expect(q.id.trim()).not.toBe('');

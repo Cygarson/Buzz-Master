@@ -58,5 +58,545 @@
     "categoryId": "przyroda",
     "question": "Jak nazywa się gaz stanowiący około 78% ziemskiej atmosfery?",
     "answer": "Azot"
+  },
+  {
+    "id": "przyroda-011",
+    "categoryId": "przyroda",
+    "question": "Który afrykański drapieżnik z rodziny kotowatych jest najszybszym zwierzęciem lądowym na świecie, potrafiącym przekroczyć 100 kilometrów na godzinę?",
+    "answer": "Gepard"
+  },
+  {
+    "id": "przyroda-012",
+    "categoryId": "przyroda",
+    "question": "Które afrykańskie zwierzę roślinożerne jest najwyższym żyjącym ssakiem lądowym na Ziemi?",
+    "answer": "Żyrafa"
+  },
+  {
+    "id": "przyroda-013",
+    "categoryId": "przyroda",
+    "question": "Który nielotny ptak z Afryki jest największym i najcięższym współcześnie żyjącym ptakiem na świecie oraz składa największe jaja?",
+    "answer": "Struś"
+  },
+  {
+    "id": "przyroda-014",
+    "categoryId": "przyroda",
+    "question": "Która jaszczurka słynie ze zdolności szybkiej zmiany ubarwienia skóry, długiego lepkiego języka i oczu poruszających się niezależnie od siebie?",
+    "answer": "Kameleon"
+  },
+  {
+    "id": "przyroda-015",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się duży, czarno-biały drapieżny ssak morski z rodziny delfinowatych, nazywany czasem po angielsku „killer whale”?",
+    "answer": "Orka"
+  },
+  {
+    "id": "przyroda-016",
+    "categoryId": "przyroda",
+    "question": "Która drapieżna ryba chrzęstnoszkieletowa ma zamiast kości szkielet z chrząstki, a jej zęby wypadają i odrastają przez całe życie w kilku rzędach?",
+    "answer": "Rekin"
+  },
+  {
+    "id": "przyroda-017",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się proces, w którym zielone rośliny za pomocą światła słonecznego przekształcają wodę i dwutlenek węgla w substancje odżywcze i uwalniają tlen?",
+    "answer": "Fotosynteza"
+  },
+  {
+    "id": "przyroda-018",
+    "categoryId": "przyroda",
+    "question": "Która niezwykle szybko rosnąca roślina z rodziny traw stanowi niemal wyłączne pożywienie pandy wielkiej?",
+    "answer": "Bambus"
+  },
+  {
+    "id": "przyroda-019",
+    "categoryId": "przyroda",
+    "question": "Która czwarta od Słońca planeta Układu Słonecznego nazywana jest Czerwoną Planetą ze względu na tlenki żelaza na jej powierzchni?",
+    "answer": "Mars"
+  },
+  {
+    "id": "przyroda-020",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się galaktyka spiralna, w której znajduje się Słońce wraz z całym Układem Słonecznym?",
+    "answer": "Droga Mleczna"
+  },
+  {
+    "id": "przyroda-021",
+    "categoryId": "przyroda",
+    "question": "Jakim czteroliterowym skrótem określa się amerykańską agencję kosmiczną odpowiedzialną za misje Apollo i łaziki marsjańskie?",
+    "answer": "NASA"
+  },
+  {
+    "id": "przyroda-022",
+    "categoryId": "przyroda",
+    "question": "Jaki gaz stanowi około 21 procent ziemskiej atmosfery i jest niezbędny ludziom oraz większości zwierząt do oddychania?",
+    "answer": "Tlen"
+  },
+  {
+    "id": "przyroda-023",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się niezwykły australijski ssak składający jaja, który ma spłaszczony pysk jak u kaczki, błoniaste łapy i ogon przypominający bobrzy?",
+    "answer": "Dziobak"
+  },
+  {
+    "id": "przyroda-024",
+    "categoryId": "przyroda",
+    "question": "Który potężny ssak z rodziny wołowatych, symbol polskiej ochrony przyrody, jest najcięższym dziko żyjącym zwierzęciem lądowym Europy?",
+    "answer": "Żubr"
+  },
+  {
+    "id": "przyroda-025",
+    "categoryId": "przyroda",
+    "question": "Który malutki ptak zamieszkujący obie Ameryki słynie z niezwykle szybkich uderzeń skrzydeł, pozwalających mu zawisać w powietrzu i latać do tyłu?",
+    "answer": "Koliber"
+  },
+  {
+    "id": "przyroda-026",
+    "categoryId": "przyroda",
+    "question": "Ile odnóży krocznych ma dorosły pająk?",
+    "answer": "8"
+  },
+  {
+    "id": "przyroda-027",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się największa współcześnie żyjąca jaszczurka na świecie, występująca na kilku wyspach Indonezji i osiągająca nawet trzy metry długości?",
+    "answer": "Waran z Komodo"
+  },
+  {
+    "id": "przyroda-028",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się arktyczny waleń nazywany czasem „jednorożcem mórz”, u którego samców wyrasta długi, spiralnie skręcony kieł?",
+    "answer": "Narwal"
+  },
+  {
+    "id": "przyroda-029",
+    "categoryId": "przyroda",
+    "question": "U której niewielkiej ryby morskiej o chwytnym ogonie to samiec, a nie samica, nosi zapłodnione jaja w specjalnej torbie lęgowej?",
+    "answer": "Konik morski"
+  },
+  {
+    "id": "przyroda-030",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się zielony barwnik występujący w roślinach i glonach, umożliwiający pochłanianie światła podczas fotosyntezy?",
+    "answer": "Chlorofil"
+  },
+  {
+    "id": "przyroda-031",
+    "categoryId": "przyroda",
+    "question": "Liście jakiego drzewa z Australii stanowią niemal wyłączne pożywienie koali?",
+    "answer": "Eukaliptus"
+  },
+  {
+    "id": "przyroda-032",
+    "categoryId": "przyroda",
+    "question": "Która najmniejsza planeta Układu Słonecznego krąży najbliżej Słońca?",
+    "answer": "Merkury"
+  },
+  {
+    "id": "przyroda-033",
+    "categoryId": "przyroda",
+    "question": "Który obiekt w Układzie Słonecznym, odkryty w 1930 roku, przez 76 lat uznawano za dziewiątą planetę, zanim w 2006 roku zaliczono go do planet karłowatych?",
+    "answer": "Pluton"
+  },
+  {
+    "id": "przyroda-034",
+    "categoryId": "przyroda",
+    "question": "Jak w astronomii nazywa się obszar czasoprzestrzeni o tak silnej grawitacji, że nie może go opuścić nawet światło?",
+    "answer": "Czarna dziura"
+  },
+  {
+    "id": "przyroda-035",
+    "categoryId": "przyroda",
+    "question": "Jakim słowem pochodzenia japońskiego określa się serię niszczycielskich fal oceanicznych wywoływanych najczęściej przez podmorskie trzęsienie ziemi?",
+    "answer": "Tsunami"
+  },
+  {
+    "id": "przyroda-036",
+    "categoryId": "przyroda",
+    "question": "Jak wabiła się suczka, która w listopadzie 1957 roku na pokładzie Sputnika 2 została pierwszym zwierzęciem wysłanym na orbitę okołoziemską?",
+    "answer": "Łajka"
+  },
+  {
+    "id": "przyroda-037",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się leśny ssak z Demokratycznej Republiki Konga z białymi pasami na nogach jak u zebry, będący jedynym żyjącym bliskim krewnym żyrafy?",
+    "answer": "Okapi"
+  },
+  {
+    "id": "przyroda-038",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się zagrożony wyginięciem meksykański płaz z pierzastymi skrzelami zewnętrznymi, słynący z niezwykłej zdolności regeneracji kończyn?",
+    "answer": "Aksolotl"
+  },
+  {
+    "id": "przyroda-039",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się majestatyczne afrykańskie drzewo o niezwykle grubym, butelkowatym pniu magazynującym wodę, znane między innymi z Madagaskaru?",
+    "answer": "Baobab"
+  },
+  {
+    "id": "przyroda-040",
+    "categoryId": "przyroda",
+    "question": "Jak nazywał się gigantyczny superkontynent, który istniał na Ziemi około 250–300 milionów lat temu, zanim rozpadł się na dzisiejsze kontynenty?",
+    "answer": "Pangea"
+  },
+  {
+    "id": "przyroda-041",
+    "categoryId": "przyroda",
+    "question": "Który ssak z długą trąbą jest największym i najcięższym współcześnie żyjącym zwierzęciem lądowym na Ziemi?",
+    "answer": "Słoń afrykański"
+  },
+  {
+    "id": "przyroda-042",
+    "categoryId": "przyroda",
+    "question": "Który australijski torbacz porusza się głównie długimi skokami na silnych tylnych nogach i nosi młode w torbie na brzuchu?",
+    "answer": "Kangur"
+  },
+  {
+    "id": "przyroda-043",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się czarno-biały ptak nielotny z półkuli południowej, doskonały pływak, którego największym gatunkiem jest odmiana cesarska z Antarktydy?",
+    "answer": "Pingwin"
+  },
+  {
+    "id": "przyroda-044",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się duży wędrowny ptak o białym upierzeniu z czarnymi lotkami oraz długim czerwonym dziobie i nogach, kojarzony w Polsce z gniazdami na słupach?",
+    "answer": "Bocian biały"
+  },
+  {
+    "id": "przyroda-045",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się inteligentny ssak morski z rzędu waleni, znany z życia w stadach, używania echolokacji i towarzyszenia płynącym statkom?",
+    "answer": "Delfin"
+  },
+  {
+    "id": "przyroda-046",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się bezkręgowiec morski o galaretowatym ciele w kształcie dzwonu lub parasola, złożonym w ponad 90 procentach z wody, posiadający parzydełka?",
+    "answer": "Meduza"
+  },
+  {
+    "id": "przyroda-047",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się rodzina sukulentów pochodzących głównie z Ameryki, przystosowanych do życia na pustyni dzięki grubym łodygom magazynującym wodę i cierniom zamiast liści?",
+    "answer": "Kaktus"
+  },
+  {
+    "id": "przyroda-048",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się długowieczne drzewo liściaste, którego owocami są żołędzie i którego słynny polski okaz „Bartek” rośnie w województwie świętokrzyskim?",
+    "answer": "Dąb"
+  },
+  {
+    "id": "przyroda-049",
+    "categoryId": "przyroda",
+    "question": "Która ósma i najdalsza od Słońca planeta Układu Słonecznego nosi imię rzymskiego boga mórz i ma intensywnie niebieską barwę?",
+    "answer": "Neptun"
+  },
+  {
+    "id": "przyroda-050",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się barwne zjawisko świetlne obserwowane najczęściej na nocnym niebie w okolicach biegunów, wywoływane przez cząstki wiatru słonecznego?",
+    "answer": "Zorza polarna"
+  },
+  {
+    "id": "przyroda-051",
+    "categoryId": "przyroda",
+    "question": "Podaj imię i nazwisko polskiego kosmonauty, który w czerwcu 1978 roku jako pierwszy Polak poleciał w kosmos na pokładzie statku Sojuz 30.",
+    "answer": "Mirosław Hermaszewski"
+  },
+  {
+    "id": "przyroda-052",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się złocista kopalna żywica drzew iglastych ceniona w jubilerstwie, znajdowana często na plażach nad Morzem Bałtyckim?",
+    "answer": "Bursztyn"
+  },
+  {
+    "id": "przyroda-053",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się pochodzący z Ameryki Południowej największy współcześnie żyjący gryzoń na świecie, prowadzący ziemnowodny tryb życia?",
+    "answer": "Kapibara"
+  },
+  {
+    "id": "przyroda-054",
+    "categoryId": "przyroda",
+    "question": "Który nadrzewny ssak z lasów deszczowych Ameryki Środkowej i Południowej słynie z niezwykle powolnych ruchów i wiszenia grzbietem w dół na gałęziach?",
+    "answer": "Leniwiec"
+  },
+  {
+    "id": "przyroda-055",
+    "categoryId": "przyroda",
+    "question": "Który drapieżny owad o trójkątnej głowie i charakterystycznie zgiętych przednich odnóżach chwytnych słynie z kanibalizmu seksualnego samic?",
+    "answer": "Modliszka"
+  },
+  {
+    "id": "przyroda-056",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się najdłuższy jadowity wąż na świecie, występujący w Azji i potrafiący rozkładać szeroki „kaptur” wokół szyi?",
+    "answer": "Kobra królewska"
+  },
+  {
+    "id": "przyroda-057",
+    "categoryId": "przyroda",
+    "question": "Który wysoki ptak brodzący zawdzięcza swoje różowe upierzenie barwnikom zawartym w spożywanych skorupiakach i glonach?",
+    "answer": "Flaming"
+  },
+  {
+    "id": "przyroda-058",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się morski bezkręgowiec z typu szkarłupni, zwykle o pięciu promieniście ułożonych ramionach, potrafiący zregenerować utracone ramię?",
+    "answer": "Rozgwiazda"
+  },
+  {
+    "id": "przyroda-059",
+    "categoryId": "przyroda",
+    "question": "Która znana ryba wędrowna spędza dorosłe życie w morzu, a następnie wraca pod prąd rzek w miejsce swojego wylęgu, aby złożyć ikrę?",
+    "answer": "Łosoś"
+  },
+  {
+    "id": "przyroda-060",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się rodzaj gigantycznych drzew iglastych z Kalifornii, do których należą najwyższe drzewa świata przekraczające 100 metrów wysokości?",
+    "answer": "Sekwoja"
+  },
+  {
+    "id": "przyroda-061",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się popularny sukulent o grubych, mięsistych liściach z kolczastymi brzegami, którego żel stosuje się przy łagodzeniu oparzeń i w kosmetyce?",
+    "answer": "Aloes"
+  },
+  {
+    "id": "przyroda-062",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się najbliższa Drodze Mlecznej duża galaktyka spiralna (oznaczana jako M31), która za kilka miliardów lat ma się z nią zderzyć?",
+    "answer": "Andromeda"
+  },
+  {
+    "id": "przyroda-063",
+    "categoryId": "przyroda",
+    "question": "Która siódma od Słońca planeta Układu Słonecznego wyróżnia się tym, że jej oś obrotu jest nachylona pod kątem blisko 98 stopni, przez co „toczy się” po orbicie?",
+    "answer": "Uran"
+  },
+  {
+    "id": "przyroda-064",
+    "categoryId": "przyroda",
+    "question": "Jak w astronomii nazywa się niezwykle jasna, gwałtowna eksplozja kończąca życie masywnej gwiazdy?",
+    "answer": "Supernowa"
+  },
+  {
+    "id": "przyroda-065",
+    "categoryId": "przyroda",
+    "question": "Podaj nazwę amerykańskiej prywatnej firmy kosmicznej założonej przez Elona Muska w 2002 roku, twórcy rakiet Falcon 9 i statku Starship.",
+    "answer": "SpaceX"
+  },
+  {
+    "id": "przyroda-066",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się trójatomowa odmiana tlenu (O3), która w stratosferze tworzy warstwę chroniącą życie na Ziemi przed promieniowaniem ultrafioletowym?",
+    "answer": "Ozon"
+  },
+  {
+    "id": "przyroda-067",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się najmniejszy gatunek lisa na świecie, zamieszkujący Saharę i rozpoznawalny po ogromnych uszach służących do oddawania ciepła?",
+    "answer": "Fenek"
+  },
+  {
+    "id": "przyroda-068",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się największy zębowiec na świecie — waleń o największym mózgu spośród wszystkich zwierząt, potrafiący nurkować ponad dwa kilometry w głąb oceanu?",
+    "answer": "Kaszalot"
+  },
+  {
+    "id": "przyroda-069",
+    "categoryId": "przyroda",
+    "question": "Jak w biologii nazywa się korzystne dla obu stron współżycie (symbioza) grzybów z korzeniami większości roślin lądowych?",
+    "answer": "Mikoryza"
+  },
+  {
+    "id": "przyroda-070",
+    "categoryId": "przyroda",
+    "question": "Podaj nazwę amerykańskiej sondy kosmicznej wystrzelonej w 1977 roku ze „Złotą Płytą”, która w 2012 roku jako pierwsza dotarła do przestrzeni międzygwiazdowej.",
+    "answer": "Voyager 1"
+  },
+  {
+    "id": "przyroda-071",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się duży ziemnowodny gryzoń z szerokim, płaskim ogonem, znany ze ścinania drzew siekaczami i budowania tam na rzekach?",
+    "answer": "Bóbr"
+  },
+  {
+    "id": "przyroda-072",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się ogromny afrykański ssak spędzający większość dnia w rzekach i jeziorach, którego nazwa pochodzi z greki i oznacza „koń rzeczny”?",
+    "answer": "Hipopotam"
+  },
+  {
+    "id": "przyroda-073",
+    "categoryId": "przyroda",
+    "question": "Który nocny ptak drapieżny słynie z niemal bezszelestnego lotu, świetnego słuchu i zdolności obracania głowy nawet o około 270 stopni?",
+    "answer": "Sowa"
+  },
+  {
+    "id": "przyroda-074",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się barwny ptak z lasów tropikalnych Ameryki Środkowej i Południowej, rozpoznawalny po ogromnym, lekkim i kolorowym dziobie?",
+    "answer": "Tukan"
+  },
+  {
+    "id": "przyroda-075",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się drapieżna słodkowodna ryba z rzek Ameryki Południowej, znana z niezwykle ostrych, trójkątnych zębów?",
+    "answer": "Pirania"
+  },
+  {
+    "id": "przyroda-076",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się duży arktyczny ssak płetwonogi z długimi, wystającymi w dół kłami zwanymi ciosami i gęstymi wąsami?",
+    "answer": "Mors"
+  },
+  {
+    "id": "przyroda-077",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się drzewo liściaste pospolite w Europie i Azji, natychmiast rozpoznawalne po białej, łuszczącej się korze z ciemnymi pasami?",
+    "answer": "Brzoza"
+  },
+  {
+    "id": "przyroda-078",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się słynna roślina mięsożerna z Ameryki Północnej, która błyskawicznie zatrzaskuje dwie ząbkowane połówki liścia po dotknięciu przez owada?",
+    "answer": "Muchołówka"
+  },
+  {
+    "id": "przyroda-079",
+    "categoryId": "przyroda",
+    "question": "Jak w astronomii nazywa się małe ciało niebieskie zbudowane głównie z lodu i pyłu, które zbliżając się do Słońca, wytwarza świecącą otoczkę i długi warkocz?",
+    "answer": "Kometa"
+  },
+  {
+    "id": "przyroda-080",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się fragment skały lub metalu z kosmosu, który nie spłonął całkowicie w atmosferze i spadł na powierzchnię Ziemi?",
+    "answer": "Meteoryt"
+  },
+  {
+    "id": "przyroda-081",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się gorąca, roztopiona skała po tym, jak wydostanie się na powierzchnię Ziemi podczas erupcji wulkanu?",
+    "answer": "Lawa"
+  },
+  {
+    "id": "przyroda-082",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się stan głębokiego snu zimowego, w którym niektóre zwierzęta — na przykład jeże czy świstaki — mocno obniżają temperaturę ciała i metabolizm?",
+    "answer": "Hibernacja"
+  },
+  {
+    "id": "przyroda-083",
+    "categoryId": "przyroda",
+    "question": "Który dziki kot z charakterystycznymi pędzelkami czarnych włosów na uszach i krótkim ogonem jest jednym z najrzadszych chronionych drapieżników w Polsce?",
+    "answer": "Ryś"
+  },
+  {
+    "id": "przyroda-084",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się niewielki ssak z południowej Afryki z rodziny mangustowatych, słynący ze stania na tylnych łapach „na warcie”?",
+    "answer": "Surikatka"
+  },
+  {
+    "id": "przyroda-085",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się niewielki nielotny ptak o długim dziobie i piórach przypominających sierść, będący narodowym symbolem Nowej Zelandii?",
+    "answer": "Kiwi"
+  },
+  {
+    "id": "przyroda-086",
+    "categoryId": "przyroda",
+    "question": "Który ptak słynie z pasożytnictwa lęgowego, czyli podrzucania swoich jaj do gniazd innych, często mniejszych gatunków ptaków?",
+    "answer": "Kukułka"
+  },
+  {
+    "id": "przyroda-087",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się motyl udomowiony w starożytnych Chinach, z którego gąsieniczych kokonów pozyskuje się cenne naturalne włókno tekstylne?",
+    "answer": "Jedwabnik"
+  },
+  {
+    "id": "przyroda-088",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się niewielka pomarańczowo-biała ryba raf koralowych, żyjąca w symbiozie z parzącymi ukwiałami, znana z filmu „Gdzie jest Nemo”?",
+    "answer": "Błazenek"
+  },
+  {
+    "id": "przyroda-089",
+    "categoryId": "przyroda",
+    "question": "Jak nazywają się drobne morskie skorupiaki przypominające malutkie krewetki, żyjące w ogromnych ławicach w Oceanie Południowym i stanowiące główny pokarm płetwali błękitnych?",
+    "answer": "Kryl"
+  },
+  {
+    "id": "przyroda-090",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się zimozielona roślina półpasożytnicza rosnąca w formie zielonych kul na gałęziach drzew, kojarzona ze świątecznym zwyczajem całowania się?",
+    "answer": "Jemioła"
+  },
+  {
+    "id": "przyroda-091",
+    "categoryId": "przyroda",
+    "question": "Jak nazywają się organizmy zbudowane ze ścisłego współżycia grzyba z glonem lub sinicą, często służące jako wskaźniki czystości powietrza?",
+    "answer": "Porosty"
+  },
+  {
+    "id": "przyroda-092",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się największy księżyc Saturna, jedyny znany księżyc w Układzie Słonecznym z gęstą atmosferą i jeziorami ciekłych węglowodorów?",
+    "answer": "Tytan"
+  },
+  {
+    "id": "przyroda-093",
+    "categoryId": "przyroda",
+    "question": "Jak po polsku nazywa się dominująca teoria kosmologiczna opisująca powstanie i rozszerzanie się Wszechświata z niezwykle gorącego i gęstego stanu około 13,8 miliarda lat temu?",
+    "answer": "Wielki Wybuch"
+  },
+  {
+    "id": "przyroda-094",
+    "categoryId": "przyroda",
+    "question": "Podaj nazwisko amerykańskiego astronoma, którego imię nosi słynny kosmiczny teleskop wyniesiony na orbitę przez NASA w 1990 roku.",
+    "answer": "Hubble"
+  },
+  {
+    "id": "przyroda-095",
+    "categoryId": "przyroda",
+    "question": "Jak nazywał się pierwszy sztuczny satelita Ziemi, wystrzelony przez Związek Radziecki 4 października 1957 roku?",
+    "answer": "Sputnik 1"
+  },
+  {
+    "id": "przyroda-096",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się sezonowy wiatr w Azji Południowej i Południowo-Wschodniej, który zmienia kierunek dwa razy w roku i latem przynosi obfite deszcze?",
+    "answer": "Monsun"
+  },
+  {
+    "id": "przyroda-097",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się pokryty ostrymi igłami z keratyny ssak z Australii i Nowej Gwinei, który jako stekowiec — podobnie jak dziobak — składa jaja?",
+    "answer": "Kolczatka"
+  },
+  {
+    "id": "przyroda-098",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się mikroskopijny bezkręgowiec o ośmiu nogach, słynący z ekstremalnej odporności na promieniowanie, mróz, wysuszenie i próżnię kosmiczną?",
+    "answer": "Niesporczak"
+  },
+  {
+    "id": "przyroda-099",
+    "categoryId": "przyroda",
+    "question": "Jak po polsku nazywa się drzewo z Chin o charakterystycznych wachlarzowatych liściach, nazywane „żywą skamieniałością” i znane po łacinie jako Ginkgo biloba?",
+    "answer": "Miłorząb"
+  },
+  {
+    "id": "przyroda-100",
+    "categoryId": "przyroda",
+    "question": "Jak nazywa się najniższa warstwa ziemskiej atmosfery, sięgająca do około 8–18 kilometrów wysokości, w której zachodzą niemal wszystkie zjawiska pogodowe?",
+    "answer": "Troposfera"
   }
 ]

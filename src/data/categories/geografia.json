@@ -58,5 +58,545 @@
     "categoryId": "geografia",
     "question": "Ile województw liczy obecnie Polska?",
     "answer": "16 województw"
+  },
+  {
+    "id": "geografia-011",
+    "categoryId": "geografia",
+    "question": "Jakie miasto położone na wyspie Honsiu jest stolicą Japonii?",
+    "answer": "Tokio"
+  },
+  {
+    "id": "geografia-012",
+    "categoryId": "geografia",
+    "question": "Jakie miasto położone nad Nilem jest stolicą Egiptu?",
+    "answer": "Kair"
+  },
+  {
+    "id": "geografia-013",
+    "categoryId": "geografia",
+    "question": "Na fladze którego państwa znajduje się charakterystyczny czerwony liść klonowy?",
+    "answer": "Kanada"
+  },
+  {
+    "id": "geografia-014",
+    "categoryId": "geografia",
+    "question": "Jakie państwo ma największą powierzchnię na świecie, rozciągając się na dwóch kontynentach — w Europie i Azji?",
+    "answer": "Rosja"
+  },
+  {
+    "id": "geografia-015",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy szczyt Ziemi nad poziomem morza, położony w Himalajach na granicy Nepalu i Chin?",
+    "answer": "Mount Everest"
+  },
+  {
+    "id": "geografia-016",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największa gorąca pustynia na świecie, położona w północnej Afryce?",
+    "answer": "Sahara"
+  },
+  {
+    "id": "geografia-017",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największy i najgłębszy ocean na Ziemi?",
+    "answer": "Ocean Spokojny"
+  },
+  {
+    "id": "geografia-018",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największa wyspa na świecie niebędąca kontynentem, należąca jako terytorium autonomiczne do Danii?",
+    "answer": "Grenlandia"
+  },
+  {
+    "id": "geografia-019",
+    "categoryId": "geografia",
+    "question": "Jakie włoskie miasto słynie z kanałów zamiast ulic, tradycyjnych gondoli oraz placu Świętego Marka?",
+    "answer": "Wenecja"
+  },
+  {
+    "id": "geografia-020",
+    "categoryId": "geografia",
+    "question": "W jakim brazylijskim mieście stoi słynny monumentalny posąg Chrystusa Odkupiciela na górze Corcovado?",
+    "answer": "Rio de Janeiro"
+  },
+  {
+    "id": "geografia-021",
+    "categoryId": "geografia",
+    "question": "Jakie polskie miasto, dawna stolica kraju, słynie z Zamku Królewskiego na Wawelu i hejnału granego z wieży mariackiej?",
+    "answer": "Kraków"
+  },
+  {
+    "id": "geografia-022",
+    "categoryId": "geografia",
+    "question": "W jakim mieście pod Krakowem znajduje się słynna zabytkowa kopalnia soli wpisana na pierwszą listę światowego dziedzictwa UNESCO?",
+    "answer": "Wieliczka"
+  },
+  {
+    "id": "geografia-023",
+    "categoryId": "geografia",
+    "question": "Jakie miasto jest stolicą Kanady?",
+    "answer": "Ottawa"
+  },
+  {
+    "id": "geografia-024",
+    "categoryId": "geografia",
+    "question": "Jakie miasto — zamiast dużo większego Stambułu — jest stolicą Turcji?",
+    "answer": "Ankara"
+  },
+  {
+    "id": "geografia-025",
+    "categoryId": "geografia",
+    "question": "Flaga którego azjatyckiego państwa jako jedyna flaga państwowa na świecie nie ma kształtu czworokąta, lecz składa się z dwóch trójkątów?",
+    "answer": "Nepal"
+  },
+  {
+    "id": "geografia-026",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się drugie najmniejsze państwo świata pod względem powierzchni, położone na Lazurowym Wybrzeżu i słynące z kasyna w Monte Carlo?",
+    "answer": "Monako"
+  },
+  {
+    "id": "geografia-027",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy szczyt Afryki, będący uśpionym masywem wulkanicznym w Tanzanii?",
+    "answer": "Kilimandżaro"
+  },
+  {
+    "id": "geografia-028",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy czynny wulkan Europy, położony na włoskiej wyspie Sycylia?",
+    "answer": "Etna"
+  },
+  {
+    "id": "geografia-029",
+    "categoryId": "geografia",
+    "question": "Która rzeka w Ameryce Południowej ma największe dorzecze i niesie największą ilość wody na świecie?",
+    "answer": "Amazonka"
+  },
+  {
+    "id": "geografia-030",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najgłębsze jezioro na świecie, położone na Syberii w Rosji?",
+    "answer": "Bajkał"
+  },
+  {
+    "id": "geografia-031",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się niezwykle słone jezioro bezodpływowe na granicy Izraela, Palestyny i Jordanii, w którym człowiek bez wysiłku unosi się na wodzie?",
+    "answer": "Morze Martwe"
+  },
+  {
+    "id": "geografia-032",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się słynny prehistoryczny krąg z ogromnych kamiennych bloków w południowej Anglii, w hrabstwie Wiltshire?",
+    "answer": "Stonehenge"
+  },
+  {
+    "id": "geografia-033",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się otwarty w 1914 roku sztuczny kanał żeglugowy w Ameryce Środkowej, łączący Ocean Atlantycki z Oceanem Spokojnym?",
+    "answer": "Kanał Panamski"
+  },
+  {
+    "id": "geografia-034",
+    "categoryId": "geografia",
+    "question": "Które polskie miasto nad Odrą słynie z setek niewielkich figurek krasnali rozsianych po ulicach oraz z Hali Stulecia?",
+    "answer": "Wrocław"
+  },
+  {
+    "id": "geografia-035",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy szczyt Karkonoszy i całych Sudetów, na którym stoi charakterystyczne obserwatorium meteorologiczne w kształcie dysków?",
+    "answer": "Śnieżka"
+  },
+  {
+    "id": "geografia-036",
+    "categoryId": "geografia",
+    "question": "W jakim mieście na Pomorzu stoi największy na świecie pod względem powierzchni ceglany zamek krzyżacki?",
+    "answer": "Malbork"
+  },
+  {
+    "id": "geografia-037",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się stolica Nowej Zelandii, będąca najbardziej na południe wysuniętą stolicą suwerennego państwa na świecie?",
+    "answer": "Wellington"
+  },
+  {
+    "id": "geografia-038",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największe pod względem powierzchni państwo śródlądowe świata, czyli takie, które nie ma dostępu do otwartego oceanu?",
+    "answer": "Kazachstan"
+  },
+  {
+    "id": "geografia-039",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się wielka pustynia w Azji Środkowej i Wschodniej, rozciągająca się głównie na terytorium Mongolii i północnych Chin?",
+    "answer": "Gobi"
+  },
+  {
+    "id": "geografia-040",
+    "categoryId": "geografia",
+    "question": "W jakim państwie Azji Południowo-Wschodniej znajduje się słynny kompleks świątynny Angkor Wat, widniejący również na jego fladze narodowej?",
+    "answer": "Kambodża"
+  },
+  {
+    "id": "geografia-041",
+    "categoryId": "geografia",
+    "question": "Jakie miasto położone przy ujściu rzeki Tag jest stolicą Portugalii?",
+    "answer": "Lizbona"
+  },
+  {
+    "id": "geografia-042",
+    "categoryId": "geografia",
+    "question": "Jakie miasto jest stolicą Stanów Zjednoczonych?",
+    "answer": "Waszyngton"
+  },
+  {
+    "id": "geografia-043",
+    "categoryId": "geografia",
+    "question": "Które europejskie państwo ma na mapie charakterystyczny kształt wysokiego buta z obcasem?",
+    "answer": "Włochy"
+  },
+  {
+    "id": "geografia-044",
+    "categoryId": "geografia",
+    "question": "Które azjatyckie państwo wyspiarskie ma białą flagę z czerwonym kołem na środku i nazywane jest Krajem Kwitnącej Wiśni?",
+    "answer": "Japonia"
+  },
+  {
+    "id": "geografia-045",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy łańcuch górski leżący w całości w Europie, ciągnący się między innymi przez Szwajcarię, Austrię, Francję i Włochy?",
+    "answer": "Alpy"
+  },
+  {
+    "id": "geografia-046",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najdłuższy łańcuch górski na lądzie, ciągnący się wzdłuż zachodniego wybrzeża Ameryki Południowej?",
+    "answer": "Andy"
+  },
+  {
+    "id": "geografia-047",
+    "categoryId": "geografia",
+    "question": "Która rzeka jest najdłuższą rzeką Afryki, przepływającą między innymi przez Sudan i Egipt aż do Morza Śródziemnego?",
+    "answer": "Nil"
+  },
+  {
+    "id": "geografia-048",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się drugi co do wielkości ocean na Ziemi, oddzielający Europę i Afrykę od obu Ameryk?",
+    "answer": "Ocean Atlantycki"
+  },
+  {
+    "id": "geografia-049",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się słynny kompleks wodospadów położony na granicy Stanów Zjednoczonych i Kanady?",
+    "answer": "Wodospad Niagara"
+  },
+  {
+    "id": "geografia-050",
+    "categoryId": "geografia",
+    "question": "W jakim mieście w Zjednoczonych Emiratach Arabskich stoi mierzący 828 metrów wieżowiec Burdż Chalifa, otwarty w 2010 roku?",
+    "answer": "Dubaj"
+  },
+  {
+    "id": "geografia-051",
+    "categoryId": "geografia",
+    "question": "W jakim polskim mieście portowym nad Bałtykiem znajduje się zabytkowy Żuraw nad Motławą i pomnik Poległych Stoczniowców?",
+    "answer": "Gdańsk"
+  },
+  {
+    "id": "geografia-052",
+    "categoryId": "geografia",
+    "question": "Jakie polskie miasto nad Wisłą słynie z gotyckiej starówki wpisanej na listę UNESCO, pierników oraz jako miejsce narodzin Mikołaja Kopernika?",
+    "answer": "Toruń"
+  },
+  {
+    "id": "geografia-053",
+    "categoryId": "geografia",
+    "question": "Jakie wielkie miasto w Turcji leży jednocześnie na dwóch kontynentach — w Europie i w Azji — rozdzielonych cieśniną Bosfor?",
+    "answer": "Stambuł"
+  },
+  {
+    "id": "geografia-054",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najbardziej na północ wysunięta stolica suwerennego państwa na świecie, położona na Islandii?",
+    "answer": "Reykjavík"
+  },
+  {
+    "id": "geografia-055",
+    "categoryId": "geografia",
+    "question": "Które państwo Europy Północnej nazywane jest „Krainą Tysiąca Jezior” i słynie z tradycji sauny?",
+    "answer": "Finlandia"
+  },
+  {
+    "id": "geografia-056",
+    "categoryId": "geografia",
+    "question": "Które największe państwo Ameryki Południowej jako jedyne na tym kontynencie ma język portugalski jako język urzędowy?",
+    "answer": "Brazylia"
+  },
+  {
+    "id": "geografia-057",
+    "categoryId": "geografia",
+    "question": "Podaj dwuznakową nazwę drugiego najwyższego szczytu Ziemi (8611 metrów n.p.m.), położonego w paśmie Karakorum na granicy Pakistanu i Chin.",
+    "answer": "K2"
+  },
+  {
+    "id": "geografia-058",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się pasmo górskie w Rosji, które stanowi umowną granicę między Europą a Azją?",
+    "answer": "Ural"
+  },
+  {
+    "id": "geografia-059",
+    "categoryId": "geografia",
+    "question": "Jaka rzeka przepływa przez centrum Paryża, opływając wyspę Île de la Cité z katedrą Notre-Dame?",
+    "answer": "Sekwana"
+  },
+  {
+    "id": "geografia-060",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najgłębszy znany rów oceaniczny na Ziemi, położony w zachodniej części Oceanu Spokojnego?",
+    "answer": "Rów Mariański"
+  },
+  {
+    "id": "geografia-061",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największa wyspa archipelagu Karaibów, której stolicą jest Hawana?",
+    "answer": "Kuba"
+  },
+  {
+    "id": "geografia-062",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się słynne starożytne miasto wykute w różowych skałach na pustyni w Jordanii, jedno z nowych siedmiu cudów świata?",
+    "answer": "Petra"
+  },
+  {
+    "id": "geografia-063",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się otwarty w 1869 roku kanał żeglugowy w Egipcie, łączący Morze Śródziemne z Morzem Czerwonym?",
+    "answer": "Kanał Sueski"
+  },
+  {
+    "id": "geografia-064",
+    "categoryId": "geografia",
+    "question": "Która rzeka jest drugą najdłuższą rzeką płynącą przez Polskę i na długim odcinku wyznacza granicę z Niemcami?",
+    "answer": "Odra"
+  },
+  {
+    "id": "geografia-065",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najgłębsze jezioro w Polsce, położone na Suwalszczyźnie i osiągające ponad 100 metrów głębokości?",
+    "answer": "Hańcza"
+  },
+  {
+    "id": "geografia-066",
+    "categoryId": "geografia",
+    "question": "Jakie miasto w Wielkopolsce słynie z dwóch mechanicznych koziołków trykających się codziennie w południe na wieży ratusza?",
+    "answer": "Poznań"
+  },
+  {
+    "id": "geografia-067",
+    "categoryId": "geografia",
+    "question": "Jakie miasto — zamiast dużo większej Casablanki czy Marrakeszu — jest stolicą Maroka?",
+    "answer": "Rabat"
+  },
+  {
+    "id": "geografia-068",
+    "categoryId": "geografia",
+    "question": "Które państwo Ameryki Południowej ze stolicą w Quito wzięło swoją nazwę od hiszpańskiego określenia równika?",
+    "answer": "Ekwador"
+  },
+  {
+    "id": "geografia-069",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się rozległa pustynia i półpustynia w południowej Afryce, obejmująca większą część Botswany?",
+    "answer": "Kalahari"
+  },
+  {
+    "id": "geografia-070",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się słynne prekolumbijskie miasto Majów na półwyspie Jukatan w Meksyku, znane z piramidy Kukulkana?",
+    "answer": "Chichén Itzá"
+  },
+  {
+    "id": "geografia-071",
+    "categoryId": "geografia",
+    "question": "Jakie miasto położone w regionie Attyka jest stolicą Grecji?",
+    "answer": "Ateny"
+  },
+  {
+    "id": "geografia-072",
+    "categoryId": "geografia",
+    "question": "Jakie miasto nad rzeką Han jest stolicą Korei Południowej?",
+    "answer": "Seul"
+  },
+  {
+    "id": "geografia-073",
+    "categoryId": "geografia",
+    "question": "Które skandynawskie państwo słynie z głębokich morskich zatok zwanych fiordami, takich jak Geirangerfjord?",
+    "answer": "Norwegia"
+  },
+  {
+    "id": "geografia-074",
+    "categoryId": "geografia",
+    "question": "Flaga którego europejskiego państwa składa się z trzech pionowych pasów — zielonego, białego i pomarańczowego — a jego nieoficjalnym symbolem jest koniczyna?",
+    "answer": "Irlandia"
+  },
+  {
+    "id": "geografia-075",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy szczyt Alp, położony na granicy Francji i Włoch?",
+    "answer": "Mont Blanc"
+  },
+  {
+    "id": "geografia-076",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy szczyt Japonii, charakterystyczny stożek wulkaniczny na wyspie Honsiu?",
+    "answer": "Fudżi"
+  },
+  {
+    "id": "geografia-077",
+    "categoryId": "geografia",
+    "question": "Jaka rzeka przepływa przez centrum Londynu, obok gmachu parlamentu i wieży z zegarem Big Ben?",
+    "answer": "Tamiza"
+  },
+  {
+    "id": "geografia-078",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się trzeci co do wielkości ocean na Ziemi, leżący między Afryką, Azją i Australią?",
+    "answer": "Ocean Indyjski"
+  },
+  {
+    "id": "geografia-079",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się słynny pomarańczowoczerwony most wiszący w San Francisco, otwarty w 1937 roku?",
+    "answer": "Golden Gate"
+  },
+  {
+    "id": "geografia-080",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się słynny, głęboki na ponad półtora kilometra przełom rzeki Kolorado w amerykańskim stanie Arizona?",
+    "answer": "Wielki Kanion"
+  },
+  {
+    "id": "geografia-081",
+    "categoryId": "geografia",
+    "question": "Jakie miasto u podnóża Tatr nazywane jest zimową stolicą Polski i słynie z deptaku Krupówki?",
+    "answer": "Zakopane"
+  },
+  {
+    "id": "geografia-082",
+    "categoryId": "geografia",
+    "question": "W jakim nadmorskim mieście w Trójmieście znajduje się najdłuższe drewniane molo w Europie, mierzące ponad pół kilometra?",
+    "answer": "Sopot"
+  },
+  {
+    "id": "geografia-083",
+    "categoryId": "geografia",
+    "question": "Jakie miasto nad Dunajem, słynące z pałacu Schönbrunn i tradycji kawiarni, jest stolicą Austrii?",
+    "answer": "Wiedeń"
+  },
+  {
+    "id": "geografia-084",
+    "categoryId": "geografia",
+    "question": "Jakie miasto — popularne pod tą skróconą nazwą — jest stolicą Tajlandii?",
+    "answer": "Bangkok"
+  },
+  {
+    "id": "geografia-085",
+    "categoryId": "geografia",
+    "question": "Które alpejskie państwo ma cztery języki urzędowe — niemiecki, francuski, włoski i romansz — oraz kwadratową flagę z białym krzyżem?",
+    "answer": "Szwajcaria"
+  },
+  {
+    "id": "geografia-086",
+    "categoryId": "geografia",
+    "question": "Które wyspiarskie państwo Europy Północnej nazywane jest „krainą ognia i lodu” i słynie z gorących źródeł oraz gejzerów?",
+    "answer": "Islandia"
+  },
+  {
+    "id": "geografia-087",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się pasmo górskie stanowiące naturalną granicę między Francją a Hiszpanią, w którym leży także księstwo Andora?",
+    "answer": "Pireneje"
+  },
+  {
+    "id": "geografia-088",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się słynny wulkan nad Zatoką Neapolitańską we Włoszech, który w 79 roku zniszczył Pompeje?",
+    "answer": "Wezuwiusz"
+  },
+  {
+    "id": "geografia-089",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największa grecka wyspa, uważana za kolebkę starożytnej cywilizacji minojskiej?",
+    "answer": "Kreta"
+  },
+  {
+    "id": "geografia-090",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największe pod względem powierzchni jezioro Afryki, leżące na granicy Tanzanii, Ugandy i Kenii?",
+    "answer": "Jezioro Wiktorii"
+  },
+  {
+    "id": "geografia-091",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największy pod względem powierzchni śródlądowy zbiornik wodny (jezioro) na świecie, położony między Europą a Azją?",
+    "answer": "Morze Kaspijskie"
+  },
+  {
+    "id": "geografia-092",
+    "categoryId": "geografia",
+    "question": "Jak po polsku nazywa się odległa wyspa na Pacyfiku należąca do Chile, słynąca z monumentalnych kamiennych posągów moai?",
+    "answer": "Wyspa Wielkanocna"
+  },
+  {
+    "id": "geografia-093",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się ciągnący się przez ponad 2300 kilometrów u północno-wschodnich wybrzeży Australii słynny podwodny cud natury, zbudowany przez miliardy drobnych organizmów morskich?",
+    "answer": "Wielka Rafa Koralowa"
+  },
+  {
+    "id": "geografia-094",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się wąska, około 35-kilometrowa piaszczysta mierzeja w Polsce, oddzielająca Zatokę Pucką od otwartego Bałtyku?",
+    "answer": "Półwysep Helski"
+  },
+  {
+    "id": "geografia-095",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy szczyt polskich Beskidów, mierzący 1725 metrów n.p.m.?",
+    "answer": "Babia Góra"
+  },
+  {
+    "id": "geografia-096",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się największy w Polsce obszar lotnych piasków, leżący na pograniczu województw śląskiego i małopolskiego?",
+    "answer": "Pustynia Błędowska"
+  },
+  {
+    "id": "geografia-097",
+    "categoryId": "geografia",
+    "question": "Jakie miasto jest stolicą Kenii i słynie z parku narodowego w swoich granicach, gdzie safari z lwami i żyrafami odbywa się na tle wieżowców?",
+    "answer": "Nairobi"
+  },
+  {
+    "id": "geografia-098",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się małe królestwo w południowej Afryce, które w całości otoczone jest terytorium Republiki Południowej Afryki?",
+    "answer": "Lesotho"
+  },
+  {
+    "id": "geografia-099",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy szczyt Andów i całej Ameryki Południowej, mierzący blisko 7000 metrów n.p.m. i położony w Argentynie?",
+    "answer": "Aconcagua"
+  },
+  {
+    "id": "geografia-100",
+    "categoryId": "geografia",
+    "question": "Jak nazywa się najwyższy wodospad świata (979 metrów wysokości), położony w parku narodowym Canaima w Wenezueli?",
+    "answer": "Salto Angel"
   }
 ]

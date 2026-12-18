@@ -9,7 +9,7 @@ Nowoczesna, wieloosobowa aplikacja webowa typu party-quiz w stylu studia telewiz
 - **Ekran TV (`/room/:code/tv`)** — czytelny z kanapy układ bez przewijania w trakcie rundy, kod QR do szybkiego dołączania, lista dostępnych kategorii podczas wyboru, konfiguracja liczby rund (`5`, `10`, `20`, `30`, `50`), włączanie/wyłączanie kategorii, podium TOP 3 i syntezator dźwięków teleturniejowych w **Web Audio API** (przycisk *Dźwięk: WŁ / WYŁ*).
 - **Telefon Prowadzącego (`/room/:code/host`)** — przycisk **„Rozpocznij grę”** w lobby (wymaga obecności Prowadzącego i co najmniej 1 Uczestnika), klikanie wybranej ustnie przez zwycięzcę kategorii, podgląd pytania oraz poprawnej odpowiedzi, odblokowywanie buzzerów, przyznawanie punktów (`+1 pkt` / `-1 pkt`), odsłanianie odpowiedzi na TV gdy nikt nie odpowiada, obowiązkowe przejście do kolejnej rundy przyciskiem **„Dalej”** oraz ręczna korekta punktów.
 - **Telefon Uczestnika (`/room/:code/play`)** — ogromny, responsywny przycisk **BUZZ** (atomowa synchronizacja przez transakcję Firestore `runTransaction` + wibracja), podgląd czyja kolej na słowny wybór kategorii z listy na TV oraz blokada po złej odpowiedzi.
-- **100 pytań na start w 10 kategoriach** — osobne pliki JSON w `src/data/categories/`, bez kopiowania pytań do bazy Firestore (w bazie zapisywane są wyłącznie `usedQuestionIds`).
+- **900 pytań w 9 kategoriach** — osobne pliki JSON w `src/data/categories/` (po 100 pytań na kategorię), bez kopiowania pytań do bazy Firestore (w bazie zapisywane są wyłącznie `usedQuestionIds`).
 
 ## Stack technologiczny
 
@@ -44,7 +44,7 @@ Nowoczesna, wieloosobowa aplikacja webowa typu party-quiz w stylu studia telewiz
 
 Wszystkie pytania znajdują się w folderze `src/data/categories/` (po jednym pliku JSON na kategorię):
 
-- `kino.json` — Polskie Kino i Seriale
+- `kino.json` — Kino i Seriale
 - `muzyka.json` — Hity Muzyczne
 - `wiedza.json` — Wiedza Ogólna
 - `geografia.json` — Geografia i Podróże
@@ -53,9 +53,8 @@ Wszystkie pytania znajdują się w folderze `src/data/categories/` (po jednym pl
 - `przyroda.json` — Świat Przyrody i Kosmos
 - `popkultura.json` — Gry, Internet i Popkultura
 - `absurdy.json` — Ciekawostki i Absurdy
-- `sylwester.json` — Sylwester i Tradycje
 
-Aby dodać kolejne pytania (np. rozszerzyć wybraną kategorię do 100 pytań):
+Aby dodać kolejne pytania do wybranej kategorii:
 
 1. Otwórz wybrany plik JSON w `src/data/categories/`.
 2. Dopisz nowe obiekty zachowując unikalne `id` i zgodne `categoryId`:

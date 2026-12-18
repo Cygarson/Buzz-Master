@@ -58,5 +58,545 @@
     "categoryId": "muzyka",
     "question": "Jak nazywa się wokalistka, która w 2022 roku podbiła polskie listy przebojów hitem „Szampan” i albumem „Uczta”?",
     "answer": "Sanah"
+  },
+  {
+    "id": "muzyka-011",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko amerykańskiego piosenkarza nazywanego Królem Popu, który wylansował przebój „Billie Jean” i spopularyzował taniec moonwalk.",
+    "answer": "Michael Jackson"
+  },
+  {
+    "id": "muzyka-012",
+    "categoryId": "muzyka",
+    "question": "Która amerykańska wokalistka wykonuje słynny świąteczny przebój „All I Want for Christmas Is You” z 1994 roku?",
+    "answer": "Mariah Carey"
+  },
+  {
+    "id": "muzyka-013",
+    "categoryId": "muzyka",
+    "question": "Podaj tytuł blisko sześciominutowego przeboju zespołu Queen z 1975 roku ze słowami „Mama, just killed a man”.",
+    "answer": "Bohemian Rhapsody"
+  },
+  {
+    "id": "muzyka-014",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko polskiego wokalisty, który w 2018 roku wydał przebój i album „Małomiasteczkowy”.",
+    "answer": "Dawid Podsiadło"
+  },
+  {
+    "id": "muzyka-015",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się brytyjski piosenkarz, autor światowych hitów „Shape of You” i „Bad Habits”?",
+    "answer": "Ed Sheeran"
+  },
+  {
+    "id": "muzyka-016",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę polskiego zespołu rockowego z Januszem Panasewiczem i Janem Borysewiczem, znanego z hitu „Mniej niż zero”.",
+    "answer": "Lady Pank"
+  },
+  {
+    "id": "muzyka-017",
+    "categoryId": "muzyka",
+    "question": "Pod jakim pseudonimem scenicznym występuje amerykański raper Marshall Mathers, autor hitu „Lose Yourself”?",
+    "answer": "Eminem"
+  },
+  {
+    "id": "muzyka-018",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko amerykańskiego wokalisty zwanego Królem Rock and Rolla, który mieszkał w posiadłości Graceland.",
+    "answer": "Elvis Presley"
+  },
+  {
+    "id": "muzyka-019",
+    "categoryId": "muzyka",
+    "question": "Która kanadyjska piosenkarka zaśpiewała przebój „My Heart Will Go On” z filmu „Titanic”?",
+    "answer": "Céline Dion"
+  },
+  {
+    "id": "muzyka-020",
+    "categoryId": "muzyka",
+    "question": "Która kolumbijska wokalistka zaśpiewała oficjalną piosenkę mistrzostw świata w piłce nożnej w 2010 roku — „Waka Waka (This Time for Africa)”?",
+    "answer": "Shakira"
+  },
+  {
+    "id": "muzyka-021",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko wokalistki zespołu Bajm, autorki tekstów do przebojów „Biała armia” i „Co mi Panie dasz”.",
+    "answer": "Beata Kozidrak"
+  },
+  {
+    "id": "muzyka-022",
+    "categoryId": "muzyka",
+    "question": "Jaki tytuł nosi przebój południowokoreańskiego artysty PSY z 2012 roku, który jako pierwszy film na YouTube przekroczył miliard wyświetleń?",
+    "answer": "Gangnam Style"
+  },
+  {
+    "id": "muzyka-023",
+    "categoryId": "muzyka",
+    "question": "Z jakiego angielskiego miasta pochodził legendarny zespół The Beatles?",
+    "answer": "Liverpool"
+  },
+  {
+    "id": "muzyka-024",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko polskiego artysty, który w 1967 roku wykonał na festiwalu w Opolu utwór „Dziwny jest ten świat”.",
+    "answer": "Czesław Niemen"
+  },
+  {
+    "id": "muzyka-025",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę amerykańskiego zespołu rockowego, którego liderem był Kurt Cobain, znanego z hitu „Smells Like Teen Spirit”.",
+    "answer": "Nirvana"
+  },
+  {
+    "id": "muzyka-026",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko polskiej wokalistki, która w 1994 roku zajęła drugie miejsce na Konkursie Piosenki Eurowizji z utworem „To nie ja!”.",
+    "answer": "Edyta Górniak"
+  },
+  {
+    "id": "muzyka-027",
+    "categoryId": "muzyka",
+    "question": "Która amerykańska piosenkarka wydała albumy „1989” i „Midnights” oraz odbyła rekordową trasę koncertową „The Eras Tour”?",
+    "answer": "Taylor Swift"
+  },
+  {
+    "id": "muzyka-028",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę katowickiej grupy hip-hopowej, która w 2000 roku wydała album „Kinematografia” z utworem „Jestem Bogiem”.",
+    "answer": "Paktofonika"
+  },
+  {
+    "id": "muzyka-029",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę polskiego zespołu blues-rockowego, którego najsłynniejszym wokalistą był Ryszard Riedel, twórcy przeboju „Whisky”.",
+    "answer": "Dżem"
+  },
+  {
+    "id": "muzyka-030",
+    "categoryId": "muzyka",
+    "question": "Która brytyjska piosenkarka zatytułowała swoje cztery albumy studyjne kolejno „19”, „21”, „25” i „30”?",
+    "answer": "Adele"
+  },
+  {
+    "id": "muzyka-031",
+    "categoryId": "muzyka",
+    "question": "Z jakiego karaibskiego państwa wyspiarskiego pochodzi piosenkarka Rihanna?",
+    "answer": "Barbados"
+  },
+  {
+    "id": "muzyka-032",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę polskiego zespołu rockowego z Lublina, który wylansował przeboje „Jolka, Jolka pamiętasz” oraz „Takie tango”.",
+    "answer": "Budka Suflera"
+  },
+  {
+    "id": "muzyka-033",
+    "categoryId": "muzyka",
+    "question": "Pod jakim pseudonimem występował zmarły w 2018 roku szwedzki DJ Tim Bergling, autor hitu „Wake Me Up”?",
+    "answer": "Avicii"
+  },
+  {
+    "id": "muzyka-034",
+    "categoryId": "muzyka",
+    "question": "Z jakiego kraju pochodzi hardrockowy zespół AC/DC, autor przebojów „Highway to Hell” i „Thunderstruck”?",
+    "answer": "Australia"
+  },
+  {
+    "id": "muzyka-035",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko polskiego wokalisty i skrzypka, który wylansował przeboje „Zacznij od Bacha” i „Chałupy Welcome To”.",
+    "answer": "Zbigniew Wodecki"
+  },
+  {
+    "id": "muzyka-036",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę włoskiego zespołu rockowego, który wygrał Eurowizję w 2021 roku z piosenką „Zitti e buoni”.",
+    "answer": "Måneskin"
+  },
+  {
+    "id": "muzyka-037",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się wieś na Mazowszu, w której w 1810 roku urodził się Fryderyk Chopin?",
+    "answer": "Żelazowa Wola"
+  },
+  {
+    "id": "muzyka-038",
+    "categoryId": "muzyka",
+    "question": "Ile klawiszy łącznie (białych i czarnych) ma standardowy fortepian?",
+    "answer": "88"
+  },
+  {
+    "id": "muzyka-039",
+    "categoryId": "muzyka",
+    "question": "Podaj angielski tytuł słynnego albumu zespołu Pink Floyd z 1973 roku z pryzmatem rozszczepiającym światło na okładce.",
+    "answer": "The Dark Side of the Moon"
+  },
+  {
+    "id": "muzyka-040",
+    "categoryId": "muzyka",
+    "question": "Jaki tytuł nosi najlepiej sprzedający się album studyjny wszech czasów z 1982 roku, słynący z teledysku z tańczącymi zombie?",
+    "answer": "Thriller"
+  },
+  {
+    "id": "muzyka-041",
+    "categoryId": "muzyka",
+    "question": "Podaj pseudonim sceniczny amerykańskiej piosenkarki Stefani Germanotty, autorki przebojów „Poker Face” i „Bad Romance”.",
+    "answer": "Lady Gaga"
+  },
+  {
+    "id": "muzyka-042",
+    "categoryId": "muzyka",
+    "question": "Która amerykańska piosenkarka, nazywana Królową Popu, wylansowała przeboje „Like a Virgin” i „Vogue”?",
+    "answer": "Madonna"
+  },
+  {
+    "id": "muzyka-043",
+    "categoryId": "muzyka",
+    "question": "Która amerykańska wokalistka zaczynała karierę w zespole Destiny’s Child, a solo wylansowała hity „Crazy in Love” i „Single Ladies”?",
+    "answer": "Beyoncé"
+  },
+  {
+    "id": "muzyka-044",
+    "categoryId": "muzyka",
+    "question": "Która amerykańska piosenkarka wraz ze swoim bratem Finneasem stworzyła przebój „Bad Guy” z 2019 roku?",
+    "answer": "Billie Eilish"
+  },
+  {
+    "id": "muzyka-045",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę amerykańskiego zespołu założonego w 1981 roku w Los Angeles, znanego z utworów „Nothing Else Matters” i „Master of Puppets”.",
+    "answer": "Metallica"
+  },
+  {
+    "id": "muzyka-046",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę brytyjskiego zespołu rockowego z Chrisem Martinem na czele, który wylansował przeboje „Viva la Vida” i „Yellow”.",
+    "answer": "Coldplay"
+  },
+  {
+    "id": "muzyka-047",
+    "categoryId": "muzyka",
+    "question": "Podaj trzyliterową nazwę siedmioosobowego południowokoreańskiego zespołu K-pop, który nagrał światowe hity „Dynamite” i „Butter”.",
+    "answer": "BTS"
+  },
+  {
+    "id": "muzyka-048",
+    "categoryId": "muzyka",
+    "question": "Która amerykańska piosenkarka zaśpiewała w 1992 roku słynną balladę „I Will Always Love You” do filmu „Bodyguard”?",
+    "answer": "Whitney Houston"
+  },
+  {
+    "id": "muzyka-049",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko jamajskiego muzyka, który rozsławił na świecie styl reggae dzięki utworom „No Woman, No Cry” i „Three Little Birds”.",
+    "answer": "Bob Marley"
+  },
+  {
+    "id": "muzyka-050",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę polskiego zespołu rockowego, którego wokalistką była Kora, znanego z przebojów „Cykady na Cykladach” i „Krakowski spleen”.",
+    "answer": "Maanam"
+  },
+  {
+    "id": "muzyka-051",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko polskiego piosenkarza i poety, który wylansował utwory „Dni, których nie znamy” oraz „Będziesz moją panią”.",
+    "answer": "Marek Grechuta"
+  },
+  {
+    "id": "muzyka-052",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę polskiego zespołu rockowego założonego przez Kazika Staszewskiego, twórcy utworów „Arahja” i „Gdy nie ma dzieci”.",
+    "answer": "Kult"
+  },
+  {
+    "id": "muzyka-053",
+    "categoryId": "muzyka",
+    "question": "Pod jakim pseudonimem scenicznym występuje kanadyjski wokalista Abel Tesfaye, wykonawca światowego przeboju „Blinding Lights”?",
+    "answer": "The Weeknd"
+  },
+  {
+    "id": "muzyka-054",
+    "categoryId": "muzyka",
+    "question": "Jak nazywają się najbardziej prestiżowe amerykańskie nagrody muzyczne przyznawane od 1959 roku, często określane jako odpowiednik filmowych Oscarów?",
+    "answer": "Grammy"
+  },
+  {
+    "id": "muzyka-055",
+    "categoryId": "muzyka",
+    "question": "Podaj tytuł piosenki, z którą szwedzki zespół ABBA wygrał Konkurs Piosenki Eurowizji w 1974 roku.",
+    "answer": "Waterloo"
+  },
+  {
+    "id": "muzyka-056",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się niewielki czterostrunowy instrument szarpany przypominający małą gitarę, spopularyzowany na Hawajach?",
+    "answer": "Ukulele"
+  },
+  {
+    "id": "muzyka-057",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się najwyższy rodzaj kobiecego głosu śpiewaczego w muzyce klasycznej?",
+    "answer": "Sopran"
+  },
+  {
+    "id": "muzyka-058",
+    "categoryId": "muzyka",
+    "question": "Podaj tytuł hiszpańskiego przeboju duetu Los del Río z lat 90., któremu towarzyszył słynny na całym świecie układ taneczny.",
+    "answer": "Macarena"
+  },
+  {
+    "id": "muzyka-059",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę brytyjskiego zespołu rockowego z Mickiem Jaggerem, którego słynnym logo są czerwone usta z wystawionym językiem.",
+    "answer": "The Rolling Stones"
+  },
+  {
+    "id": "muzyka-060",
+    "categoryId": "muzyka",
+    "question": "Jak nazywał się słynny festiwal rockowy i hipisowski, który odbył się w sierpniu 1969 roku w stanie Nowy Jork?",
+    "answer": "Woodstock"
+  },
+  {
+    "id": "muzyka-061",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę niemieckiego zespołu grającego industrial metal, słynącego z pirotechnicznych koncertów oraz utworów „Du hast” i „Sonne”.",
+    "answer": "Rammstein"
+  },
+  {
+    "id": "muzyka-062",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę francuskiego duetu muzyki elektronicznej, który występował w hełmach robotów i wylansował hity „One More Time” oraz „Get Lucky”.",
+    "answer": "Daft Punk"
+  },
+  {
+    "id": "muzyka-063",
+    "categoryId": "muzyka",
+    "question": "Pod jakim pseudonimem scenicznym występuje amerykański raper Calvin Broadus, pochodzący z Kalifornii wykonawca hitu „Drop It Like It’s Hot”?",
+    "answer": "Snoop Dogg"
+  },
+  {
+    "id": "muzyka-064",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę polskiego zespołu rockowego ze Śląska, z którym Artur Rojek nagrał utwór „Długość dźwięku samotności”.",
+    "answer": "Myslovitz"
+  },
+  {
+    "id": "muzyka-065",
+    "categoryId": "muzyka",
+    "question": "Która polska piosenkarka lat 70. wylansowała przeboje „Tyle słońca w całym mieście” i „Nic nie może wiecznie trwać”?",
+    "answer": "Anna Jantar"
+  },
+  {
+    "id": "muzyka-066",
+    "categoryId": "muzyka",
+    "question": "Pod jakim pseudonimem występuje polski raper, który pod koniec 2019 roku zasłynął utworem „Patointeligencja”?",
+    "answer": "Mata"
+  },
+  {
+    "id": "muzyka-067",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko włoskiego kompozytora epoki baroku, twórcy cyklu czterech koncertów skrzypcowych „Cztery pory roku”.",
+    "answer": "Antonio Vivaldi"
+  },
+  {
+    "id": "muzyka-068",
+    "categoryId": "muzyka",
+    "question": "Podaj angielski tytuł albumu The Beatles z 1969 roku, na którego okładce muzycy przechodzą przez przejście dla pieszych w Londynie.",
+    "answer": "Abbey Road"
+  },
+  {
+    "id": "muzyka-069",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko amerykańskiego pieśniarza i autora tekstów, który w 2016 roku otrzymał Literacką Nagrodę Nobla.",
+    "answer": "Bob Dylan"
+  },
+  {
+    "id": "muzyka-070",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko sceniczne brytyjskiego artysty, autora utworu „Space Oddity”, który na początku lat 70. występował jako Ziggy Stardust.",
+    "answer": "David Bowie"
+  },
+  {
+    "id": "muzyka-071",
+    "categoryId": "muzyka",
+    "question": "Która amerykańska piosenkarka zadebiutowała w 1998 roku przebojem „...Baby One More Time”, a później wylansowała hit „Toxic”?",
+    "answer": "Britney Spears"
+  },
+  {
+    "id": "muzyka-072",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko kanadyjskiego piosenkarza odkrytego jako nastolatek na YouTube, który w 2010 roku wylansował hit „Baby”.",
+    "answer": "Justin Bieber"
+  },
+  {
+    "id": "muzyka-073",
+    "categoryId": "muzyka",
+    "question": "Pod jakim pseudonimem scenicznym występuje pochodzący z Hawajów amerykański wokalista, wykonawca przebojów „Grenade” i „24K Magic”?",
+    "answer": "Bruno Mars"
+  },
+  {
+    "id": "muzyka-074",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko sceniczne brytyjskiego pianisty i wokalisty z tytułem szlacheckim, który wylansował przeboje „Rocket Man” i „I’m Still Standing”.",
+    "answer": "Elton John"
+  },
+  {
+    "id": "muzyka-075",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę amerykańskiego zespołu rockowego, którego wokalistą był Chester Bennington, znanego z utworów „In the End” i „Numb”.",
+    "answer": "Linkin Park"
+  },
+  {
+    "id": "muzyka-076",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę amerykańskiego zespołu pop-rockowego z Las Vegas, który nagrał przeboje „Radioactive”, „Believer” i „Thunder”.",
+    "answer": "Imagine Dragons"
+  },
+  {
+    "id": "muzyka-077",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko francuskiego DJ-a i producenta muzycznego, który zasłynął klubowymi hitami „Titanium” z Sią i „When Love Takes Over”.",
+    "answer": "David Guetta"
+  },
+  {
+    "id": "muzyka-078",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę czteroosobowego południowokoreańskiego girlsbandu K-pop, znanego z hitów „Kill This Love” i „How You Like That”.",
+    "answer": "Blackpink"
+  },
+  {
+    "id": "muzyka-079",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko niemieckiego kompozytora, który mimo utraty słuchu skomponował IX Symfonię z „Odą do radości”.",
+    "answer": "Ludwig van Beethoven"
+  },
+  {
+    "id": "muzyka-080",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się szwedzki serwis streamingowy z zielonym logo, uruchomiony w 2008 roku i znany z corocznego podsumowania „Wrapped”?",
+    "answer": "Spotify"
+  },
+  {
+    "id": "muzyka-081",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko polskiej wokalistki, byłej frontmanki zespołu O.N.A., która wylansowała solowy przebój „Nie mogę Cię zapomnieć”.",
+    "answer": "Agnieszka Chylińska"
+  },
+  {
+    "id": "muzyka-082",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę polskiego zespołu rockowego z Muńkiem Staszczykiem na czele, który wylansował przeboje „Warszawa” i „King”.",
+    "answer": "T.Love"
+  },
+  {
+    "id": "muzyka-083",
+    "categoryId": "muzyka",
+    "question": "Która brytyjska piosenkarka soulowa wydała w 2006 roku album „Back to Black” ze słynnym singlem „Rehab”?",
+    "answer": "Amy Winehouse"
+  },
+  {
+    "id": "muzyka-084",
+    "categoryId": "muzyka",
+    "question": "Z jakiego brytyjsko-irlandzkiego boysbandu, który wylansował przebój „What Makes You Beautiful”, wywodzi się Harry Styles?",
+    "answer": "One Direction"
+  },
+  {
+    "id": "muzyka-085",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się brytyjsko-albańska piosenkarka, która w 2020 roku wydała album „Future Nostalgia” z hitami „Don’t Start Now” i „Levitating”?",
+    "answer": "Dua Lipa"
+  },
+  {
+    "id": "muzyka-086",
+    "categoryId": "muzyka",
+    "question": "Podaj dwuznakową nazwę irlandzkiego zespołu rockowego z Bono na czele, który wylansował przeboje „With or Without You” i „Beautiful Day”.",
+    "answer": "U2"
+  },
+  {
+    "id": "muzyka-087",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę amerykańskiego zespołu rockowego z gitarzystą Slashem w cylindrze, znanego z przebojów „Sweet Child o’ Mine” i „November Rain”.",
+    "answer": "Guns N’ Roses"
+  },
+  {
+    "id": "muzyka-088",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę kalifornijskiego zespołu rockowego z Anthonym Kiedisem i basistą Flea, który nagrał przeboje „Californication” i „Under the Bridge”.",
+    "answer": "Red Hot Chili Peppers"
+  },
+  {
+    "id": "muzyka-089",
+    "categoryId": "muzyka",
+    "question": "Pod jakim pseudonimem scenicznym występuje amerykański raper Curtis Jackson, który w 2003 roku wylansował światowy hit „In da Club”?",
+    "answer": "50 Cent"
+  },
+  {
+    "id": "muzyka-090",
+    "categoryId": "muzyka",
+    "question": "Podaj angielski tytuł słynnej ballady niemieckiego zespołu Scorpions z 1990 roku, kojarzonej z upadkiem muru berlińskiego i końcem zimnej wojny.",
+    "answer": "Wind of Change"
+  },
+  {
+    "id": "muzyka-091",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę polskiego zespołu bigbitowego z lat 60., w którym grali Seweryn Krajewski i Krzysztof Klenczon, znanego z hitu „Kwiaty we włosach”.",
+    "answer": "Czerwone Gitary"
+  },
+  {
+    "id": "muzyka-092",
+    "categoryId": "muzyka",
+    "question": "Podaj trzyliterową nazwę szczecińskiego zespołu rockowego, którego wokalistką była Katarzyna Nosowska, znanego z utworu „Moja i Twoja nadzieja”.",
+    "answer": "Hey"
+  },
+  {
+    "id": "muzyka-093",
+    "categoryId": "muzyka",
+    "question": "Jak nazywają się prestiżowe polskie nagrody fonograficzne przyznawane od 1995 roku, noszące imię najsłynniejszego polskiego pianisty i kompozytora?",
+    "answer": "Fryderyki"
+  },
+  {
+    "id": "muzyka-094",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się urządzenie muzyczne wybijające równomierne uderzenia, służące do dokładnego utrzymywania tempa?",
+    "answer": "Metronom"
+  },
+  {
+    "id": "muzyka-095",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się wynaleziony w XIX wieku przez belgijskiego konstruktora instrument dęty o mosiężnym korpusie, kojarzony z jazzem, choć zaliczany do instrumentów drewnianych?",
+    "answer": "Saksofon"
+  },
+  {
+    "id": "muzyka-096",
+    "categoryId": "muzyka",
+    "question": "Jakie amerykańskie miasto w stanie Luizjana uznaje się za kolebkę muzyki jazzowej?",
+    "answer": "Nowy Orlean"
+  },
+  {
+    "id": "muzyka-097",
+    "categoryId": "muzyka",
+    "question": "Podaj nazwę brytyjskiego zespołu rockowego z Robertem Plantem i Jimmym Page’em, autora słynnego utworu „Stairway to Heaven” z 1971 roku.",
+    "answer": "Led Zeppelin"
+  },
+  {
+    "id": "muzyka-098",
+    "categoryId": "muzyka",
+    "question": "Jak nazywa się tradycyjny, melancholijny portugalski gatunek muzyczny związany z Lizboną, wpisany na listę dziedzictwa UNESCO?",
+    "answer": "Fado"
+  },
+  {
+    "id": "muzyka-099",
+    "categoryId": "muzyka",
+    "question": "Podaj imię i nazwisko rosyjskiego kompozytora epoki romantyzmu, twórcy muzyki do baletów „Jezioro łabędzie” i „Dziadek do orzechów”.",
+    "answer": "Piotr Czajkowski"
+  },
+  {
+    "id": "muzyka-100",
+    "categoryId": "muzyka",
+    "question": "Podaj pseudonim szwedzkiej piosenkarki, która jako pierwsza kobieta dwukrotnie wygrała Konkurs Piosenki Eurowizji — w 2012 i 2023 roku.",
+    "answer": "Loreen"
   }
 ]

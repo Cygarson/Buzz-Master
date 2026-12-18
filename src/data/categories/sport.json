@@ -58,5 +58,545 @@
     "categoryId": "sport",
     "question": "Ile metrów liczy dystans biegu maratońskiego?",
     "answer": "42 kilometry i 195 metrów"
+  },
+  {
+    "id": "sport-011",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko argentyńskiego piłkarza, kapitana mistrzów świata z Kataru z 2022 roku i wieloletniej gwiazdy FC Barcelony.",
+    "answer": "Lionel Messi"
+  },
+  {
+    "id": "sport-012",
+    "categoryId": "sport",
+    "question": "Jak nazywa się portugalski piłkarz o przydomku CR7, który w 2016 roku wygrał z reprezentacją mistrzostwo Europy?",
+    "answer": "Cristiano Ronaldo"
+  },
+  {
+    "id": "sport-013",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko amerykańskiego koszykarza z numerem 23, który w latach 90. zdobył sześć tytułów mistrza NBA z drużyną Chicago Bulls.",
+    "answer": "Michael Jordan"
+  },
+  {
+    "id": "sport-014",
+    "categoryId": "sport",
+    "question": "Ilu zawodników jednej drużyny znajduje się jednocześnie na parkiecie podczas meczu siatkówki halowej?",
+    "answer": "6"
+  },
+  {
+    "id": "sport-015",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko jamajskiego sprintera, który w 2009 roku w Berlinie przebiegł 100 metrów w czasie 9,58 sekundy.",
+    "answer": "Usain Bolt"
+  },
+  {
+    "id": "sport-016",
+    "categoryId": "sport",
+    "question": "Jak nazywa się najstarszy turniej tenisowy świata, rozgrywany co roku w Londynie na kortach trawiastych, gdzie zawodników obowiązuje biały strój?",
+    "answer": "Wimbledon"
+  },
+  {
+    "id": "sport-017",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiego skoczka narciarskiego z Zębu, trzykrotnego indywidualnego mistrza olimpijskiego z Soczi 2014 i Pjongczangu 2018.",
+    "answer": "Kamil Stoch"
+  },
+  {
+    "id": "sport-018",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko niemieckiego kierowcy wyścigowego, który w latach 1994–2004 zdobył siedem tytułów mistrza świata Formuły 1, z czego pięć w zespole Ferrari.",
+    "answer": "Michael Schumacher"
+  },
+  {
+    "id": "sport-019",
+    "categoryId": "sport",
+    "question": "Jak nazywa się najsłynniejszy trzytygodniowy wyścig kolarski świata, w którym lider klasyfikacji generalnej jedzie w żółtej koszulce?",
+    "answer": "Tour de France"
+  },
+  {
+    "id": "sport-020",
+    "categoryId": "sport",
+    "question": "Jak nazywają się tradycyjne japońskie zapasy, w których celem jest wypchnięcie rywala poza okrągłe pole walki lub zmuszenie go do dotknięcia podłoża inną częścią ciała niż stopy?",
+    "answer": "Sumo"
+  },
+  {
+    "id": "sport-021",
+    "categoryId": "sport",
+    "question": "Ilu zawodników jednej drużyny w pełnym składzie przebywa jednocześnie na boisku podczas meczu piłki nożnej, wliczając bramkarza?",
+    "answer": "11"
+  },
+  {
+    "id": "sport-022",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiej biegaczki narciarskiej z Kasiny Wielkiej, dwukrotnej mistrzyni olimpijskiej z Vancouver 2010 i Soczi 2014.",
+    "answer": "Justyna Kowalczyk"
+  },
+  {
+    "id": "sport-023",
+    "categoryId": "sport",
+    "question": "Jakim angielskim określeniem w piłce nożnej nazywa się zdobycie przez jednego zawodnika dokładnie trzech bramek w jednym meczu?",
+    "answer": "Hat-trick"
+  },
+  {
+    "id": "sport-024",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko argentyńskiego piłkarza, który w ćwierćfinale mundialu w 1986 roku przeciwko Anglii strzelił bramkę nazwaną „Ręką Boga”.",
+    "answer": "Diego Maradona"
+  },
+  {
+    "id": "sport-025",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko byłego polskiego koszykarza zwanego „Polskim Młotem”, który przez dwanaście sezonów grał w lidze NBA, między innymi w Orlando Magic i Washington Wizards.",
+    "answer": "Marcin Gortat"
+  },
+  {
+    "id": "sport-026",
+    "categoryId": "sport",
+    "question": "Jak w siatkówce nazywa się zawodnik specjalizujący się w obronie i przyjęciu, noszący koszulkę w innym kolorze niż reszta drużyny i niemogący serwować?",
+    "answer": "Libero"
+  },
+  {
+    "id": "sport-027",
+    "categoryId": "sport",
+    "question": "Jak nazywa się słynny finałowy mecz amerykańskiej ligi futbolu amerykańskiego NFL, jedno z najchętniej oglądanych wydarzeń telewizyjnych w USA?",
+    "answer": "Super Bowl"
+  },
+  {
+    "id": "sport-028",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko amerykańskiego pływaka, który w latach 2004–2016 zdobył 23 złote medale olimpijskie.",
+    "answer": "Michael Phelps"
+  },
+  {
+    "id": "sport-029",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko hiszpańskiego tenisisty nazywanego „Królem Mączki”, który czternaście razy wygrał turniej Roland Garros w Paryżu.",
+    "answer": "Rafael Nadal"
+  },
+  {
+    "id": "sport-030",
+    "categoryId": "sport",
+    "question": "Jak nazywa się olimpijska dyscyplina zimowa łącząca biegi narciarskie ze strzelaniem z karabinka do tarcz w pozycji leżącej i stojącej?",
+    "answer": "Biathlon"
+  },
+  {
+    "id": "sport-031",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiego żużlowca z Gorzowa Wielkopolskiego, który w latach 2019–2024 pięciokrotnie zdobył indywidualne mistrzostwo świata.",
+    "answer": "Bartosz Zmarzlik"
+  },
+  {
+    "id": "sport-032",
+    "categoryId": "sport",
+    "question": "Pod jakim imieniem i nazwiskiem przeszedł do historii legendarny amerykański bokser urodzony jako Cassius Clay, mistrz olimpijski z 1960 roku?",
+    "answer": "Muhammad Ali"
+  },
+  {
+    "id": "sport-033",
+    "categoryId": "sport",
+    "question": "Podaj popularne imię i nazwisko amerykańskiego golfisty, który w 1997 roku w wieku 21 lat wygrał turniej Masters.",
+    "answer": "Tiger Woods"
+  },
+  {
+    "id": "sport-034",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko norweskiego arcymistrza szachowego, który w latach 2013–2023 dzierżył tytuł mistrza świata w szachach klasycznych.",
+    "answer": "Magnus Carlsen"
+  },
+  {
+    "id": "sport-035",
+    "categoryId": "sport",
+    "question": "W którym roku odbyły się w Atenach pierwsze nowożytne letnie igrzyska olimpijskie?",
+    "answer": "1896"
+  },
+  {
+    "id": "sport-036",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiej lekkoatletki, trzykrotnej mistrzyni olimpijskiej w rzucie młotem (2012, 2016 i 2021) i pierwszej kobiety, która przekroczyła barierę 80 metrów.",
+    "answer": "Anita Włodarczyk"
+  },
+  {
+    "id": "sport-037",
+    "categoryId": "sport",
+    "question": "Które państwo Ameryki Południowej było w 1930 roku pierwszym gospodarzem i pierwszym zwycięzcą piłkarskich mistrzostw świata?",
+    "answer": "Urugwaj"
+  },
+  {
+    "id": "sport-038",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko niemieckiej tenisistki, która w 1988 roku jako pierwsza w historii wygrała w jednym roku wszystkie cztery turnieje wielkoszlemowe i złoto olimpijskie w singlu.",
+    "answer": "Steffi Graf"
+  },
+  {
+    "id": "sport-039",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko brazylijskiego kierowcy Formuły 1, trzykrotnego mistrza świata w barwach McLarena, który zginął tragicznie w 1994 roku na torze Imola.",
+    "answer": "Ayrton Senna"
+  },
+  {
+    "id": "sport-040",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko francuskiego barona i pedagoga, inicjatora wskrzeszenia nowożytnych igrzysk olimpijskich w 1896 roku i twórcy projektu flagi olimpijskiej.",
+    "answer": "Pierre de Coubertin"
+  },
+  {
+    "id": "sport-041",
+    "categoryId": "sport",
+    "question": "Pod jakim krótkim pseudonimem przeszedł do historii brazylijski piłkarz Edson Arantes do Nascimento, który jako pierwszy zdobył trzy tytuły mistrza świata (1958, 1962 i 1970)?",
+    "answer": "Pelé"
+  },
+  {
+    "id": "sport-042",
+    "categoryId": "sport",
+    "question": "Podaj nazwę hiszpańskiego klubu piłkarskiego zwanego „Królewskimi”, który rozgrywa domowe mecze na stadionie Santiago Bernabéu.",
+    "answer": "Real Madryt"
+  },
+  {
+    "id": "sport-043",
+    "categoryId": "sport",
+    "question": "Ilu zawodników jednej drużyny przebywa jednocześnie na boisku podczas meczu koszykówki?",
+    "answer": "5"
+  },
+  {
+    "id": "sport-044",
+    "categoryId": "sport",
+    "question": "Jakim trzyliterowym skrótem określa się najsłynniejszą zawodową ligę koszykówki na świecie, rozgrywaną w Stanach Zjednoczonych i Kanadzie?",
+    "answer": "NBA"
+  },
+  {
+    "id": "sport-045",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko szwajcarskiego tenisisty, który osiem razy wygrał Wimbledon w singlu i w 2022 roku zakończył karierę z 20 tytułami wielkoszlemowymi.",
+    "answer": "Roger Federer"
+  },
+  {
+    "id": "sport-046",
+    "categoryId": "sport",
+    "question": "Jak nazywa się zespołowy bieg lekkoatletyczny — na przykład 4 × 100 metrów — w którym kolejni zawodnicy przekazują sobie pałeczkę?",
+    "answer": "Sztafeta"
+  },
+  {
+    "id": "sport-047",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko brytyjskiego kierowcy wyścigowego, który w latach 2008–2020 zdobył siedem tytułów mistrza świata Formuły 1.",
+    "answer": "Lewis Hamilton"
+  },
+  {
+    "id": "sport-048",
+    "categoryId": "sport",
+    "question": "Jak nazywa się zimowa gra zespołowa na lodzie wywodząca się ze Szkocji, w której zawodnicy puszczają ciężkie granitowe kamienie i szczotkują przed nimi lód?",
+    "answer": "Curling"
+  },
+  {
+    "id": "sport-049",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko amerykańskiego boksera zwanego „Żelaznym”, który w 1986 roku w wieku 20 lat zdobył tytuł mistrza świata wagi ciężkiej.",
+    "answer": "Mike Tyson"
+  },
+  {
+    "id": "sport-050",
+    "categoryId": "sport",
+    "question": "Ile kręgli ustawia się na końcu toru w klasycznym bowlingu?",
+    "answer": "10"
+  },
+  {
+    "id": "sport-051",
+    "categoryId": "sport",
+    "question": "Jakim trzyliterowym angielskim skrótem nazywa się w piłce nożnej system wideoweryfikacji pomagający sędziemu głównemu w kluczowych decyzjach?",
+    "answer": "VAR"
+  },
+  {
+    "id": "sport-052",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiego piłkarza o przydomku „Zibi”, który strzelił trzy gole Belgii na mundialu w 1982 roku i zdobył Puchar Europy z Juventusem.",
+    "answer": "Zbigniew Boniek"
+  },
+  {
+    "id": "sport-053",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko francuskiego piłkarza o przydomku „Zizou”, mistrza świata z 1998 roku, który w finale mundialu w 2006 roku dostał czerwoną kartkę za uderzenie głową rywala.",
+    "answer": "Zinédine Zidane"
+  },
+  {
+    "id": "sport-054",
+    "categoryId": "sport",
+    "question": "W którym roku reprezentacja Polski pod wodzą Kazimierza Górskiego zdobyła w RFN trzecie miejsce na mundialu, a Grzegorz Lato został królem strzelców?",
+    "answer": "1974"
+  },
+  {
+    "id": "sport-055",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko amerykańskiego koszykarza zwanego „Królem”, który zdobył mistrzostwo NBA z trzema klubami: Miami Heat, Cleveland Cavaliers i Los Angeles Lakers.",
+    "answer": "LeBron James"
+  },
+  {
+    "id": "sport-056",
+    "categoryId": "sport",
+    "question": "Jak nazywa się najsłynniejsze trofeum w hokeju na lodzie, przyznawane co roku zwycięzcy fazy play-off północnoamerykańskiej ligi NHL?",
+    "answer": "Puchar Stanleya"
+  },
+  {
+    "id": "sport-057",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiego siatkarza, który został wybrany najlepszym zawodnikiem (MVP) wygranych przez Polskę mistrzostw świata w 2018 roku.",
+    "answer": "Bartosz Kurek"
+  },
+  {
+    "id": "sport-058",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko amerykańskiej tenisistki, młodszej siostry Venus, która zdobyła 23 tytuły wielkoszlemowe w grze pojedynczej.",
+    "answer": "Serena Williams"
+  },
+  {
+    "id": "sport-059",
+    "categoryId": "sport",
+    "question": "Jak w tenisie ziemnym nazywa się specjalny dodatkowy gem rozgrywany przy stanie 6:6, mający wyłonić zwycięzcę seta?",
+    "answer": "Tie-break"
+  },
+  {
+    "id": "sport-060",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko holenderskiego kierowcy Formuły 1 w barwach Red Bulla, który w latach 2021–2024 zdobył cztery tytuły mistrza świata z rzędu.",
+    "answer": "Max Verstappen"
+  },
+  {
+    "id": "sport-061",
+    "categoryId": "sport",
+    "question": "Jak nazywa się najsłynniejszy terenowy rajd długodystansowy świata, założony w 1978 roku, który pierwotnie prowadził z Paryża do stolicy Senegalu?",
+    "answer": "Rajd Dakar"
+  },
+  {
+    "id": "sport-062",
+    "categoryId": "sport",
+    "question": "Jak nazywa się wytrzymałościowa dyscyplina olimpijska łącząca w jednym wyścigu kolejno pływanie, jazdę na rowerze i bieg?",
+    "answer": "Triathlon"
+  },
+  {
+    "id": "sport-063",
+    "categoryId": "sport",
+    "question": "Ile dołków liczy standardowa pełna runda turniejowa w golfie?",
+    "answer": "18"
+  },
+  {
+    "id": "sport-064",
+    "categoryId": "sport",
+    "question": "Jak po włosku nazywa się słynny trzytygodniowy wyścig kolarski, w którym lider klasyfikacji generalnej jedzie w różowej koszulce?",
+    "answer": "Giro d’Italia"
+  },
+  {
+    "id": "sport-065",
+    "categoryId": "sport",
+    "question": "Do ilu punktów rozgrywa się w siatkówce halowej decydujący piąty set, czyli tie-break (z przewagą minimum dwóch punktów)?",
+    "answer": "15"
+  },
+  {
+    "id": "sport-066",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko wybitnej polskiej lekkoatletki — sprinterki i skoczkini w dal — zdobywczyni siedmiu medali olimpijskich w latach 1964–1976.",
+    "answer": "Irena Szewińska"
+  },
+  {
+    "id": "sport-067",
+    "categoryId": "sport",
+    "question": "Jak nazywa się słynny stadion piłkarski w Rio de Janeiro, na którym rozegrano finał mundialu w 2014 roku oraz decydujący mecz mistrzostw świata w 1950 roku?",
+    "answer": "Maracanã"
+  },
+  {
+    "id": "sport-068",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko szwedzkiego lekkoatlety urodzonego w USA, mistrza olimpijskiego z Tokio 2021 i Paryża 2024, wielokrotnego rekordzisty świata w skoku o tyczce.",
+    "answer": "Armand Duplantis"
+  },
+  {
+    "id": "sport-069",
+    "categoryId": "sport",
+    "question": "W jakim francuskim kurorcie u podnóża Mont Blanc odbyły się w 1924 roku pierwsze w historii zimowe igrzyska olimpijskie?",
+    "answer": "Chamonix"
+  },
+  {
+    "id": "sport-070",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiej lekkoatletki, która w 1928 roku w Amsterdamie zdobyła w rzucie dyskiem pierwszy w historii złoty medal olimpijski dla Polski.",
+    "answer": "Halina Konopacka"
+  },
+  {
+    "id": "sport-071",
+    "categoryId": "sport",
+    "question": "Jakim czteroliterowym skrótem określa się Międzynarodową Federację Piłki Nożnej z siedzibą w Zurychu, organizującą mistrzostwa świata?",
+    "answer": "FIFA"
+  },
+  {
+    "id": "sport-072",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko francuskiego piłkarza, mistrza świata z 2018 roku, który w finale mundialu w Katarze w 2022 roku strzelił Argentynie trzy gole.",
+    "answer": "Kylian Mbappé"
+  },
+  {
+    "id": "sport-073",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko amerykańskiego koszykarza zwanego „Black Mamba”, który całą 20-letnią karierę w NBA spędził w Los Angeles Lakers i zdobył pięć mistrzostw.",
+    "answer": "Kobe Bryant"
+  },
+  {
+    "id": "sport-074",
+    "categoryId": "sport",
+    "question": "Jak nazywa się zespołowa gra z owalną piłką wywodząca się z Anglii, w której gra się bez kasków i ciężkich ochraniaczy, a punkty zdobywa między innymi przez przyłożenie?",
+    "answer": "Rugby"
+  },
+  {
+    "id": "sport-075",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko serbskiego tenisisty, który zdobył złoto olimpijskie w Paryżu w 2024 roku oraz 24 tytuły wielkoszlemowe w singlu do końca 2023 roku.",
+    "answer": "Novak Đoković"
+  },
+  {
+    "id": "sport-076",
+    "categoryId": "sport",
+    "question": "Ile turniejów tworzy w jednym roku kalendarzowym tenisowy Wielki Szlem (Australian Open, Roland Garros, Wimbledon i US Open)?",
+    "answer": "4"
+  },
+  {
+    "id": "sport-077",
+    "categoryId": "sport",
+    "question": "Jak nazywa się olimpijska dyscyplina zimowa, w której dwu- lub czteroosobowe załogi zjeżdżają lodowym torem w aerodynamicznych, obudowanych saniach?",
+    "answer": "Bobsleje"
+  },
+  {
+    "id": "sport-078",
+    "categoryId": "sport",
+    "question": "Podaj nazwę słynnego włoskiego zespołu Formuły 1 z Maranello, rozpoznawalnego po czerwonych bolidach i czarnym wierzgającym koniu na żółtym tle.",
+    "answer": "Ferrari"
+  },
+  {
+    "id": "sport-079",
+    "categoryId": "sport",
+    "question": "W jakiej olimpijskiej grze rakietowej zawodnicy zamiast piłki odbijają nad siatką lekką lotkę z piór lub tworzywa?",
+    "answer": "Badminton"
+  },
+  {
+    "id": "sport-080",
+    "categoryId": "sport",
+    "question": "Jakim trzyliterowym angielskim skrótem określa się mieszane sztuki walki, których najsłynniejszą organizacją na świecie jest UFC?",
+    "answer": "MMA"
+  },
+  {
+    "id": "sport-081",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiego chodziarza, czterokrotnego mistrza olimpijskiego z Atlanty 1996, Sydney 2000 (dwa złota) i Aten 2004.",
+    "answer": "Robert Korzeniowski"
+  },
+  {
+    "id": "sport-082",
+    "categoryId": "sport",
+    "question": "W jakim mieście w Kalifornii odbyły się letnie igrzyska olimpijskie w 1932 i 1984 roku, a także przyznano mu organizację edycji 2028?",
+    "answer": "Los Angeles"
+  },
+  {
+    "id": "sport-083",
+    "categoryId": "sport",
+    "question": "Jak po polsku nazywa się prestiżowa nagroda dla najlepszego futbolisty świata (po francusku Ballon d’Or), przyznawana od 1956 roku przez magazyn „France Football”?",
+    "answer": "Złota Piłka"
+  },
+  {
+    "id": "sport-084",
+    "categoryId": "sport",
+    "question": "Jak w piłce nożnej nazywa się przewinienie (po angielsku offside), gdy atakujący w momencie podania jest bliżej bramki rywala niż piłka i przedostatni zawodnik drużyny przeciwnej?",
+    "answer": "Spalony"
+  },
+  {
+    "id": "sport-085",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko kanadyjskiego hokeisty zwanego „The Great One”, czterokrotnego zdobywcy Pucharu Stanleya z Edmonton Oilers, którego numer 99 jako jedyny zastrzeżono w całej lidze NHL.",
+    "answer": "Wayne Gretzky"
+  },
+  {
+    "id": "sport-086",
+    "categoryId": "sport",
+    "question": "Ile minut trwa jedna z trzech regulaminowych tercji w meczu hokeja na lodzie?",
+    "answer": "20"
+  },
+  {
+    "id": "sport-087",
+    "categoryId": "sport",
+    "question": "W którym roku reprezentacja Polski w siatkówce mężczyzn zdobyła w Katowicach złoty medal mistrzostw świata po finale z Brazylią?",
+    "answer": "2014"
+  },
+  {
+    "id": "sport-088",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiej zawodniczki wspinaczki sportowej na czas, która na igrzyskach w Paryżu w 2024 roku zdobyła jedyny złoty medal dla Polski.",
+    "answer": "Aleksandra Mirosław"
+  },
+  {
+    "id": "sport-089",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiej pływaczki, mistrzyni olimpijskiej z Aten z 2004 roku na 200 metrów stylem motylkowym.",
+    "answer": "Otylia Jędrzejczak"
+  },
+  {
+    "id": "sport-090",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko austriackiego kierowcy Formuły 1, trzykrotnego mistrza świata, który w 1976 roku wrócił na tor zaledwie kilka tygodni po ciężkim wypadku na Nürburgringu.",
+    "answer": "Niki Lauda"
+  },
+  {
+    "id": "sport-091",
+    "categoryId": "sport",
+    "question": "Jak w narciarstwie alpejskim nazywa się konkurencja techniczna polegająca na bardzo szybkim omijaniu najciaśniej rozstawionych tyczek zwanych bramkami?",
+    "answer": "Slalom"
+  },
+  {
+    "id": "sport-092",
+    "categoryId": "sport",
+    "question": "W jakiej dyscyplinie olimpijskiej zawodnicy walczą na planszy w trzech różnych broniach: florecie, szpadzie i szabli?",
+    "answer": "Szermierka"
+  },
+  {
+    "id": "sport-093",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko amerykańskiej gimnastyczki sportowej, która na igrzyskach w latach 2016–2024 zdobyła łącznie siedem złotych medali olimpijskich.",
+    "answer": "Simone Biles"
+  },
+  {
+    "id": "sport-094",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko irlandzkiego zawodnika MMA, który w 2016 roku jako pierwszy w historii UFC posiadał jednocześnie pasy mistrzowskie w dwóch kategoriach wagowych.",
+    "answer": "Conor McGregor"
+  },
+  {
+    "id": "sport-095",
+    "categoryId": "sport",
+    "question": "W którym roku Polska wspólnie z Ukrainą zorganizowała piłkarskie mistrzostwa Europy?",
+    "answer": "2012"
+  },
+  {
+    "id": "sport-096",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiego bramkarza, bohatera finału Ligi Mistrzów z 2005 roku w Stambule, w którym bronił rzuty karne w barwach Liverpoolu.",
+    "answer": "Jerzy Dudek"
+  },
+  {
+    "id": "sport-097",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko radzieckiego bramkarza zwanego „Czarnym Pająkiem”, który w 1963 roku jako pierwszy bramkarz zdobył Złotą Piłkę.",
+    "answer": "Lew Jaszyn"
+  },
+  {
+    "id": "sport-098",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko amerykańskiego lekkoatlety, który na igrzyskach olimpijskich w Berlinie w 1936 roku zdobył cztery złote medale.",
+    "answer": "Jesse Owens"
+  },
+  {
+    "id": "sport-099",
+    "categoryId": "sport",
+    "question": "W jakim francuskim mieście od 1923 roku rozgrywany jest najsłynniejszy na świecie 24-godzinny wyścig samochodowy wytrzymałościowy?",
+    "answer": "Le Mans"
+  },
+  {
+    "id": "sport-100",
+    "categoryId": "sport",
+    "question": "Podaj imię i nazwisko polskiego tyczkarza, który zdobył złoto olimpijskie w Moskwie w 1980 roku, ustanawiając rekord świata i wykonując słynny gest w stronę gwiżdżącej publiczności.",
+    "answer": "Władysław Kozakiewicz"
   }
 ]

@@ -58,5 +58,545 @@
     "categoryId": "kino",
     "question": "Jak miał na imię serialowy taksówkarz ze „Zmienników”, w którego wcielił się Mieczysław Hryniewicz?",
     "answer": "Jacek Żytkiewicz"
+  },
+  {
+    "id": "kino-011",
+    "categoryId": "kino",
+    "question": "Jak ma na imię mąż Haliny w serialu „Świat według Kiepskich”, grany przez Andrzeja Grabowskiego?",
+    "answer": "Ferdynand"
+  },
+  {
+    "id": "kino-012",
+    "categoryId": "kino",
+    "question": "Jak wabił się pies towarzyszący załodze czołgu „Rudy” w serialu „Czterej pancerni i pies”?",
+    "answer": "Szarik"
+  },
+  {
+    "id": "kino-013",
+    "categoryId": "kino",
+    "question": "W jakim polskim mieście toczy się główna akcja serialu „Ojciec Mateusz”?",
+    "answer": "Sandomierz"
+  },
+  {
+    "id": "kino-014",
+    "categoryId": "kino",
+    "question": "Jaki zawód wykonywał Karol Krawczyk, grany przez Cezarego Żaka w serialu „Miodowe lata”?",
+    "answer": "Motorniczy tramwaju"
+  },
+  {
+    "id": "kino-015",
+    "categoryId": "kino",
+    "question": "Jakie fikcyjne imię i nazwisko podał niemieckiemu oficerowi podczas przesłuchania Franek Dolas w filmie „Jak rozpętałem drugą wojnę światową”?",
+    "answer": "Grzegorz Brzęczyszczykiewicz"
+  },
+  {
+    "id": "kino-016",
+    "categoryId": "kino",
+    "question": "Jak nazywa się wieś, w której mieszkali Lucjan i Barbara Mostowiakowie w serialu „M jak miłość”?",
+    "answer": "Grabina"
+  },
+  {
+    "id": "kino-017",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który wcielił się w profesora Ambrożego Kleksa w oryginalnym filmie „Akademia pana Kleksa” w reżyserii Krzysztofa Gradowskiego.",
+    "answer": "Piotr Fronczewski"
+  },
+  {
+    "id": "kino-018",
+    "categoryId": "kino",
+    "question": "Podaj nazwisko pięcioosobowej rodziny, w której rodziców grali Małgorzata Kożuchowska i Tomasz Karolak w serialu „Rodzinka.pl”.",
+    "answer": "Boscy"
+  },
+  {
+    "id": "kino-019",
+    "categoryId": "kino",
+    "question": "Podaj tytuł polskiej komedii Olafa Lubaszenki z 2000 roku, w której występują bohaterowie o pseudonimach Grucha, Fred i Bolec.",
+    "answer": "Chłopaki nie płaczą"
+  },
+  {
+    "id": "kino-020",
+    "categoryId": "kino",
+    "question": "Podaj tytuł filmu Romana Polańskiego z 2002 roku o Władysławie Szpilmanie, nagrodzonego trzema Oscarami.",
+    "answer": "Pianista"
+  },
+  {
+    "id": "kino-021",
+    "categoryId": "kino",
+    "question": "Jak wabił się łaciaty piesek ze studia w Bielsku-Białej, tytułowy bohater polskiej dobranocki z 1967 roku?",
+    "answer": "Reksio"
+  },
+  {
+    "id": "kino-022",
+    "categoryId": "kino",
+    "question": "Pod jakim niemieckim imieniem i nazwiskiem działał główny bohater serialu „Stawka większa niż życie”, grany przez Stanisława Mikulskiego?",
+    "answer": "Hans Kloss"
+  },
+  {
+    "id": "kino-023",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko głównego bohatera filmu „Dzień świra” Marka Koterskiego, zagranego przez Marka Kondrata.",
+    "answer": "Adam Miauczyński"
+  },
+  {
+    "id": "kino-024",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który zagrał gangstera Stefana „Siarę” Siarzewskiego w filmie „Kiler”.",
+    "answer": "Janusz Rewiński"
+  },
+  {
+    "id": "kino-025",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko inżyniera budowlanego granego przez Andrzeja Kopiczyńskiego w serialu „Czterdziestolatek”.",
+    "answer": "Stefan Karwowski"
+  },
+  {
+    "id": "kino-026",
+    "categoryId": "kino",
+    "question": "Jakie imię i nazwisko nosił główny bohater serialu „13 posterunek”, niezdarny policjant zakochany w Kasi?",
+    "answer": "Cezary Cezary"
+  },
+  {
+    "id": "kino-027",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko reżysera ekranizacji Trylogii Henryka Sienkiewicza: „Pana Wołodyjowskiego”, „Potopu” oraz „Ogniem i mieczem”.",
+    "answer": "Jerzy Hoffman"
+  },
+  {
+    "id": "kino-028",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który wcielił się w kardiochirurga Zbigniewa Religę w filmie „Bogowie” z 2014 roku.",
+    "answer": "Tomasz Kot"
+  },
+  {
+    "id": "kino-029",
+    "categoryId": "kino",
+    "question": "Na jakiej rzece odbywa się tytułowa wycieczka statkiem w komedii Marka Piwowskiego „Rejs”?",
+    "answer": "Wisła"
+  },
+  {
+    "id": "kino-030",
+    "categoryId": "kino",
+    "question": "W jakich polskich górach toczy się akcja serialu „Wataha” o funkcjonariuszach Straży Granicznej?",
+    "answer": "Bieszczady"
+  },
+  {
+    "id": "kino-031",
+    "categoryId": "kino",
+    "question": "Podaj nazwisko porucznika milicji, głównego bohatera serialu „07 zgłoś się”, granego przez Bronisława Cieślaka.",
+    "answer": "Borewicz"
+  },
+  {
+    "id": "kino-032",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko głównej bohaterki komedii „Kogel-mogel”, uciekającej ze wsi na studia w Warszawie, granej przez Grażynę Błęcką-Kolską.",
+    "answer": "Katarzyna Solska"
+  },
+  {
+    "id": "kino-033",
+    "categoryId": "kino",
+    "question": "Jak nazywa się fikcyjna wieś z serialu „1670”, której mniejszą połowę posiada szlachcic Jan Paweł?",
+    "answer": "Adamczycha"
+  },
+  {
+    "id": "kino-034",
+    "categoryId": "kino",
+    "question": "Podaj tytuł czarno-białego filmu Pawła Pawlikowskiego z 2018 roku o burzliwej miłości Wiktora i Zuli, który zdobył trzy nominacje do Oscara.",
+    "answer": "Zimna wojna"
+  },
+  {
+    "id": "kino-035",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko polskiego reżysera, który w 2000 roku otrzymał honorowego Oscara za całokształt twórczości.",
+    "answer": "Andrzej Wajda"
+  },
+  {
+    "id": "kino-036",
+    "categoryId": "kino",
+    "question": "Podaj tytuł filmu Juliusza Machulskiego z 1987 roku, w którym krasnoludki z Szuflandii marzą o wypiciu napoju Polo Cockta.",
+    "answer": "Kingsajz"
+  },
+  {
+    "id": "kino-037",
+    "categoryId": "kino",
+    "question": "W jakim polskim mieście rozgrywa się akcja ekranizacji „Ziemi obiecanej” o trzech przyjaciołach budujących fabrykę włókienniczą?",
+    "answer": "Łódź"
+  },
+  {
+    "id": "kino-038",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko reżysera nominowanego do Oscara filmu „Boże Ciało” z 2019 roku.",
+    "answer": "Jan Komasa"
+  },
+  {
+    "id": "kino-039",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który wcielił się w tytułowego karierowicza w serialu „Kariera Nikodema Dyzmy” z 1980 roku.",
+    "answer": "Roman Wilhelmi"
+  },
+  {
+    "id": "kino-040",
+    "categoryId": "kino",
+    "question": "Podaj trzy kolory będące tytułami słynnej filmowej trylogii Krzysztofa Kieślowskiego z lat 1993–1994.",
+    "answer": "Niebieski, Biały, Czerwony"
+  },
+  {
+    "id": "kino-041",
+    "categoryId": "kino",
+    "question": "Jak nazywa się szkoła magii i czarodziejstwa, do której uczęszcza Harry Potter?",
+    "answer": "Hogwart"
+  },
+  {
+    "id": "kino-042",
+    "categoryId": "kino",
+    "question": "Jak miała na imię księżniczka, a później żona tytułowego ogra w filmie „Shrek”?",
+    "answer": "Fiona"
+  },
+  {
+    "id": "kino-043",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który zagrał Jacka Dawsona w filmie „Titanic” z 1997 roku.",
+    "answer": "Leonardo DiCaprio"
+  },
+  {
+    "id": "kino-044",
+    "categoryId": "kino",
+    "question": "Z jakiego słynnego cyklu filmowego pochodzi zdanie: „Niech Moc będzie z tobą”?",
+    "answer": "Gwiezdne wojny"
+  },
+  {
+    "id": "kino-045",
+    "categoryId": "kino",
+    "question": "Jak nazywa się fikcyjne miasto, którego broni Batman?",
+    "answer": "Gotham City"
+  },
+  {
+    "id": "kino-046",
+    "categoryId": "kino",
+    "question": "Jak nazywa się młody lew, główny bohater animacji Disneya „Król Lew”?",
+    "answer": "Simba"
+  },
+  {
+    "id": "kino-047",
+    "categoryId": "kino",
+    "question": "Do jakiego europejskiego miasta leciała rodzina McCallisterów, gdy w pierwszym filmie „Kevin sam w domu” zapomniała zabrać syna?",
+    "answer": "Paryż"
+  },
+  {
+    "id": "kino-048",
+    "categoryId": "kino",
+    "question": "Jak nazywa się księżyc zamieszkany przez rasę Na’vi w filmie „Avatar” Jamesa Camerona?",
+    "answer": "Pandora"
+  },
+  {
+    "id": "kino-049",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko miliardera, który ukrywa się pod zbroją Iron Mana w filmach Marvela.",
+    "answer": "Tony Stark"
+  },
+  {
+    "id": "kino-050",
+    "categoryId": "kino",
+    "question": "Jak nazywa się ożywiony bałwanek, który marzy o lecie w filmie Disneya „Kraina lodu”?",
+    "answer": "Olaf"
+  },
+  {
+    "id": "kino-051",
+    "categoryId": "kino",
+    "question": "W jakim europejskim kraju toczy się główna akcja serialu „Dom z papieru”, którego bohaterowie noszą pseudonimy od nazw miast?",
+    "answer": "Hiszpania"
+  },
+  {
+    "id": "kino-052",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko ekscentrycznego kapitana piratów granego przez Johnny’ego Deppa w serii „Piraci z Karaibów”.",
+    "answer": "Jack Sparrow"
+  },
+  {
+    "id": "kino-053",
+    "categoryId": "kino",
+    "question": "Podaj polską nazwę wulkanu w Mordorze, w którym trzeba było zniszczyć Jedyny Pierścień we „Władcy Pierścieni”.",
+    "answer": "Góra Przeznaczenia"
+  },
+  {
+    "id": "kino-054",
+    "categoryId": "kino",
+    "question": "Jak nazywała się nowojorska kawiarnia, w której regularnie spotykali się bohaterowie serialu „Przyjaciele”?",
+    "answer": "Central Perk"
+  },
+  {
+    "id": "kino-055",
+    "categoryId": "kino",
+    "question": "Pod jakim pseudonimem działał nauczyciel chemii Walter White w serialu „Breaking Bad”?",
+    "answer": "Heisenberg"
+  },
+  {
+    "id": "kino-056",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który zagrał tytułową rolę w filmie „Forrest Gump” z 1994 roku.",
+    "answer": "Tom Hanks"
+  },
+  {
+    "id": "kino-057",
+    "categoryId": "kino",
+    "question": "Jakiego koloru była pigułka, którą wybrał Neo w filmie „Matrix”, aby poznać prawdę o świecie?",
+    "answer": "Czerwona"
+  },
+  {
+    "id": "kino-058",
+    "categoryId": "kino",
+    "question": "Jak nazywa się główny kontynent, na którym toczy się walka o Żelazny Tron w serialu „Gra o tron”?",
+    "answer": "Westeros"
+  },
+  {
+    "id": "kino-059",
+    "categoryId": "kino",
+    "question": "Podaj trzycyfrowy numer kodowy słynnego brytyjskiego agenta Jamesa Bonda.",
+    "answer": "007"
+  },
+  {
+    "id": "kino-060",
+    "categoryId": "kino",
+    "question": "Jak nazywała się firma sprzedająca papier w Scranton, w której pracowali bohaterowie amerykańskiego serialu „The Office” („Biuro”)?",
+    "answer": "Dunder Mifflin"
+  },
+  {
+    "id": "kino-061",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko reżysera filmu „Park Jurajski” z 1993 roku.",
+    "answer": "Steven Spielberg"
+  },
+  {
+    "id": "kino-062",
+    "categoryId": "kino",
+    "question": "Podaj polskie imię kowboja-zabawki, przyjaciela Buzza Astrala w filmie „Toy Story”.",
+    "answer": "Chudy"
+  },
+  {
+    "id": "kino-063",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko brytyjskiego aktora, który wcielił się w cynicznego diagnostę w serialu „Dr House”.",
+    "answer": "Hugh Laurie"
+  },
+  {
+    "id": "kino-064",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko reżysera filmu „Oppenheimer”, nagrodzonego Oscarem dla najlepszego filmu w 2024 roku.",
+    "answer": "Christopher Nolan"
+  },
+  {
+    "id": "kino-065",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który gra Dominica Toretto w serii filmów „Szybcy i wściekli”.",
+    "answer": "Vin Diesel"
+  },
+  {
+    "id": "kino-066",
+    "categoryId": "kino",
+    "question": "Przy jakiej londyńskiej ulicy mieściło się mieszkanie detektywa w serialu BBC „Sherlock” z Benedictem Cumberbatchem?",
+    "answer": "Baker Street"
+  },
+  {
+    "id": "kino-067",
+    "categoryId": "kino",
+    "question": "Z jakiego kraju pochodzi film „Parasite” w reżyserii Bong Joon-ho, który w 2020 roku jako pierwszy film nieanglojęzyczny zdobył Oscara dla najlepszego filmu?",
+    "answer": "Korea Południowa"
+  },
+  {
+    "id": "kino-068",
+    "categoryId": "kino",
+    "question": "Podaj tytuł filmu Quentina Tarantino z 1994 roku z Johnem Travoltą i Samuelem L. Jacksonem, nagrodzonego Złotą Palmą w Cannes.",
+    "answer": "Pulp Fiction"
+  },
+  {
+    "id": "kino-069",
+    "categoryId": "kino",
+    "question": "Jak nazywa się pustynna planeta, z której pochodzili Anakin i Luke Skywalker w „Gwiezdnych wojnach”?",
+    "answer": "Tatooine"
+  },
+  {
+    "id": "kino-070",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który zagrał starzejącego się dona Vito Corleone w pierwszej części „Ojca chrzestnego” z 1972 roku.",
+    "answer": "Marlon Brando"
+  },
+  {
+    "id": "kino-071",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko nastolatka ugryzionego przez radioaktywnego pająka, który staje się Spider-Manem.",
+    "answer": "Peter Parker"
+  },
+  {
+    "id": "kino-072",
+    "categoryId": "kino",
+    "question": "Jak wabiła się biała sowa należąca do Harry’ego Pottera?",
+    "answer": "Hedwiga"
+  },
+  {
+    "id": "kino-073",
+    "categoryId": "kino",
+    "question": "Podaj imię i tytuł słynnego czarnego charakteru w czarnym hełmie i pelerynie z „Gwiezdnych wojen”, ojca Luke’a Skywalkera.",
+    "answer": "Darth Vader"
+  },
+  {
+    "id": "kino-074",
+    "categoryId": "kino",
+    "question": "Jak nazywa się czerwony samochód wyścigowy z numerem 95, główny bohater animacji Pixara „Auta”?",
+    "answer": "Zygzak McQueen"
+  },
+  {
+    "id": "kino-075",
+    "categoryId": "kino",
+    "question": "Jakim zwierzęciem jest Remy, utalentowany kucharz z filmu Pixara „Ratatuj”?",
+    "answer": "Szczur"
+  },
+  {
+    "id": "kino-076",
+    "categoryId": "kino",
+    "question": "Jak ma na imię niezdarny leniwiec z serii filmów animowanych „Epoka lodowcowa”?",
+    "answer": "Sid"
+  },
+  {
+    "id": "kino-077",
+    "categoryId": "kino",
+    "question": "Jak nazywa się samozwańczy władca lemurów z filmu animowanego „Madagaskar”, który tańczy do piosenki „Wyginam śmiało ciało”?",
+    "answer": "Król Julian"
+  },
+  {
+    "id": "kino-078",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który zagrał tytułowego cyborga w filmie „Terminator” z 1984 roku.",
+    "answer": "Arnold Schwarzenegger"
+  },
+  {
+    "id": "kino-079",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktorki, która zagrała tytułową rolę w filmie „Barbie” z 2023 roku.",
+    "answer": "Margot Robbie"
+  },
+  {
+    "id": "kino-080",
+    "categoryId": "kino",
+    "question": "Jak nazywa się fikcyjne miasto, w którym mieszka żółta rodzina w serialu animowanym „Simpsonowie”?",
+    "answer": "Springfield"
+  },
+  {
+    "id": "kino-081",
+    "categoryId": "kino",
+    "question": "Jak nazywa się fioletowy tytan, główny wróg Avengersów, który zbiera Kamienie Nieskończoności?",
+    "answer": "Thanos"
+  },
+  {
+    "id": "kino-082",
+    "categoryId": "kino",
+    "question": "W jakim kraju toczy się akcja filmu Pixara „Coco”, nawiązującego do kolorowego święta zmarłych?",
+    "answer": "Meksyk"
+  },
+  {
+    "id": "kino-083",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko hobbita, któremu powierzono misję zaniesienia Jedynego Pierścienia do Mordoru we „Władcy Pierścieni”.",
+    "answer": "Frodo Baggins"
+  },
+  {
+    "id": "kino-084",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który wciela się w tytułowego płatnego zabójcę w serii filmów „John Wick”.",
+    "answer": "Keanu Reeves"
+  },
+  {
+    "id": "kino-085",
+    "categoryId": "kino",
+    "question": "O jakim kolumbijskim baronie narkotykowym opowiadają pierwsze dwa sezony serialu „Narcos”?",
+    "answer": "Pablo Escobar"
+  },
+  {
+    "id": "kino-086",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko ekscentrycznego fizyka teoretycznego granego przez Jima Parsonsa w serialu „Teoria wielkiego podrywu”.",
+    "answer": "Sheldon Cooper"
+  },
+  {
+    "id": "kino-087",
+    "categoryId": "kino",
+    "question": "O panowaniu której brytyjskiej królowej opowiada serial „The Crown”?",
+    "answer": "Elżbieta II"
+  },
+  {
+    "id": "kino-088",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który grał Geralta z Rivii w pierwszych trzech sezonach serialu Netflixa „Wiedźmin”.",
+    "answer": "Henry Cavill"
+  },
+  {
+    "id": "kino-089",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który wcielił się w rzymskiego generała Maximusa w filmie „Gladiator” z 2000 roku.",
+    "answer": "Russell Crowe"
+  },
+  {
+    "id": "kino-090",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który zagrał głównego bohatera w komedii „Maska” z 1994 roku oraz w filmach o Ace’ie Venturze.",
+    "answer": "Jim Carrey"
+  },
+  {
+    "id": "kino-091",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który zagrał pilota Pete’a „Mavericka” Mitchella w filmie „Top Gun”.",
+    "answer": "Tom Cruise"
+  },
+  {
+    "id": "kino-092",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko słynnego psychiatry-kanibala granego przez Anthony’ego Hopkinsa w „Milczeniu owiec”.",
+    "answer": "Hannibal Lecter"
+  },
+  {
+    "id": "kino-093",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który zagrał boksera Rocky’ego Balboę i napisał scenariusz pierwszego filmu z 1976 roku.",
+    "answer": "Sylvester Stallone"
+  },
+  {
+    "id": "kino-094",
+    "categoryId": "kino",
+    "question": "Jakiej marki samochód służył jako wehikuł czasu w filmie „Powrót do przyszłości”?",
+    "answer": "DeLorean"
+  },
+  {
+    "id": "kino-095",
+    "categoryId": "kino",
+    "question": "W jakim angielskim mieście działał gang braci Shelbych w serialu „Peaky Blinders”?",
+    "answer": "Birmingham"
+  },
+  {
+    "id": "kino-096",
+    "categoryId": "kino",
+    "question": "Jakiego szwedzkiego zespołu piosenki stanowią ścieżkę dźwiękową filmu muzycznego „Mamma Mia!”?",
+    "answer": "ABBA"
+  },
+  {
+    "id": "kino-097",
+    "categoryId": "kino",
+    "question": "Jak nazywa się główna nagroda przyznawana za najlepszy film na festiwalu filmowym w Wenecji?",
+    "answer": "Złoty Lew"
+  },
+  {
+    "id": "kino-098",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko niemieckiego kompozytora muzyki filmowej, twórcy ścieżek dźwiękowych do „Króla Lwa”, „Incepcji” i „Interstellara”.",
+    "answer": "Hans Zimmer"
+  },
+  {
+    "id": "kino-099",
+    "categoryId": "kino",
+    "question": "Podaj imię i nazwisko aktora, który otrzymał pośmiertnego Oscara za rolę Jokera w filmie „Mroczny Rycerz” z 2008 roku.",
+    "answer": "Heath Ledger"
+  },
+  {
+    "id": "kino-100",
+    "categoryId": "kino",
+    "question": "Pod jaką nazwą, inną niż tytułowa, znana jest pustynna planeta będąca źródłem cennej przyprawy w filmie „Diuna” Denisa Villeneuve’a?",
+    "answer": "Arrakis"
   }
 ]
