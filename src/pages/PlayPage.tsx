@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Crown, Lock, LogOut, RefreshCw, Sparkles, Trophy, Zap } from 'lucide-react';
+import { ArrowLeftRight, Crown, Lock, LogOut, RefreshCw, Sparkles, Trophy, Zap } from 'lucide-react';
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
@@ -216,28 +216,24 @@ export function PlayPage() {
 
   let buzzTheme: 'gray' | 'green' | 'gold' | 'red' = 'gray';
   let buzzTitle = 'CZEKAJ';
-  let buzzSubtitle = 'Prowadzący odczytuje pytanie...';
+  let buzzSubtitle = '';
 
   if (isMyBuzzer) {
     buzzTheme = 'gold';
-    buzzTitle = 'ODPOWIADASZ!';
-    buzzSubtitle = 'Mów głośno odpowiedź do Prowadzącego';
+    buzzTitle = 'MÓW!';
   } else if (isBlocked) {
     buzzTheme = 'red';
     buzzTitle = 'ZABLOKOWANY';
-    buzzSubtitle = 'Zła odpowiedź — czekaj na kolejne pytanie';
   } else if (isOtherBuzzer) {
     buzzTheme = 'red';
-    buzzTitle = 'KTOŚ BYŁ SZYBSZY';
-    buzzSubtitle = `${otherBuzzerName} zgłosił(a) się pierwszy(a)`;
+    buzzTitle = otherBuzzerName.toUpperCase();
+    buzzSubtitle = 'Był(a) szybszy(a)';
   } else if (room.status === 'OPEN') {
     buzzTheme = 'green';
-    buzzTitle = isBuzzing ? 'ZGŁASZANIE...' : 'BUZZ!';
-    buzzSubtitle = 'KLIKNIJ JAK NAJSZYBCIEJ!';
+    buzzTitle = isBuzzing ? '...' : 'BUZZ!';
   } else if (room.status === 'REVEAL') {
     buzzTheme = 'gray';
-    buzzTitle = 'ODPOWIEDŹ NA TV';
-    buzzSubtitle = 'Zaraz kolejna runda...';
+    buzzTitle = 'NA TV';
   }
 
   const buzzButtonStyles: Record<typeof buzzTheme, string> = {
@@ -277,8 +273,11 @@ export function PlayPage() {
                 }`}
               />
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-              Pokój {room.code} • {APP_VERSION}
+            <p
+              title={`Buzz Master ${APP_VERSION}`}
+              className="text-xs font-semibold uppercase tracking-wider text-cyan-300"
+            >
+              {room.code}
             </p>
           </div>
         </div>
@@ -290,26 +289,27 @@ export function PlayPage() {
             onClick={handleRefresh}
             aria-label="Odśwież stan pokoju"
             title="Odśwież stan pokoju"
-            className="flex cursor-pointer items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
+            className="flex cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
           <button
             type="button"
             onClick={handleChangeRole}
-            className="flex cursor-pointer items-center gap-1 rounded-xl border border-amber-300/20 bg-slate-950/75 px-2.5 py-2 text-xs font-semibold text-slate-200 active:scale-95"
+            aria-label="Zmień rolę / nazwę"
+            title="Zmień rolę / nazwę"
+            className="flex cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95"
           >
-            Zmień rolę / nazwę
+            <ArrowLeftRight className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={handleExitRoom}
             aria-label="Wyjdź na stronę główną"
             title="Wyjdź na stronę główną"
-            className="flex cursor-pointer items-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-200 active:scale-95"
+            className="flex cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 p-2 text-rose-200 active:scale-95"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            Wyjdź
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
       </header>
@@ -337,13 +337,11 @@ export function PlayPage() {
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300 shadow-[0_0_24px_rgba(34,211,238,0.16)]">
             <Zap className="h-8 w-8" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-white">Jesteś w grze!</h1>
-          <p className="mt-2 max-w-xs text-sm text-slate-300">
-            Czekamy aż Prowadzący rozpocznie grę na swoim telefonie.
-          </p>
-          <div className="mt-5 rounded-full border border-white/10 bg-slate-950/80 px-4 py-1.5 text-xs font-semibold text-slate-300">
-            Uczestników w pokoju: <strong className="text-white">{rankedPlayers.length}</strong>
+          <h1 className="font-display text-2xl font-black text-white">Czekaj na start</h1>
+          <div className="mt-4 rounded-full border border-white/10 bg-slate-950/80 px-4 py-1.5 text-xs font-semibold text-slate-300">
+            <strong className="text-white">{rankedPlayers.length}</strong> graczy
           </div>
+          <p className="mt-6 text-xs text-slate-500">{APP_VERSION}</p>
         </main>
       )}
 
@@ -356,15 +354,11 @@ export function PlayPage() {
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-300/20 text-[#FCE39D]">
             <Sparkles className="h-8 w-8" />
           </div>
-          <span className="rounded-full border border-amber-300/40 bg-amber-300/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#FCE39D]">
-            Runda {room.currentRound} / {room.totalRounds}
+          <span className="text-xs font-bold tracking-wider text-[#FCE39D]">
+            {room.currentRound} / {room.totalRounds}
           </span>
-          <h1 className="font-display mt-4 text-3xl font-black text-white">
-            Twoja kolej na wybór kategorii!
-          </h1>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-amber-100/90">
-            Spójrz na listę kategorii na ekranie TV i powiedz głośno Prowadzącemu, którą wybierasz.
-          </p>
+          <h1 className="font-display mt-3 text-3xl font-black text-white">Wybierz kategorię</h1>
+          <p className="mt-2 text-sm text-amber-100/85">Powiedz na głos</p>
         </main>
       )}
 
@@ -374,18 +368,12 @@ export function PlayPage() {
           className="prime-stage flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center"
         >
           <Lock className="mb-3 h-12 w-12 text-[#F5C563]" />
-          <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
-            Runda {room.currentRound} / {room.totalRounds}
+          <p className="text-xs font-bold tracking-wider text-slate-400">
+            {room.currentRound} / {room.totalRounds}
           </p>
-          <h2 className="font-display mt-2 text-2xl font-bold text-white">
-            Kategorię wybiera teraz:
+          <h2 className="font-display mt-3 text-3xl font-black text-white">
+            <span className="text-[#F5C563]">{pickerName ?? 'Gracz'}</span> wybiera
           </h2>
-          <p className="font-display mt-2 text-3xl font-black text-[#F5C563]">
-            {pickerName ?? 'Gracz'}
-          </p>
-          <p className="mt-3 max-w-xs text-xs text-slate-400">
-            Spójrz na ekran TV — zaraz zaczynamy rundę!
-          </p>
         </main>
       )}
 
@@ -397,9 +385,9 @@ export function PlayPage() {
         <main className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex shrink-0 items-center justify-between px-1 text-xs font-semibold text-slate-400">
             <span>
-              Runda <strong className="text-[#FCE39D]">{room.currentRound}</strong> / {room.totalRounds}
+              <strong className="text-[#FCE39D]">{room.currentRound}</strong> / {room.totalRounds}
             </span>
-            <span>Pozycja: #{myRank > 0 ? myRank : '-'}</span>
+            <span>#{myRank > 0 ? myRank : '-'}</span>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col rounded-[2.25rem] border border-amber-300/15 bg-slate-950/60 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
@@ -438,9 +426,11 @@ export function PlayPage() {
               <span className="font-display text-4xl font-black tracking-tight sm:text-5xl">
                 {buzzTitle}
               </span>
-              <span className="mt-3 max-w-xs text-sm font-semibold opacity-90">
-                {buzzSubtitle}
-              </span>
+              {buzzSubtitle && (
+                <span className="mt-3 max-w-xs text-sm font-semibold opacity-90">
+                  {buzzSubtitle}
+                </span>
+              )}
             </button>
           </div>
         </main>
@@ -450,16 +440,10 @@ export function PlayPage() {
       {room.status === 'FINISHED' && (
         <main className="studio-card-gold flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center">
           <Crown className="mb-3 h-14 w-14 fill-[#F5C563] text-[#FCE39D] drop-shadow-[0_0_14px_rgba(245,197,99,0.5)]" />
-          <p className="text-xs font-bold uppercase tracking-widest text-[#FCE39D]">
-            Koniec rozgrywki
-          </p>
-          <h2 className="font-display mt-2 text-4xl font-black text-white">
-            #{myRank > 0 ? myRank : '-'} miejsce
+          <h2 className="font-display text-5xl font-black text-white">
+            #{myRank > 0 ? myRank : '-'}
           </h2>
           <p className="font-display mt-2 text-2xl font-bold text-[#FCE39D]">{myScore} pkt</p>
-          <p className="mt-4 text-sm text-slate-300">
-            Sprawdź pełne podium na ekranie TV!
-          </p>
         </main>
       )}
     </div>

@@ -14,7 +14,7 @@ export const CATEGORIES: CategoryMeta[] = [
   {
     id: 'kino',
     name: 'Polskie Kino i Seriale',
-    shortName: 'Kino i Seriale',
+    shortName: 'Kino',
     accentColor: '#F59E0B',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
     glowClass: 'hover:border-amber-400/60 hover:shadow-[0_0_24px_rgba(245,158,11,0.22)]',
@@ -30,7 +30,7 @@ export const CATEGORIES: CategoryMeta[] = [
   {
     id: 'wiedza',
     name: 'Wiedza Ogólna',
-    shortName: 'Wiedza Ogólna',
+    shortName: 'Wiedza',
     accentColor: '#3B82F6',
     badgeClass: 'bg-blue-500/15 text-blue-300 border-blue-400/30',
     glowClass: 'hover:border-blue-400/60 hover:shadow-[0_0_24px_rgba(59,130,246,0.22)]',
@@ -62,7 +62,7 @@ export const CATEGORIES: CategoryMeta[] = [
   {
     id: 'przyroda',
     name: 'Świat Przyrody i Kosmos',
-    shortName: 'Przyroda i Kosmos',
+    shortName: 'Przyroda',
     accentColor: '#06B6D4',
     badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30',
     glowClass: 'hover:border-cyan-400/60 hover:shadow-[0_0_24px_rgba(6,182,212,0.22)]',
@@ -70,7 +70,7 @@ export const CATEGORIES: CategoryMeta[] = [
   {
     id: 'popkultura',
     name: 'Gry, Internet i Popkultura',
-    shortName: 'Gry i Popkultura',
+    shortName: 'Popkultura',
     accentColor: '#A855F7',
     badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-400/30',
     glowClass: 'hover:border-purple-400/60 hover:shadow-[0_0_24px_rgba(168,85,247,0.22)]',

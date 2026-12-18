@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Tv, Users, Zap } from 'lucide-react';
+import { ArrowRight, Smartphone, Tv } from 'lucide-react';
 import { FirebaseConfigBanner } from '../components/FirebaseConfigBanner';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { checkRoomExists, createRoom } from '../services/roomService';
@@ -118,16 +118,9 @@ export function HomePage() {
         <FirebaseConfigBanner />
 
         <div className="mb-10 text-center">
-          <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-amber-300/35 bg-amber-300/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#FCE39D] shadow-[0_0_24px_rgba(245,197,99,0.16)]">
-            <Zap className="h-3.5 w-3.5 fill-[#F5C563] text-[#F5C563]" />
-            Teleturniej na żywo
-          </div>
-          <h1 className="font-display text-5xl font-bold tracking-tight text-white drop-shadow-[0_6px_28px_rgba(245,197,99,0.22)] sm:text-6xl">
+          <h1 className="font-display text-5xl font-black tracking-tight text-white drop-shadow-[0_6px_28px_rgba(245,197,99,0.22)] sm:text-6xl">
             BUZZ <span className="text-[#F5C563]">MASTER</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-base text-slate-300/90 sm:text-lg">
-            Rodzinny teleturniej imprezowy z buzzerami. Ekran TV na laptopie, telefony w dłoń i kto pierwszy, ten lepszy!
-          </p>
         </div>
 
         {staleNotice && (
@@ -148,10 +141,8 @@ export function HomePage() {
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-300/15 text-[#F5C563] shadow-[0_0_24px_rgba(245,197,99,0.2)]">
                 <Tv className="h-6 w-6" />
               </div>
-              <h2 className="font-display text-2xl font-bold text-white">Nowa rozgrywka</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                Otwórz główny ekran na telewizorze lub laptopie. Wygenerujesz kod pokoju i kod QR dla wszystkich graczy.
-              </p>
+              <h2 className="font-display text-2xl font-bold text-white">Ekran TV</h2>
+              <p className="mt-1.5 text-sm text-slate-300">Nowy pokój i kod QR</p>
             </div>
             <button
               type="button"
@@ -160,7 +151,7 @@ export function HomePage() {
               className="prime-btn-gold mt-6 flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Tv className="h-5 w-5" />
-              {isCreating ? 'Tworzenie pokoju...' : 'Utwórz pokój (Ekran TV)'}
+              {isCreating ? 'Tworzenie...' : 'Utwórz pokój'}
             </button>
           </div>
 
@@ -170,22 +161,14 @@ export function HomePage() {
           >
             <div>
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-400/15 text-cyan-300 shadow-[0_0_24px_rgba(34,211,238,0.16)]">
-                <Users className="h-6 w-6" />
+                <Smartphone className="h-6 w-6" />
               </div>
-              <h2 className="font-display text-2xl font-bold text-white">Dołącz do pokoju</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                Grasz na telefonie jako Uczestnik albo Prowadzący? Wpisz 4-znakowy kod z ekranu TV.
-              </p>
+              <h2 className="font-display text-2xl font-bold text-white">Telefon</h2>
 
               <div className="mt-5">
-                <label
-                  htmlFor="room-code-input"
-                  className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-400"
-                >
-                  Kod pokoju
-                </label>
                 <input
                   id="room-code-input"
+                  aria-label="Kod pokoju"
                   type="text"
                   inputMode="text"
                   autoComplete="off"
@@ -210,14 +193,14 @@ export function HomePage() {
               disabled={isJoining || isCreating || joinCode.length !== 4}
               className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-cyan-300/50 bg-gradient-to-b from-cyan-300 to-cyan-500 px-6 py-4 text-base font-bold text-slate-950 shadow-[0_12px_30px_rgba(34,211,238,0.22)] transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isJoining ? 'Sprawdzanie...' : 'Dalej'}
+              {isJoining ? 'Sprawdzanie...' : 'Dołącz'}
               <ArrowRight className="h-5 w-5" />
             </button>
           </form>
         </div>
 
         <p className="mt-8 text-center text-xs font-semibold tracking-widest text-slate-500">
-          Buzz Master {APP_VERSION}
+          {APP_VERSION}
         </p>
       </div>
     </div>

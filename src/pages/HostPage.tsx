@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowLeftRight,
   ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Dices,
   Eye,
-  Lock,
   LogOut,
   Mic,
   Minus,
@@ -19,6 +19,7 @@ import {
   Users,
   UserX,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConnectionBanner } from '../components/ConnectionBanner';
@@ -280,8 +281,11 @@ export function HostPage() {
                 }`}
               />
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FCE39D]">
-              Prowadzący • {room.code} • {APP_VERSION}
+            <p
+              title={`Buzz Master ${APP_VERSION}`}
+              className="text-xs font-semibold uppercase tracking-wider text-[#FCE39D]"
+            >
+              {room.code}
             </p>
           </div>
         </div>
@@ -293,26 +297,27 @@ export function HostPage() {
             onClick={handleRefresh}
             aria-label="Odśwież stan pokoju"
             title="Odśwież stan pokoju"
-            className="flex cursor-pointer items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
+            className="flex cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
           <button
             type="button"
             onClick={handleChangeRole}
-            className="flex cursor-pointer items-center gap-1 rounded-xl border border-amber-300/20 bg-slate-950/75 px-2.5 py-2 text-xs font-semibold text-slate-200 active:scale-95"
+            aria-label="Zmień rolę / nazwę"
+            title="Zmień rolę / nazwę"
+            className="flex cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95"
           >
-            Zmień rolę / nazwę
+            <ArrowLeftRight className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={handleExitRoom}
             aria-label="Wyjdź na stronę główną"
             title="Wyjdź na stronę główną"
-            className="flex cursor-pointer items-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-2 text-xs font-semibold text-rose-200 active:scale-95"
+            className="flex cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 p-2 text-rose-200 active:scale-95"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            Wyjdź
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
       </header>
@@ -339,11 +344,12 @@ export function HostPage() {
               <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-300/15 text-[#F5C563]">
                 <Mic className="h-7 w-7" />
               </div>
-              <h1 className="font-display text-2xl font-bold text-white">Lobby pokoju {room.code}</h1>
+              <h1 className="font-display text-4xl font-black tracking-[0.2em] text-white">
+                {room.code}
+              </h1>
               <p className="mt-2 text-sm text-slate-300">
-                Uczestnicy w pokoju: <strong className="text-white">{rankedPlayers.length}</strong>
-                <br />
-                Wybrana liczba rund: <strong className="text-[#FCE39D]">{room.totalRounds}</strong>
+                <strong className="text-white">{rankedPlayers.length}</strong> graczy ·{' '}
+                <strong className="text-[#FCE39D]">{room.totalRounds}</strong> rund
               </p>
 
               {rankedPlayers.length > 0 && (
@@ -373,7 +379,7 @@ export function HostPage() {
                 className="prime-btn-gold flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-lg font-black transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Play className="h-5 w-5 fill-[#050814]" />
-                Rozpocznij grę
+                Start
               </button>
             </div>
           </div>
@@ -382,15 +388,12 @@ export function HostPage() {
         {room.status === 'CATEGORY_SELECT' && (
           <div className="flex flex-1 flex-col gap-3">
             <div className="prime-stage rounded-2xl px-4 py-3 text-center">
-              <span className="rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-widest text-cyan-300">
-                Runda {room.currentRound} / {room.totalRounds}
-              </span>
-              <h2 className="font-display mt-1.5 text-lg font-bold text-white">
-                Kategorię wybiera ustnie:{' '}
+              <p className="font-display text-base font-bold text-white">
+                <span className="text-cyan-300">
+                  {room.currentRound} / {room.totalRounds}
+                </span>{' '}
+                · Wybiera{' '}
                 <span className="text-[#F5C563]">{pickerPlayer?.name ?? 'Gracz'}</span>
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-400">
-                Zapytaj uczestnika i kliknij wskazaną kategorię poniżej
               </p>
             </div>
 
@@ -402,15 +405,16 @@ export function HostPage() {
                   <button
                     key={cat.id}
                     type="button"
+                    title={cat.name}
                     disabled={exhausted || busyForCurrentState}
                     onClick={() => handleSelectCategory(cat.id)}
-                    className={`flex flex-col justify-between rounded-2xl border p-3 text-left transition ${
+                    className={`flex touch-manipulation select-none items-center justify-between gap-2 rounded-2xl border px-3 py-3 text-left transition ${
                       exhausted
                         ? 'cursor-not-allowed border-white/5 bg-slate-950/45 opacity-35'
                         : 'cursor-pointer border-white/10 bg-slate-950/80 hover:border-amber-300/50 active:scale-[0.97]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
                         style={{
@@ -422,12 +426,12 @@ export function HostPage() {
                       >
                         <CategoryIcon categoryId={cat.id} className="h-4 w-4" />
                       </span>
-                      <span className="rounded-lg border border-white/10 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-slate-300">
-                        {remaining}
+                      <span className="truncate text-sm font-bold text-white">
+                        {cat.shortName}
                       </span>
                     </div>
-                    <span className="mt-1.5 line-clamp-2 text-xs font-bold leading-tight text-white">
-                      {cat.name}
+                    <span className="shrink-0 rounded-lg border border-white/10 bg-slate-900 px-2 py-0.5 text-xs font-bold text-slate-300">
+                      {remaining}
                     </span>
                   </button>
                 );
@@ -443,7 +447,7 @@ export function HostPage() {
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-300/15 px-4 py-3 text-sm font-bold text-[#FCE39D] transition active:scale-[0.98] disabled:opacity-50"
             >
               <Dices className="h-4 w-4" />
-              Wylosuj kategorię
+              Losuj
             </button>
           </div>
         )}
@@ -457,32 +461,31 @@ export function HostPage() {
             <div className="flex items-center justify-between gap-2">
               {currentCategory && (
                 <span
+                  title={currentCategory.name}
                   className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold ${currentCategory.badgeClass}`}
                 >
                   <CategoryIcon categoryId={currentCategory.id} className="h-4 w-4" />
-                  {currentCategory.name}
+                  {currentCategory.shortName}
                 </span>
               )}
               <span className="rounded-xl border border-amber-300/20 bg-slate-950/80 px-3 py-1.5 text-xs font-bold text-[#FCE39D]">
-                Runda {room.currentRound} / {room.totalRounds}
+                {room.currentRound} / {room.totalRounds}
               </span>
             </div>
 
             {/* BUZZED: Zgłoszenie gracza i przyciski Dobrze/Źle od razu na samej górze */}
             {room.status === 'BUZZED' && (
               <div className="flex flex-col gap-2.5">
-                <div className="studio-card-gold rounded-2xl px-4 py-3 text-center">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#FCE39D]">
-                    Zgłosił się jako pierwszy
-                  </p>
-                  <p className="font-display mt-0.5 text-3xl font-black text-white">
+                <div className="studio-card-gold flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-center">
+                  <Zap className="h-6 w-6 fill-[#F5C563] text-[#F5C563]" />
+                  <p className="font-display text-3xl font-black text-white">
                     {activeBuzzerPlayer?.name ?? 'Gracz'}
                   </p>
                 </div>
 
                 <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-                    Poprawna odpowiedź (tylko dla Ciebie)
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                    Odpowiedź
                   </p>
                   <p className="font-display mt-0.5 text-lg font-black text-white">
                     {currentQuestion?.answer}
@@ -518,16 +521,10 @@ export function HostPage() {
             {/* REVEAL: Podsumowanie i przycisk DALEJ na samej górze */}
             {room.status === 'REVEAL' && (
               <div className="flex flex-col gap-2.5">
-                <div className="rounded-2xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-3 text-center text-sm font-semibold text-cyan-100">
-                  {room.lastOutcome.type === 'CORRECT' ? (
-                    <>
-                      Dobra odpowiedź:{' '}
-                      <strong className="text-white">{room.lastOutcome.playerName}</strong> (+
-                      {POINTS_CORRECT} pkt)
-                    </>
-                  ) : (
-                    'Odpowiedź została odsłonięta na ekranie TV'
-                  )}
+                <div className="rounded-2xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-2.5 text-center text-sm font-bold text-cyan-100">
+                  {room.lastOutcome.type === 'CORRECT'
+                    ? `${room.lastOutcome.playerName} +${POINTS_CORRECT}`
+                    : 'Nikt nie trafił'}
                 </div>
 
                 <button
@@ -537,12 +534,12 @@ export function HostPage() {
                   className="prime-btn-gold flex w-full cursor-pointer touch-manipulation select-none flex-col items-center justify-center rounded-2xl px-6 py-4 active:scale-[0.98] disabled:opacity-50"
                 >
                   <span className="flex items-center gap-2 text-xl font-black">
-                    {room.currentRound >= room.totalRounds ? 'Dalej — pokaż podium' : 'Dalej'}
+                    {room.currentRound >= room.totalRounds ? 'Podium' : 'Dalej'}
                     <ArrowRight className="h-6 w-6" />
                   </span>
                   {room.currentRound < room.totalRounds && pickerPlayer && (
                     <span className="mt-0.5 text-xs font-bold opacity-80">
-                      Następnie kategorię wybierze: {pickerPlayer.name}
+                      Wybiera: {pickerPlayer.name}
                     </span>
                   )}
                 </button>
@@ -551,20 +548,17 @@ export function HostPage() {
 
             {/* Karta pytania + odpowiedzi (w BUZZED odpowiedź była już wyżej, więc pokazujemy kompaktowo pytanie) */}
             <div className="prime-stage rounded-3xl p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Pytanie do przeczytania
-              </p>
-              <p className="mt-1.5 text-base font-bold leading-snug text-white">
+              <p className="text-base font-bold leading-snug text-white">
                 {currentQuestion?.question ??
                   (room.currentQuestionId
-                    ? 'Brak treści pytania w tej wersji aplikacji — kliknij „Odśwież stan pokoju”.'
-                    : 'Ładowanie pytania...')}
+                    ? 'Brak pytania — odśwież ekran.'
+                    : 'Ładowanie...')}
               </p>
 
               {room.status !== 'BUZZED' && (
                 <div className="mt-3 rounded-2xl border border-emerald-400/45 bg-emerald-500/15 p-3.5">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-                    Poprawna odpowiedź (tylko dla Ciebie)
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                    Odpowiedź
                   </p>
                   <p className="font-display mt-0.5 text-lg font-black text-white">
                     {currentQuestion?.answer}
@@ -592,7 +586,7 @@ export function HostPage() {
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm font-semibold text-slate-300 active:scale-[0.98] disabled:opacity-50"
                 >
                   <Eye className="h-4 w-4" />
-                  Pokaż odpowiedź na TV (nikt nie odpowiada)
+                  Pokaż odpowiedź
                 </button>
               </div>
             )}
@@ -607,14 +601,9 @@ export function HostPage() {
                   }`}
                 >
                   {allBlocked ? (
-                    <p className="text-sm font-bold">
-                      Wszyscy gracze byli już zablokowani na tym pytaniu!
-                    </p>
+                    <p className="text-sm font-bold">Wszyscy zablokowani</p>
                   ) : (
-                    <p className="flex items-center justify-center gap-2 text-sm font-bold">
-                      <Lock className="h-4 w-4 text-emerald-300" />
-                      Buzzery otwarte — czekam na zgłoszenie gracza...
-                    </p>
+                    <p className="text-sm font-bold">Buzzery otwarte</p>
                   )}
                 </div>
 
@@ -629,7 +618,7 @@ export function HostPage() {
                   }`}
                 >
                   <Eye className="h-5 w-5" />
-                  Pokaż odpowiedź na TV (nikt nie odpowiada)
+                  Pokaż odpowiedź
                 </button>
               </div>
             )}
@@ -651,10 +640,7 @@ export function HostPage() {
         {room.status === 'FINISHED' && (
           <div className="prime-stage flex flex-1 flex-col justify-between rounded-3xl p-6 text-center">
             <div className="my-auto">
-              <h2 className="font-display text-3xl font-black text-[#FCE39D]">Gra zakończona!</h2>
-              <p className="mt-2 text-sm text-slate-300">
-                Podium jest widoczne na ekranie TV. Możesz od razu rozpocząć rewanż.
-              </p>
+              <h2 className="font-display text-3xl font-black text-[#FCE39D]">Koniec gry</h2>
               {rankedPlayers.length > 0 && (
                 <div className="mt-4 flex flex-col gap-1.5 text-left">
                   {rankedPlayers.slice(0, 3).map((p, idx) => (
@@ -693,7 +679,7 @@ export function HostPage() {
           >
             <span className="flex items-center gap-2 text-sm font-bold text-white">
               <Users className="h-4 w-4 text-cyan-400" />
-              Gracze i ręczna korekta punktów ({rankedPlayers.length})
+              Gracze ({rankedPlayers.length})
             </span>
             {playersOpen ? (
               <ChevronUp className="h-4 w-4 text-slate-400" />
