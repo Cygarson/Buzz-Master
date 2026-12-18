@@ -330,7 +330,10 @@ export function PlayPage() {
 
       {/* LOBBY */}
       {room.status === 'LOBBY' && (
-        <main className="prime-stage flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center">
+        <main
+          onPointerDown={() => nudgeRoomSync(roomCode)}
+          className="prime-stage flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center"
+        >
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300 shadow-[0_0_24px_rgba(34,211,238,0.16)]">
             <Zap className="h-8 w-8" />
           </div>
@@ -402,13 +405,16 @@ export function PlayPage() {
           <div className="flex min-h-0 flex-1 flex-col rounded-[2.25rem] border border-amber-300/15 bg-slate-950/60 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
             <button
               type="button"
-              disabled={buzzTheme !== 'green' || isBuzzing}
+              disabled={isBuzzing}
+              aria-disabled={buzzTheme !== 'green' || isBuzzing}
               onPointerDown={(e) => {
                 if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
                 if (buzzTheme === 'green') {
                   lastPointerBuzzAtRef.current = Date.now();
                   e.preventDefault();
                   void handleBuzz();
+                } else if (buzzTheme === 'gray' || buzzTheme === 'red') {
+                  nudgeRoomSync(roomCode);
                 }
               }}
               onClick={() => {
@@ -418,6 +424,8 @@ export function PlayPage() {
                 }
                 if (buzzTheme === 'green') {
                   void handleBuzz();
+                } else if (buzzTheme === 'gray' || buzzTheme === 'red') {
+                  nudgeRoomSync(roomCode);
                 }
               }}
               className={`prime-led-ring relative z-10 flex min-h-0 flex-1 touch-manipulation select-none flex-col items-center justify-center rounded-[1.85rem] border-2 p-6 text-center transition ${buzzButtonStyles[buzzTheme]}`}

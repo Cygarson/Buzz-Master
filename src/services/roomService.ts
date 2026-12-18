@@ -14,9 +14,10 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { ALL_CATEGORY_IDS, ALL_QUESTIONS } from '../data/questionsLoader';
-import { db } from '../lib/firebase';
+import { db, firebaseRestConfig, isAppleWebKit } from '../lib/firebase';
 import type { CategoryId, LastOutcome, Player, RoomDoc } from '../types/game';
-import { getEstimatedServerNow } from '../utils/appUpdate';
+import { getEstimatedServerNow, syncServerTimeFromHeader } from '../utils/appUpdate';
+import { decodeFirestoreRestDocument, type FirestoreRestDocument } from '../utils/firestoreRest';
 import {
   POINTS_CORRECT,
   POINTS_WRONG,
@@ -39,13 +40,14 @@ import {
 export type ConnectionStatus = 'live' | 'syncing' | 'reconnecting' | 'offline';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const REST_FETCH_TIMEOUT_MS = 4_500;
 const BUZZ_TIMEOUT_MS = 8_000;
-const INITIAL_LOAD_TIMEOUT_MS = 6_500;
-const RESYNC_COOLDOWN_MS = 2_500;
+const INITIAL_LOAD_TIMEOUT_MS = 4_500;
+const RESYNC_COOLDOWN_MS = 1_500;
 const NETWORK_RESET_COOLDOWN_MS = 12_000;
-const WATCHDOG_TICK_MS = 2_000;
-const SLEEP_DRIFT_THRESHOLD_MS = 5_000;
-const MISSED_UPDATE_MIN_AGE_MS = 2_000;
+const WATCHDOG_TICK_MS = 1_500;
+const SLEEP_DRIFT_THRESHOLD_MS = 4_500;
+const MISSED_UPDATE_MIN_AGE_MS = 1_800;
 const MAX_PLAYERS_PER_ROOM = 30;
 const BACKOFF_STEPS_MS = [2_000, 4_000, 8_000, 16_000, 30_000] as const;
 
@@ -393,21 +395,125 @@ async function resetFirestoreNetwork(
   return networkResetPromise;
 }
 
-function getWatchdogThresholdMs(status: RoomDoc['status'] | null): number | null {
+function getWatchdogThresholdMs(
+  status: RoomDoc['status'] | null,
+  streamSuspect: boolean,
+  appleWebKit: boolean,
+): number | null {
+  if (streamSuspect) {
+    switch (status) {
+      case 'CATEGORY_SELECT':
+      case 'LOCKED':
+      case 'REVEAL':
+        return 2_000;
+      case 'OPEN':
+      case 'BUZZED':
+        return 3_000;
+      case 'LOBBY':
+        return 8_000;
+      case 'FINISHED':
+      default:
+        return null;
+    }
+  }
+
   switch (status) {
     case 'CATEGORY_SELECT':
     case 'LOCKED':
     case 'REVEAL':
-      return 6_000;
+      return appleWebKit ? 4_000 : 5_000;
     case 'OPEN':
     case 'BUZZED':
-      return 10_000;
+      return 8_000;
     case 'LOBBY':
-      return 20_000;
+      return 15_000;
     case 'FINISHED':
     default:
       return null;
   }
+}
+
+/**
+ * Pobiera aktualny dokument pokoju bezpośrednio przez Firestore REST API (`fetch`).
+ * Uwaga: `getDocFromServer()` w SDK Firestore JS przy aktywnym `onSnapshot` na ten sam
+ * dokument zwraca `ListenerSetupAction.NoActionRequired` i oddaje STARY snapshot z pamięci
+ * bez wysłania zapytania sieciowego, gdy WebKit/Safari po cichu zawiesi strumień WebChannel.
+ * Bezpośredni prosty GET CORS (`credentials: 'omit'`, `cache: 'no-store'`, bez własnych nagłówków)
+ * zawsze dociera na serwer bez preflightu OPTIONS i całkowicie omija kolejkę SDK.
+ */
+async function fetchRoomDirectFromServer(code: string): Promise<RoomDoc | null> {
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(normalized)) return null;
+
+  if (firebaseRestConfig && typeof fetch === 'function') {
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      firebaseRestConfig.projectId,
+    )}/databases/(default)/documents/rooms/${normalized}?key=${encodeURIComponent(
+      firebaseRestConfig.apiKey,
+    )}`;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timerId =
+      controller !== null ? setTimeout(() => controller.abort(), REST_FETCH_TIMEOUT_MS) : null;
+
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: controller?.signal,
+      });
+      syncServerTimeFromHeader(res.headers.get('date'));
+
+      if (res.status === 404) {
+        return null;
+      }
+      if (res.status === 403 || res.status === 401) {
+        throw createCodedError(
+          'Brak uprawnień do odczytu pokoju w bazie Firebase.',
+          'permission-denied',
+          true,
+        );
+      }
+      if (res.status === 429) {
+        throw createCodedError(
+          'Przekroczono dzienny limit darmowego planu Firebase (Spark). Spróbuj ponownie później.',
+          'resource-exhausted',
+        );
+      }
+      if (!res.ok) {
+        throw createCodedError(
+          `Błąd odpowiedzi serwera Firebase (HTTP ${res.status}).`,
+          res.status >= 500 ? 'unavailable' : 'unknown',
+        );
+      }
+
+      const payload = (await res.json()) as FirestoreRestDocument;
+      const decoded = decodeFirestoreRestDocument(payload);
+      if (!decoded) return null;
+      return normalizeRoomDoc(decoded);
+    } catch (err) {
+      const name = (err as { name?: string } | null)?.name;
+      if (name === 'AbortError') {
+        throw createCodedError(
+          'Przekroczono czas oczekiwania na odpowiedź serwera. Spróbuj ponownie.',
+          'deadline-exceeded',
+        );
+      }
+      if (err instanceof TypeError) {
+        throw createCodedError(
+          'Brak połączenia z serwerem Firebase. Sprawdź internet i spróbuj ponownie.',
+          'unavailable',
+        );
+      }
+      throw err;
+    } finally {
+      if (timerId !== null) clearTimeout(timerId);
+    }
+  }
+
+  const snap = await withTimeout(getDocFromServer(getRoomRef(normalized)));
+  return snap.exists() ? normalizeRoomDoc(snap.data()) : null;
 }
 
 export async function createRoom(): Promise<string> {
@@ -417,8 +523,8 @@ export async function createRoom(): Promise<string> {
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const code = generateRoomCode();
       const ref = doc(firestore, 'rooms', code);
-      const existing = await withRetry(() => withTimeout(getDocFromServer(ref)));
-      if (!existing.exists() || isRoomExpired(normalizeRoomDoc(existing.data()), getEstimatedServerNow())) {
+      const existing = await withRetry(() => fetchRoomDirectFromServer(code));
+      if (!existing || isRoomExpired(existing, getEstimatedServerNow())) {
         const roomDoc = createInitialRoom(code, getEstimatedServerNow());
         await withRetry(() =>
           withTimeout(
@@ -451,12 +557,11 @@ export async function checkRoomExists(code: string): Promise<boolean> {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized)) return false;
 
-  const ref = getRoomRef(normalized);
   try {
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const snap = await withRetry(() => withTimeout(getDocFromServer(ref)));
-      if (snap.exists()) {
-        return !isRoomExpired(normalizeRoomDoc(snap.data()), getEstimatedServerNow());
+      const existing = await withRetry(() => fetchRoomDirectFromServer(normalized));
+      if (existing) {
+        return !isRoomExpired(existing, getEstimatedServerNow());
       }
       // Krótka powtórka eliminuje wyścig tuż po utworzeniu pokoju przez hosta
       if (attempt === 0) {
@@ -474,8 +579,7 @@ export async function forceRefreshRoom(code: string): Promise<RoomDoc | null> {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized) || !db) return null;
   try {
-    const snap = await withRetry(() => withTimeout(getDocFromServer(getRoomRef(normalized))));
-    return snap.exists() ? normalizeRoomDoc(snap.data()) : null;
+    return await withRetry(() => fetchRoomDirectFromServer(normalized));
   } catch (err) {
     console.error(`[roomService] Błąd odświeżania pokoju ${normalized}:`, err);
     throw mapFirestoreError(err, 'Nie udało się odświeżyć stanu pokoju.');
@@ -547,11 +651,13 @@ export function subscribeToRoom(
 
   const firestore = requireDb();
   const ref = getRoomRef(normalized);
+  const appleWebKit = isAppleWebKit();
   let disposed = false;
   let hasDeliveredInitial = false;
   let verifiedMissingOnce = false;
   let fatalErrorActive = false;
   let healingStream = false;
+  let streamSuspect = false;
   let lastStateSignature = '';
   let lastServerRevision = -1;
   let lastServerCreatedAt = 0;
@@ -671,6 +777,12 @@ export function subscribeToRoom(
     const sameRoomInstance =
       lastServerCreatedAt > 0 && Math.abs(data.createdAt - lastServerCreatedAt) < 60_000;
     const updateAgeMs = getEstimatedServerNow() - data.updatedAt;
+    const pushedFreshByListener =
+      !fromPoll &&
+      fromServer &&
+      sameRoomInstance &&
+      lastServerRevision >= 0 &&
+      incomingRev > lastServerRevision;
     const missedByListener =
       fromPoll &&
       fromServer &&
@@ -687,9 +799,14 @@ export function subscribeToRoom(
     }
     lastRoomStatus = data.status;
 
+    if (pushedFreshByListener && streamSuspect) {
+      streamSuspect = false;
+    }
+
     if (missedByListener) {
+      streamSuspect = true;
       console.warn(
-        `[roomService] Wykryto opóźniony/martwy strumień onSnapshot w pokoju ${normalized} (rev ${incomingRev}) — resetuję połączenie.`,
+        `[roomService] Wykryto opóźniony/martwy strumień onSnapshot w pokoju ${normalized} (rev ${incomingRev}) — przełączam na szybką weryfikację REST i resetuję połączenie.`,
       );
       void healZombieStream();
     }
@@ -730,7 +847,11 @@ export function subscribeToRoom(
     }
 
     const now = Date.now();
-    if (!force && now - lastSyncAt < RESYNC_COOLDOWN_MS) {
+    const cooldownMs =
+      backoffAttempt > 0
+        ? BACKOFF_STEPS_MS[Math.min(backoffAttempt - 1, BACKOFF_STEPS_MS.length - 1)]
+        : RESYNC_COOLDOWN_MS;
+    if (!force && now - lastSyncAt < cooldownMs) {
       return inFlightSync ?? Promise.resolve(null);
     }
     if (inFlightSync && (!force || inFlightForce)) {
@@ -746,15 +867,14 @@ export function subscribeToRoom(
     let task: Promise<RoomDoc | null> | null = null;
     task = (async () => {
       try {
-        const snap = await withRetry(() => withTimeout(getDocFromServer(ref)), force ? 1 : 0);
+        const freshDoc = await withRetry(() => fetchRoomDirectFromServer(normalized), force ? 1 : 0);
         if (disposed) return null;
-        if (!snap.exists()) {
+        if (!freshDoc) {
           deliverSnapshot(null, true, true);
           return null;
         }
-        const normalizedDoc = normalizeRoomDoc(snap.data());
-        deliverSnapshot(normalizedDoc, true, true);
-        return normalizedDoc;
+        deliverSnapshot(freshDoc, true, true);
+        return freshDoc;
       } catch (err) {
         console.error(`[roomService] Błąd synchronizacji pokoju ${normalized}:`, err);
         const mapped = mapFirestoreError(err, 'Nie udało się połączyć z pokojem.');
@@ -822,6 +942,8 @@ export function subscribeToRoom(
         const code = getErrorCode(err);
         if (isFatalFirestoreCode(code)) {
           fatalErrorActive = true;
+        } else {
+          streamSuspect = true;
         }
         const mapped = mapFirestoreError(err, 'Utracono połączenie na żywo z pokojem.');
         setStatus(isBrowserOffline() ? 'offline' : 'reconnecting');
@@ -861,9 +983,8 @@ export function subscribeToRoom(
     }
     if (wasHiddenMs >= 15_000) {
       backoffAttempt = 0;
-      void healZombieStream().finally(() => {
-        if (!disposed) void syncFromServer(false);
-      });
+      void healZombieStream();
+      void syncFromServer(false);
       return;
     }
     if (wasHiddenMs >= 5_000 || lastStatus !== 'live') {
@@ -872,8 +993,8 @@ export function subscribeToRoom(
       void syncFromServer(false);
       return;
     }
-    // Nawet krótkie zablokowanie/przełączenie (1–5 s) na iOS Safari potrafi uśpić strumień
-    if (wasHiddenMs >= 1_000) {
+    // Nawet bardzo krótkie zablokowanie/przełączenie na iOS Safari/PWA potrafi zawiesić strumień
+    if (wasHiddenMs >= 250) {
       void syncFromServer(false);
     }
   };
@@ -889,12 +1010,9 @@ export function subscribeToRoom(
   const handleOnline = () => {
     backoffAttempt = 0;
     fatalErrorActive = false;
-    void healZombieStream(0).finally(() => {
-      if (!disposed) {
-        void syncFromServer(true).catch(() => {
-          // Błąd obsłużony w syncFromServer
-        });
-      }
+    void healZombieStream(0);
+    void syncFromServer(true).catch(() => {
+      // Błąd obsłużony w syncFromServer
     });
   };
 
@@ -912,9 +1030,8 @@ export function subscribeToRoom(
     lastTickAt = Date.now();
     if (event.persisted) {
       backoffAttempt = 0;
-      void healZombieStream(0).finally(() => {
-        if (!disposed) void syncFromServer(false);
-      });
+      void healZombieStream(0);
+      void syncFromServer(false);
       return;
     }
     if (lastStatus !== 'live' || Date.now() - lastServerEventAt >= RESYNC_COOLDOWN_MS) {
@@ -944,7 +1061,7 @@ export function subscribeToRoom(
       return;
     }
 
-    const thresholdMs = getWatchdogThresholdMs(lastRoomStatus);
+    const thresholdMs = getWatchdogThresholdMs(lastRoomStatus, streamSuspect, appleWebKit);
     if (thresholdMs === null) return;
 
     if (now - lastServerEventAt >= thresholdMs) {
@@ -963,11 +1080,13 @@ export function subscribeToRoom(
       backoffAttempt = 0;
       fatalErrorActive = false;
       verifiedMissingOnce = false;
-      await healZombieStream(0);
+      // Uruchamiamy reset SDK równolegle z REST fetch, aby UI odświeżyło się od razu (~40 ms)
+      void healZombieStream(0);
       return syncFromServer(true);
     },
     nudge: () => {
       if (!disposed && !isBrowserOffline() && document.visibilityState === 'visible') {
+        backoffAttempt = 0;
         void syncFromServer(false);
       }
     },
@@ -1325,38 +1444,37 @@ export async function pressBuzzerInRoom(code: string, playerId: string): Promise
   const ref = getRoomRef(code);
 
   try {
-    return await trackWrite(() =>
-      withTimeout(
-        runTransaction(firestore, async (tx) => {
-          const snap = await tx.get(ref);
-          if (!snap.exists()) return false;
-          const room = normalizeRoomDoc(snap.data());
+    return await withTimeout(
+      runTransaction(firestore, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return false;
+        const room = normalizeRoomDoc(snap.data());
 
-          if (
-            room.closed ||
-            room.status !== 'OPEN' ||
-            room.activeBuzzerId !== null ||
-            !room.players[playerId] ||
-            room.blockedPlayerIds.includes(playerId)
-          ) {
-            return false;
-          }
+        if (
+          room.closed ||
+          room.status !== 'OPEN' ||
+          room.activeBuzzerId !== null ||
+          !room.players[playerId] ||
+          room.blockedPlayerIds.includes(playerId)
+        ) {
+          return false;
+        }
 
-          tx.update(ref, {
-            status: 'BUZZED',
-            activeBuzzerId: playerId,
-            buzzedAt: serverTimestamp(),
-            revision: increment(1),
-            updatedAt: serverTimestamp(),
-          });
-          return true;
-        }),
-        BUZZ_TIMEOUT_MS,
-        'Nie udało się wysłać zgłoszenia (przekroczono czas). Sprawdź połączenie.',
-      ),
+        tx.update(ref, {
+          status: 'BUZZED',
+          activeBuzzerId: playerId,
+          buzzedAt: serverTimestamp(),
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        });
+        return true;
+      }),
+      BUZZ_TIMEOUT_MS,
+      'Nie udało się wysłać zgłoszenia (przekroczono czas). Sprawdź połączenie.',
     );
   } catch (err) {
     console.error('[roomService] Błąd zgłoszenia buzzera:', err);
+    nudgeRoomSync(code);
     throw mapFirestoreError(err, 'Nie udało się wysłać zgłoszenia buzzera.');
   }
 }

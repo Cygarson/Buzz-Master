@@ -33,7 +33,7 @@ export function getEstimatedServerNow(): number {
   return Date.now() + serverTimeOffsetMs;
 }
 
-function updateServerTimeOffset(dateHeader: string | null): void {
+export function syncServerTimeFromHeader(dateHeader: string | null): void {
   if (!dateHeader) return;
   const parsed = Date.parse(dateHeader);
   if (Number.isFinite(parsed)) {
@@ -131,7 +131,7 @@ export async function checkForAppUpdateAndReload(force = false): Promise<boolean
       cache: 'no-store',
       signal: controller.signal,
     });
-    updateServerTimeOffset(res.headers.get('date'));
+    syncServerTimeFromHeader(res.headers.get('date'));
     if (!res.ok) {
       console.error(`[appUpdate] Nie udało się pobrać version.json (HTTP ${res.status}).`);
       return false;

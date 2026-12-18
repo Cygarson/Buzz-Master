@@ -21,15 +21,51 @@ export const isFirebaseConfigured = Boolean(
     !String(firebaseConfig.apiKey).includes('your_'),
 );
 
+export const firebaseRestConfig = isFirebaseConfigured
+  ? {
+      projectId: String(firebaseConfig.projectId),
+      apiKey: String(firebaseConfig.apiKey),
+    }
+  : null;
+
+/**
+ * Wykrywa wszystkie środowiska Apple WebKit: Safari na macOS (w tym aplikacje „Dodaj do Docka”),
+ * Safari na iOS/iPadOS, PWA dodane do ekranu głównego iPhone'a oraz przeglądarki iOS (CriOS/FxiOS).
+ */
+export function isAppleWebKit(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const isIOS =
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari =
+    (/Safari/i.test(ua) || /AppleWebKit/i.test(ua)) &&
+    !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android|Firefox/i.test(ua);
+  return isIOS || isSafari;
+}
+
 let app: FirebaseApp | null = null;
 let dbInstance: Firestore | null = null;
 
 if (isFirebaseConfigured) {
   app = initializeApp(firebaseConfig);
-  dbInstance = initializeFirestore(app, {
-    localCache: memoryLocalCache(),
-    experimentalAutoDetectLongPolling: true,
-  });
+  const useForceLongPolling = isAppleWebKit();
+  // Na Safari/WebKit (macOS + iOS + PWA) strumieniowanie XHR WebChannel potrafi się po cichu zawieszać.
+  // Wymuszenie HTTP long-polling z 10 s limitem (bez experimentalAutoDetectLongPolling — opcje się wykluczają)
+  // daje natychmiastowy push serwera bez buforowania strumienia chunked.
+  dbInstance = initializeFirestore(
+    app,
+    useForceLongPolling
+      ? {
+          localCache: memoryLocalCache(),
+          experimentalForceLongPolling: true,
+          experimentalLongPollingOptions: { timeoutSeconds: 10 },
+        }
+      : {
+          localCache: memoryLocalCache(),
+          experimentalAutoDetectLongPolling: true,
+        },
+  );
 }
 
 export const db = dbInstance;
