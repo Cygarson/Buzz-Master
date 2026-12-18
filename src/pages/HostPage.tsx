@@ -21,11 +21,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { ConnectionBanner } from '../components/ConnectionBanner';
+import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
 import { ALL_QUESTIONS, CATEGORIES, getCategoryMeta, getQuestionById } from '../data/questionsLoader';
+import { useWakeLock } from '../hooks/useWakeLock';
 import {
   adjustScoreInRoom,
-  forceRefreshRoom,
+  isPermanentRoomError,
   joinAsHost,
   markCorrectInRoom,
   markWrongInRoom,
@@ -33,6 +36,7 @@ import {
   releaseHostRole,
   removePlayerInRoom,
   restartGameInRoom,
+  resyncRoom,
   revealNoWinnerInRoom,
   selectCategoryInRoom,
   selectRandomCategoryByHost,
@@ -51,8 +55,12 @@ import {
   isRoomExpired,
   validateLobbyStart,
 } from '../utils/gameLogic';
-import { checkForAppUpdateAndReload } from '../utils/appUpdate';
-import { clearRoomSessionRole, getRoomSession } from '../utils/session';
+import { checkForAppUpdateAndReload, getEstimatedServerNow } from '../utils/appUpdate';
+import {
+  clearAllRoomSessions,
+  getRoomSession,
+  restoreSessionFromLocalStorage,
+} from '../utils/session';
 import { APP_VERSION } from '../version';
 
 export function HostPage() {
@@ -60,15 +68,23 @@ export function HostPage() {
   const roomCode = code.toUpperCase();
   const navigate = useNavigate();
 
-  const session = useMemo(() => getRoomSession(roomCode), [roomCode]);
+  const session = useMemo(
+    () => getRoomSession(roomCode) ?? restoreSessionFromLocalStorage(roomCode, 'host'),
+    [roomCode],
+  );
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('live');
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('syncing');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [pendingStatus, setPendingStatus] = useState<GameStatus | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [playersOpen, setPlayersOpen] = useState(false);
   const leavingRef = useRef(false);
   const reclaimingRef = useRef(false);
+  const missingQuestionCheckedRef = useRef<string | null>(null);
+
+  const isExpired = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
+  useWakeLock(Boolean(room && !isExpired));
 
   useEffect(() => {
     if (!session || session.role !== 'host') {
@@ -80,19 +96,20 @@ export function HostPage() {
       roomCode,
       (data) => setRoom(data),
       (status) => setConnectionStatus(status),
+      (err) => setSyncError(err ? err.message : null),
     );
     return unsub;
   }, [roomCode, session, navigate]);
 
   useEffect(() => {
-    if (!room || !session || leavingRef.current) return;
-
-    if (isRoomExpired(room)) {
-      clearRoomSessionRole(roomCode);
+    if (room === null || isExpired) {
+      clearAllRoomSessions(roomCode);
       return;
     }
+    if (!room || !session || leavingRef.current) return;
 
     if (room.hostId && room.hostId !== session.sessionId) {
+      clearAllRoomSessions(roomCode);
       navigate(`/room/${roomCode}/join`, { replace: true });
       return;
     }
@@ -100,14 +117,32 @@ export function HostPage() {
     if (room.hostId === null && !reclaimingRef.current) {
       reclaimingRef.current = true;
       void joinAsHost(roomCode, session.sessionId, session.nick)
-        .catch(() => {
-          navigate(`/room/${roomCode}/join`, { replace: true });
+        .catch((err) => {
+          console.error('[HostPage] Błąd odzyskiwania roli Prowadzącego:', err);
+          if (isPermanentRoomError(err)) {
+            clearAllRoomSessions(roomCode);
+            navigate(`/room/${roomCode}/join`, { replace: true });
+          } else {
+            setError(
+              err instanceof Error
+                ? err.message
+                : 'Chwilowy problem z połączeniem. Kliknij „Odśwież stan pokoju”.',
+            );
+          }
         })
         .finally(() => {
           reclaimingRef.current = false;
         });
     }
-  }, [room, session, roomCode, navigate]);
+  }, [room, isExpired, session, roomCode, navigate]);
+
+  useEffect(() => {
+    const qId = room?.currentQuestionId;
+    if (!qId || getQuestionById(qId) || missingQuestionCheckedRef.current === qId) return;
+    missingQuestionCheckedRef.current = qId;
+    console.error(`[HostPage] Brak pytania o ID "${qId}" w lokalnej bazie — sprawdzam aktualizację.`);
+    void checkForAppUpdateAndReload(true);
+  }, [room?.currentQuestionId]);
 
   const remainingCounts = useMemo(() => {
     if (!room) return null;
@@ -123,15 +158,35 @@ export function HostPage() {
     [room],
   );
 
+  async function handleRefresh() {
+    setRefreshing(true);
+    setError(null);
+    setSyncError(null);
+    try {
+      const reloaded = await checkForAppUpdateAndReload(true);
+      if (reloaded) return;
+      await resyncRoom(roomCode);
+    } catch (err) {
+      console.error('[HostPage] Błąd odświeżania stanu pokoju:', err);
+      setSyncError(err instanceof Error ? err.message : 'Nie udało się odświeżyć stanu pokoju.');
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   if (!session || session.role !== 'host') {
     return null;
   }
 
   if (room === undefined) {
     return (
-      <div className="studio-bg flex min-h-[100dvh] items-center justify-center p-6 text-slate-300">
-        Łączenie z panelem Prowadzącego...
-      </div>
+      <RoomLoadingScreen
+        title="Łączenie z panelem Prowadzącego"
+        roomCode={roomCode}
+        error={syncError}
+        retrying={refreshing}
+        onRetry={() => void handleRefresh()}
+      />
     );
   }
 
@@ -139,7 +194,7 @@ export function HostPage() {
     return <RoomNotFound code={roomCode} />;
   }
 
-  if (isRoomExpired(room)) {
+  if (isExpired) {
     return <RoomNotFound code={roomCode} expired />;
   }
 
@@ -160,6 +215,7 @@ export function HostPage() {
     try {
       await fn();
     } catch (err) {
+      console.error('[HostPage] Błąd wykonania akcji:', err);
       setError(err instanceof Error ? err.message : 'Wystąpił błąd.');
     } finally {
       setPendingStatus((curr) => (curr === expectedStatus ? null : curr));
@@ -171,6 +227,8 @@ export function HostPage() {
     leavingRef.current = true;
     try {
       await releaseHostRole(roomCode, session.sessionId);
+    } catch (err) {
+      console.error('[HostPage] Błąd zwalniania roli Prowadzącego:', err);
     } finally {
       navigate(`/room/${roomCode}/join`);
     }
@@ -179,23 +237,13 @@ export function HostPage() {
   async function handleExitRoom() {
     if (!session) return;
     leavingRef.current = true;
-    clearRoomSessionRole(roomCode);
+    clearAllRoomSessions(roomCode);
     try {
       await releaseHostRole(roomCode, session.sessionId);
+    } catch (err) {
+      console.error('[HostPage] Błąd podczas wychodzenia z pokoju:', err);
     } finally {
       navigate('/');
-    }
-  }
-
-  async function handleRefresh() {
-    setRefreshing(true);
-    try {
-      const reloaded = await checkForAppUpdateAndReload(true);
-      if (reloaded) return;
-      const fresh = await forceRefreshRoom(roomCode);
-      setRoom(fresh);
-    } finally {
-      setRefreshing(false);
     }
   }
 
@@ -205,7 +253,7 @@ export function HostPage() {
   }
 
   return (
-    <div className="studio-bg flex min-h-[100dvh] select-none touch-manipulation flex-col px-4 py-3.5">
+    <div className="studio-bg flex min-h-[100dvh] select-none touch-manipulation flex-col px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-[max(0.875rem,env(safe-area-inset-top))]">
       {/* Górny pasek telefonu Prowadzącego */}
       <header className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -216,11 +264,19 @@ export function HostPage() {
             <div className="flex items-center gap-2">
               <p className="truncate text-sm font-bold text-white">{session.nick}</p>
               <span
-                title={connectionStatus === 'live' ? 'Połączono na żywo' : 'Synchronizacja...'}
+                title={
+                  connectionStatus === 'live'
+                    ? 'Połączono na żywo'
+                    : connectionStatus === 'offline'
+                      ? 'Brak połączenia z internetem'
+                      : 'Synchronizacja...'
+                }
                 className={`h-2 w-2 shrink-0 rounded-full ${
                   connectionStatus === 'live'
                     ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
-                    : 'animate-pulse bg-[#F5C563]'
+                    : connectionStatus === 'offline'
+                      ? 'bg-rose-400'
+                      : 'animate-pulse bg-[#F5C563]'
                 }`}
               />
             </div>
@@ -235,8 +291,8 @@ export function HostPage() {
             type="button"
             disabled={refreshing}
             onClick={handleRefresh}
-            aria-label="Odśwież"
-            title="Odśwież"
+            aria-label="Odśwież stan pokoju"
+            title="Odśwież stan pokoju"
             className="flex cursor-pointer items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
@@ -260,6 +316,14 @@ export function HostPage() {
           </button>
         </div>
       </header>
+
+      <ConnectionBanner
+        status={connectionStatus}
+        error={syncError}
+        refreshing={refreshing}
+        onRefresh={() => void handleRefresh()}
+        className="mb-3"
+      />
 
       {error && (
         <div className="mb-3 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-sm font-medium text-rose-200">
@@ -430,7 +494,7 @@ export function HostPage() {
                     type="button"
                     disabled={busyForCurrentState}
                     onClick={() => void runAction('BUZZED', () => markCorrectInRoom(room))}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-500 px-4 py-4 text-center font-black text-[#050814] shadow-lg shadow-emerald-500/25 active:scale-[0.97] disabled:opacity-50"
+                    className="flex cursor-pointer touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl border border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-500 px-4 py-4 text-center font-black text-[#050814] shadow-lg shadow-emerald-500/25 active:scale-[0.97] disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-7 w-7" />
                     <span className="text-base">Dobrze</span>
@@ -441,7 +505,7 @@ export function HostPage() {
                     type="button"
                     disabled={busyForCurrentState}
                     onClick={() => void runAction('BUZZED', () => markWrongInRoom(room))}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-rose-400/60 bg-gradient-to-b from-rose-500 to-rose-600 px-4 py-4 text-center font-black text-white shadow-lg shadow-rose-500/25 active:scale-[0.97] disabled:opacity-50"
+                    className="flex cursor-pointer touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-2xl border border-rose-400/60 bg-gradient-to-b from-rose-500 to-rose-600 px-4 py-4 text-center font-black text-white shadow-lg shadow-rose-500/25 active:scale-[0.97] disabled:opacity-50"
                   >
                     <XCircle className="h-7 w-7" />
                     <span className="text-base">Źle</span>
@@ -470,7 +534,7 @@ export function HostPage() {
                   type="button"
                   disabled={busyForCurrentState}
                   onClick={() => void runAction('REVEAL', () => nextRoundInRoom(room))}
-                  className="prime-btn-gold flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl px-6 py-4 active:scale-[0.98] disabled:opacity-50"
+                  className="prime-btn-gold flex w-full cursor-pointer touch-manipulation select-none flex-col items-center justify-center rounded-2xl px-6 py-4 active:scale-[0.98] disabled:opacity-50"
                 >
                   <span className="flex items-center gap-2 text-xl font-black">
                     {room.currentRound >= room.totalRounds ? 'Dalej — pokaż podium' : 'Dalej'}
@@ -491,7 +555,10 @@ export function HostPage() {
                 Pytanie do przeczytania
               </p>
               <p className="mt-1.5 text-base font-bold leading-snug text-white">
-                {currentQuestion?.question}
+                {currentQuestion?.question ??
+                  (room.currentQuestionId
+                    ? 'Brak treści pytania w tej wersji aplikacji — kliknij „Odśwież stan pokoju”.'
+                    : 'Ładowanie pytania...')}
               </p>
 
               {room.status !== 'BUZZED' && (
@@ -513,7 +580,7 @@ export function HostPage() {
                   type="button"
                   disabled={busyForCurrentState}
                   onClick={() => void runAction('LOCKED', () => unlockBuzzersInRoom(room))}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-500 px-6 py-4 text-lg font-black text-[#050814] shadow-lg shadow-emerald-500/25 transition active:scale-[0.98] disabled:opacity-50"
+                  className="flex w-full cursor-pointer touch-manipulation select-none items-center justify-center gap-2.5 rounded-2xl border border-emerald-300/60 bg-gradient-to-b from-emerald-400 to-emerald-500 px-6 py-4 text-lg font-black text-[#050814] shadow-lg shadow-emerald-500/25 transition active:scale-[0.98] disabled:opacity-50"
                 >
                   <Unlock className="h-6 w-6" />
                   Odblokuj buzzery

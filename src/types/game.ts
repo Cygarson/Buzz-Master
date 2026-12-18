@@ -73,6 +73,8 @@ export interface RoomDoc {
   revision?: number;
   closed?: boolean;
   closedAt?: number | null;
+  buzzersOpenedAt?: number | null;
+  buzzedAt?: number | null;
   createdAt: number;
   updatedAt: number;
 }

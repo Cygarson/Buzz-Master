@@ -1,12 +1,22 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Crown, Lock, Mic, UserCheck, Users } from 'lucide-react';
+import { ConnectionBanner } from '../components/ConnectionBanner';
+import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
-import { joinAsHost, joinAsPlayer, leaveRoom, subscribeToRoom } from '../services/roomService';
+import {
+  joinAsHost,
+  joinAsPlayer,
+  leaveRoom,
+  resyncRoom,
+  subscribeToRoom,
+  type ConnectionStatus,
+} from '../services/roomService';
 import type { RoomDoc, UserRole } from '../types/game';
+import { getEstimatedServerNow } from '../utils/appUpdate';
 import { isRoomExpired } from '../utils/gameLogic';
 import {
-  clearRoomSessionRole,
+  clearAllRoomSessions,
   generateSessionId,
   getRoomSession,
   saveRoomSession,
@@ -23,6 +33,9 @@ export function JoinPage() {
   const [role, setRole] = useState<UserRole>(() => existingSession?.role ?? 'player');
 
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('syncing');
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,6 +43,8 @@ export function JoinPage() {
     const unsub = subscribeToRoom(
       roomCode,
       (data) => setRoom(data),
+      (status) => setConnectionStatus(status),
+      (err) => setSyncError(err ? err.message : null),
     );
     return unsub;
   }, [roomCode]);
@@ -42,19 +57,36 @@ export function JoinPage() {
     }
   }, [isHostTakenByOther, role]);
 
-  const isExpiredRoom = Boolean(room && isRoomExpired(room));
+  const isExpiredRoom = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
 
   useEffect(() => {
-    if (isExpiredRoom) {
-      clearRoomSessionRole(roomCode);
+    if (room === null || isExpiredRoom) {
+      clearAllRoomSessions(roomCode);
     }
-  }, [isExpiredRoom, roomCode]);
+  }, [room, isExpiredRoom, roomCode]);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    setSyncError(null);
+    try {
+      await resyncRoom(roomCode);
+    } catch (err) {
+      console.error('[JoinPage] Błąd odświeżania pokoju:', err);
+      setSyncError(err instanceof Error ? err.message : 'Nie udało się odświeżyć stanu pokoju.');
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   if (room === undefined) {
     return (
-      <div className="studio-bg flex min-h-[100dvh] items-center justify-center p-6 text-slate-300">
-        Ładowanie pokoju {roomCode}...
-      </div>
+      <RoomLoadingScreen
+        title="Ładowanie pokoju"
+        roomCode={roomCode}
+        error={syncError}
+        retrying={refreshing}
+        onRetry={() => void handleRefresh()}
+      />
     );
   }
 
@@ -88,6 +120,7 @@ export function JoinPage() {
         navigate(`/room/${roomCode}/play`);
       }
     } catch (err) {
+      console.error('[JoinPage] Błąd dołączania do pokoju:', err);
       setError(err instanceof Error ? err.message : 'Nie udało się dołączyć do pokoju.');
     } finally {
       setIsSubmitting(false);
@@ -96,11 +129,11 @@ export function JoinPage() {
 
   async function handleLeaveToHome() {
     setIsSubmitting(true);
-    clearRoomSessionRole(roomCode);
+    clearAllRoomSessions(roomCode);
     try {
       await leaveRoom(roomCode, sessionId);
-    } catch {
-      // Ignoruj błędy przy wychodzeniu
+    } catch (err) {
+      console.error('[JoinPage] Błąd podczas opuszczania pokoju:', err);
     } finally {
       setIsSubmitting(false);
       navigate('/');
@@ -108,8 +141,15 @@ export function JoinPage() {
   }
 
   return (
-    <div className="studio-bg flex min-h-[100dvh] select-none touch-manipulation flex-col items-center justify-center px-4 py-6">
+    <div className="studio-bg flex min-h-[100dvh] select-none touch-manipulation flex-col items-center justify-center px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
       <div className="w-full max-w-md">
+        <ConnectionBanner
+          status={connectionStatus}
+          error={syncError}
+          refreshing={refreshing}
+          onRefresh={() => void handleRefresh()}
+          className="mb-4"
+        />
         <div className="mb-5 flex items-center justify-between">
           <button
             type="button"

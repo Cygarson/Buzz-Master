@@ -2,7 +2,34 @@
 // Dźwięki odtwarzane są wyłącznie na ekranie TV (/tv).
 
 let audioCtx: AudioContext | null = null;
+let silentBuffer: AudioBuffer | null = null;
 let soundEnabled = true;
+let keepAliveTimer: number | null = null;
+const unlockListeners = new Set<(unlocked: boolean) => void>();
+
+const MAX_RESUME_DELAY_MS = 450;
+const SCHEDULE_LOOKAHEAD_SEC = 0.006;
+
+type ExtendedAudioState = AudioContextState | 'interrupted';
+
+function getAudioState(ctx: AudioContext): ExtendedAudioState {
+  return ctx.state as ExtendedAudioState;
+}
+
+function notifyUnlockListeners(): void {
+  const unlocked = isAudioUnlocked();
+  for (const listener of unlockListeners) {
+    listener(unlocked);
+  }
+}
+
+export function subscribeAudioUnlock(listener: (unlocked: boolean) => void): () => void {
+  unlockListeners.add(listener);
+  listener(isAudioUnlocked());
+  return () => {
+    unlockListeners.delete(listener);
+  };
+}
 
 function getAudioContextConstructor(): typeof AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -14,28 +41,81 @@ function getAudioContextConstructor(): typeof AudioContext | null {
 }
 
 function ensureContext(): AudioContext | null {
-  if (audioCtx) return audioCtx;
+  if (audioCtx && getAudioState(audioCtx) !== 'closed') {
+    return audioCtx;
+  }
   const Ctor = getAudioContextConstructor();
   if (!Ctor) return null;
-  audioCtx = new Ctor();
+
+  try {
+    audioCtx = new Ctor({ latencyHint: 'interactive' });
+  } catch {
+    audioCtx = new Ctor();
+  }
+  silentBuffer = null;
+  audioCtx.onstatechange = () => {
+    notifyUnlockListeners();
+  };
   return audioCtx;
+}
+
+function playSilentPulse(ctx: AudioContext): void {
+  try {
+    if (!silentBuffer || silentBuffer.sampleRate !== ctx.sampleRate) {
+      silentBuffer = ctx.createBuffer(1, 128, ctx.sampleRate);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = silentBuffer;
+    source.connect(ctx.destination);
+    source.onended = () => {
+      source.disconnect();
+    };
+    source.start();
+  } catch {
+    // Ignoruj drobne błędy impulsu wybudzającego
+  }
 }
 
 export async function unlockAudio(): Promise<boolean> {
   const ctx = ensureContext();
   if (!ctx) return false;
-  if (ctx.state === 'suspended') {
+  const state = getAudioState(ctx);
+  if (state === 'suspended' || state === 'interrupted') {
     try {
       await ctx.resume();
-    } catch {
+    } catch (err) {
+      console.error('[soundEffects] Nie udało się odblokować AudioContext:', err);
+      notifyUnlockListeners();
       return false;
     }
   }
-  return ctx.state === 'running';
+  const running = getAudioState(ctx) === 'running';
+  if (running) {
+    playSilentPulse(ctx);
+  }
+  notifyUnlockListeners();
+  return running;
+}
+
+export function startAudioKeepAlive(): void {
+  if (typeof window === 'undefined' || keepAliveTimer !== null) return;
+  // Okresowy cichy impuls zapobiega usypianiu wyjścia audio (HDMI TV / Bluetooth)
+  keepAliveTimer = window.setInterval(() => {
+    if (!soundEnabled || document.visibilityState !== 'visible') return;
+    if (audioCtx && getAudioState(audioCtx) === 'running') {
+      playSilentPulse(audioCtx);
+    }
+  }, 10_000);
+}
+
+export function stopAudioKeepAlive(): void {
+  if (typeof window === 'undefined' || keepAliveTimer === null) return;
+  window.clearInterval(keepAliveTimer);
+  keepAliveTimer = null;
 }
 
 export function isAudioUnlocked(): boolean {
-  return audioCtx !== null && audioCtx.state === 'running';
+  return audioCtx !== null && getAudioState(audioCtx) === 'running';
 }
 
 export function isSoundEnabled(): boolean {
@@ -63,7 +143,7 @@ function playTone(
   peakGain = 0.2,
   endFreq?: number,
 ): void {
-  const now = ctx.currentTime + startOffset;
+  const now = ctx.currentTime + SCHEDULE_LOOKAHEAD_SEC + startOffset;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
 
@@ -74,25 +154,54 @@ function playTone(
   }
 
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   osc.connect(gain);
   gain.connect(ctx.destination);
 
+  osc.onended = () => {
+    osc.disconnect();
+    gain.disconnect();
+  };
+
   osc.start(now);
-  osc.stop(now + duration + 0.02);
+  osc.stop(now + duration + 0.025);
 }
 
 function withActiveAudio(fn: (ctx: AudioContext) => void): void {
   if (!soundEnabled) return;
   const ctx = ensureContext();
   if (!ctx) return;
-  if (ctx.state === 'suspended') {
-    void ctx.resume().then(() => fn(ctx)).catch(() => {});
+
+  const state = getAudioState(ctx);
+  if (state === 'running') {
+    try {
+      fn(ctx);
+    } catch (err) {
+      console.error('[soundEffects] Błąd odtwarzania dźwięku:', err);
+    }
     return;
   }
-  fn(ctx);
+
+  if (state === 'suspended' || state === 'interrupted') {
+    const requestedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    void ctx
+      .resume()
+      .then(() => {
+        notifyUnlockListeners();
+        const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - requestedAt;
+        // Nie odtwarzaj przestarzałych dźwięków, jeśli resume() czekało długo na kliknięcie użytkownika
+        if (!soundEnabled || getAudioState(ctx) !== 'running' || elapsed > MAX_RESUME_DELAY_MS) {
+          return;
+        }
+        fn(ctx);
+      })
+      .catch((err) => {
+        console.error('[soundEffects] Przeglądarka zablokowała wznowienie dźwięku:', err);
+        notifyUnlockListeners();
+      });
+  }
 }
 
 // 1. Dołączenie gracza do lobby

@@ -3,6 +3,7 @@ import {
   Film,
   Gamepad2,
   Globe,
+  HelpCircle,
   Lightbulb,
   Music,
   PartyPopper,
@@ -39,5 +40,7 @@ export function CategoryIcon({ categoryId, ...props }: CategoryIconProps) {
       return <Lightbulb {...props} />;
     case 'sylwester':
       return <PartyPopper {...props} />;
+    default:
+      return <HelpCircle {...props} />;
   }
 }

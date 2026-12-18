@@ -4,16 +4,20 @@ import {
   increment,
   onSnapshot,
   runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
+  type DocumentData,
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { ALL_QUESTIONS } from '../data/questionsLoader';
+import { ALL_CATEGORY_IDS, ALL_QUESTIONS } from '../data/questionsLoader';
 import { db } from '../lib/firebase';
-import type { CategoryId, RoomDoc } from '../types/game';
+import type { CategoryId, LastOutcome, Player, RoomDoc } from '../types/game';
+import { getEstimatedServerNow } from '../utils/appUpdate';
 import {
-  adjustPlayerScore,
+  POINTS_CORRECT,
+  POINTS_WRONG,
   advanceFromReveal,
   createInitialRoom,
   drawRandomAvailableCategory,
@@ -29,11 +33,244 @@ import {
   unlockBuzzers,
 } from '../utils/gameLogic';
 
-export type ConnectionStatus = 'live' | 'syncing' | 'reconnecting';
+export type ConnectionStatus = 'live' | 'syncing' | 'reconnecting' | 'offline';
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+const BUZZ_TIMEOUT_MS = 8_000;
+const INITIAL_LOAD_TIMEOUT_MS = 6_500;
+const RESYNC_COOLDOWN_MS = 4_000;
+const MAX_PLAYERS_PER_ROOM = 30;
+const BACKOFF_STEPS_MS = [2_000, 4_000, 8_000, 16_000, 30_000] as const;
+
+type CodedError = Error & { code?: string; permanent?: boolean };
+
+const activeRoomSyncers = new Map<string, Set<() => Promise<RoomDoc | null>>>();
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function createCodedError(message: string, code?: string, permanent = false): CodedError {
+  const err = new Error(message) as CodedError;
+  if (code) err.code = code;
+  err.permanent = permanent;
+  return err;
+}
+
+function getErrorCode(err: unknown): string | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'string' ? code : undefined;
+}
+
+function isFatalFirestoreCode(code: string | undefined): boolean {
+  return code === 'permission-denied' || code === 'resource-exhausted' || code === 'unauthenticated';
+}
+
+export function isPermanentRoomError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  if ((err as CodedError).permanent === true) return true;
+  const code = getErrorCode(err);
+  if (code === 'permission-denied' || code === 'not-found' || code === 'invalid-argument') {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message : '';
+  return (
+    msg.includes('nie istnieje') ||
+    msg.includes('wygasł') ||
+    msg.includes('został zakończony') ||
+    msg.includes('jest już zajęta') ||
+    msg.includes('jest pełny')
+  );
+}
+
+function isTransientError(err: unknown): boolean {
+  const code = getErrorCode(err);
+  if (isFatalFirestoreCode(code)) return false;
+  if ((err as CodedError | null)?.permanent === true) return false;
+  if (
+    code === 'unavailable' ||
+    code === 'deadline-exceeded' ||
+    code === 'aborted' ||
+    code === 'internal' ||
+    code === 'unknown' ||
+    code === 'cancelled'
+  ) {
+    return true;
+  }
+  if (err instanceof TypeError) return true;
+  return false;
+}
+
+export function mapFirestoreError(err: unknown, fallback: string): CodedError {
+  const code = getErrorCode(err);
+  if (code === 'resource-exhausted') {
+    return createCodedError(
+      'Przekroczono dzienny limit darmowego planu Firebase (Spark). Spróbuj ponownie później.',
+      code,
+      false,
+    );
+  }
+  if (code === 'permission-denied') {
+    return createCodedError(
+      'Brak uprawnień do wykonania tej operacji w bazie Firebase.',
+      code,
+      true,
+    );
+  }
+  if (code === 'unavailable') {
+    return createCodedError(
+      'Brak połączenia z serwerem Firebase. Sprawdź internet i spróbuj ponownie.',
+      code,
+      false,
+    );
+  }
+  if (code === 'deadline-exceeded') {
+    return createCodedError(
+      'Przekroczono czas oczekiwania na odpowiedź serwera. Spróbuj ponownie.',
+      code,
+      false,
+    );
+  }
+  if (err instanceof Error && err.message.trim().length > 0) {
+    return err as CodedError;
+  }
+  return createCodedError(fallback, code);
+}
+
+async function withTimeout<T>(
+  promise: Promise<T>,
+  ms = DEFAULT_TIMEOUT_MS,
+  timeoutMessage = 'Przekroczono czas oczekiwania na odpowiedź serwera. Spróbuj ponownie.',
+): Promise<T> {
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timerId = setTimeout(() => {
+      reject(createCodedError(timeoutMessage, 'deadline-exceeded'));
+    }, ms);
+  });
+
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timerId !== null) clearTimeout(timerId);
+  }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  retries = 2,
+  baseDelayMs = 450,
+): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (attempt === retries || isBrowserOffline() || !isTransientError(err)) {
+        throw err;
+      }
+      await delay(baseDelayMs * (attempt + 1));
+    }
+  }
+  throw lastError;
+}
+
+function normalizeTimestamp(value: unknown, fallback: number): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value && typeof value === 'object') {
+    const maybeTs = value as { toMillis?: unknown; seconds?: unknown; nanoseconds?: unknown };
+    if (typeof maybeTs.toMillis === 'function') {
+      return (maybeTs.toMillis as () => number)();
+    }
+    if (typeof maybeTs.seconds === 'number') {
+      const nanos = typeof maybeTs.nanoseconds === 'number' ? maybeTs.nanoseconds : 0;
+      return maybeTs.seconds * 1000 + Math.floor(nanos / 1_000_000);
+    }
+  }
+  return fallback;
+}
+
+function normalizeOptionalTimestamp(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  return normalizeTimestamp(value, getEstimatedServerNow());
+}
+
+function normalizeRoomDoc(raw: DocumentData): RoomDoc {
+  const now = getEstimatedServerNow();
+  const rawPlayers = raw.players && typeof raw.players === 'object' ? (raw.players as Record<string, unknown>) : {};
+  const players: Record<string, Player> = {};
+
+  for (const [id, entry] of Object.entries(rawPlayers)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const p = entry as Partial<Player> & { joinedAt?: unknown };
+    players[id] = {
+      id: typeof p.id === 'string' && p.id ? p.id : id,
+      name: typeof p.name === 'string' && p.name ? p.name : 'Gracz',
+      score: typeof p.score === 'number' && Number.isFinite(p.score) ? p.score : 0,
+      joinedAt: normalizeTimestamp(p.joinedAt, now),
+    };
+  }
+
+  const rawOutcome = (raw.lastOutcome && typeof raw.lastOutcome === 'object'
+    ? raw.lastOutcome
+    : {}) as Partial<LastOutcome> & { timestamp?: unknown };
+
+  const lastOutcome: LastOutcome = {
+    type:
+      rawOutcome.type === 'CORRECT' || rawOutcome.type === 'WRONG' || rawOutcome.type === 'NO_ONE'
+        ? rawOutcome.type
+        : null,
+    playerId: typeof rawOutcome.playerId === 'string' ? rawOutcome.playerId : null,
+    playerName: typeof rawOutcome.playerName === 'string' ? rawOutcome.playerName : null,
+    delta: typeof rawOutcome.delta === 'number' ? rawOutcome.delta : 0,
+    timestamp: normalizeTimestamp(rawOutcome.timestamp, now),
+  };
+
+  const activeCategories = Array.isArray(raw.activeCategories)
+    ? (raw.activeCategories as CategoryId[])
+    : [...ALL_CATEGORY_IDS];
+
+  return {
+    code: typeof raw.code === 'string' ? raw.code.toUpperCase() : '',
+    status: raw.status as RoomDoc['status'],
+    hostId: typeof raw.hostId === 'string' ? raw.hostId : null,
+    hostName: typeof raw.hostName === 'string' ? raw.hostName : null,
+    players,
+    totalRounds: typeof raw.totalRounds === 'number' ? raw.totalRounds : 20,
+    currentRound: typeof raw.currentRound === 'number' ? raw.currentRound : 0,
+    activeCategories,
+    usedQuestionIds: Array.isArray(raw.usedQuestionIds) ? (raw.usedQuestionIds as string[]) : [],
+    currentCategoryId: (raw.currentCategoryId as CategoryId | null) ?? null,
+    currentQuestionId: typeof raw.currentQuestionId === 'string' ? raw.currentQuestionId : null,
+    categoryPickerId: typeof raw.categoryPickerId === 'string' ? raw.categoryPickerId : null,
+    activeBuzzerId: typeof raw.activeBuzzerId === 'string' ? raw.activeBuzzerId : null,
+    blockedPlayerIds: Array.isArray(raw.blockedPlayerIds) ? (raw.blockedPlayerIds as string[]) : [],
+    lastOutcome,
+    wrongAnswerNonce: typeof raw.wrongAnswerNonce === 'number' ? raw.wrongAnswerNonce : 0,
+    gameVersion: typeof raw.gameVersion === 'number' ? raw.gameVersion : 1,
+    revision: typeof raw.revision === 'number' ? raw.revision : 0,
+    closed: raw.closed === true,
+    closedAt: normalizeOptionalTimestamp(raw.closedAt),
+    buzzersOpenedAt: normalizeOptionalTimestamp(raw.buzzersOpenedAt),
+    buzzedAt: normalizeOptionalTimestamp(raw.buzzedAt),
+    createdAt: normalizeTimestamp(raw.createdAt, now),
+    updatedAt: normalizeTimestamp(raw.updatedAt, now),
+  };
+}
 
 function requireDb(): Firestore {
   if (!db) {
-    throw new Error('Brak konfiguracji Firebase (.env). Skonfiguruj zmienne środowiskowe VITE_FIREBASE_*.');
+    throw createCodedError(
+      'Brak konfiguracji Firebase (.env). Skonfiguruj zmienne środowiskowe VITE_FIREBASE_*.',
+      'failed-precondition',
+      true,
+    );
   }
   return db;
 }
@@ -50,7 +287,9 @@ function getRoomSignature(room: RoomDoc): string {
   return [
     room.status,
     room.closed ? '1' : '0',
+    room.revision ?? 0,
     room.updatedAt,
+    room.buzzedAt ?? 0,
     room.activeBuzzerId ?? '',
     room.currentQuestionId ?? '',
     room.currentCategoryId ?? '',
@@ -61,24 +300,64 @@ function getRoomSignature(room: RoomDoc): string {
     room.hostName ?? '',
     room.wrongAnswerNonce,
     room.gameVersion,
+    room.lastOutcome.type ?? '',
+    room.lastOutcome.playerId ?? '',
+    room.usedQuestionIds.length,
     room.blockedPlayerIds.join(','),
     room.activeCategories.join(','),
     playerScores,
   ].join('|');
 }
 
+function registerSyncer(code: string, syncer: () => Promise<RoomDoc | null>): () => void {
+  let set = activeRoomSyncers.get(code);
+  if (!set) {
+    set = new Set();
+    activeRoomSyncers.set(code, set);
+  }
+  set.add(syncer);
+  return () => {
+    const current = activeRoomSyncers.get(code);
+    if (!current) return;
+    current.delete(syncer);
+    if (current.size === 0) {
+      activeRoomSyncers.delete(code);
+    }
+  };
+}
+
 export async function createRoom(): Promise<string> {
   const firestore = requireDb();
 
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const code = generateRoomCode();
-    const ref = doc(firestore, 'rooms', code);
-    const existing = await getDocFromServer(ref);
-    if (!existing.exists() || isRoomExpired(existing.data() as RoomDoc)) {
-      const roomDoc = createInitialRoom(code, Date.now());
-      await setDoc(ref, roomDoc);
-      return code;
+  try {
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const code = generateRoomCode();
+      const ref = doc(firestore, 'rooms', code);
+      const existing = await withRetry(() => withTimeout(getDocFromServer(ref)));
+      if (!existing.exists() || isRoomExpired(normalizeRoomDoc(existing.data()), getEstimatedServerNow())) {
+        const roomDoc = createInitialRoom(code, getEstimatedServerNow());
+        await withRetry(() =>
+          withTimeout(
+            setDoc(ref, {
+              ...roomDoc,
+              closedAt: null,
+              buzzersOpenedAt: null,
+              buzzedAt: null,
+              lastOutcome: {
+                ...roomDoc.lastOutcome,
+                timestamp: serverTimestamp(),
+              },
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            }),
+          ),
+        );
+        return code;
+      }
     }
+  } catch (err) {
+    console.error('[roomService] Błąd tworzenia pokoju:', err);
+    throw mapFirestoreError(err, 'Nie udało się utworzyć pokoju. Spróbuj ponownie.');
   }
 
   throw new Error('Nie udało się wygenerować unikalnego kodu pokoju. Spróbuj ponownie.');
@@ -87,35 +366,79 @@ export async function createRoom(): Promise<string> {
 export async function checkRoomExists(code: string): Promise<boolean> {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized)) return false;
-  const snap = await getDocFromServer(getRoomRef(normalized));
-  if (!snap.exists()) return false;
-  return !isRoomExpired(snap.data() as RoomDoc);
+
+  const ref = getRoomRef(normalized);
+  try {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const snap = await withRetry(() => withTimeout(getDocFromServer(ref)));
+      if (snap.exists()) {
+        return !isRoomExpired(normalizeRoomDoc(snap.data()), getEstimatedServerNow());
+      }
+      // Krótka powtórka eliminuje wyścig tuż po utworzeniu pokoju przez hosta
+      if (attempt === 0) {
+        await delay(350);
+      }
+    }
+    return false;
+  } catch (err) {
+    console.error(`[roomService] Błąd sprawdzania pokoju ${normalized}:`, err);
+    throw mapFirestoreError(err, 'Nie udało się sprawdzić kodu pokoju. Sprawdź połączenie.');
+  }
 }
 
 export async function forceRefreshRoom(code: string): Promise<RoomDoc | null> {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized) || !db) return null;
-  const snap = await getDocFromServer(getRoomRef(normalized));
-  return snap.exists() ? (snap.data() as RoomDoc) : null;
+  try {
+    const snap = await withRetry(() => withTimeout(getDocFromServer(getRoomRef(normalized))));
+    return snap.exists() ? normalizeRoomDoc(snap.data()) : null;
+  } catch (err) {
+    console.error(`[roomService] Błąd odświeżania pokoju ${normalized}:`, err);
+    throw mapFirestoreError(err, 'Nie udało się odświeżyć stanu pokoju.');
+  }
+}
+
+/**
+ * Wymusza ponowne podpięcie aktywnych nasłuchiwaczy onSnapshot dla pokoju
+ * oraz pobiera świeży stan z serwera (z zachowaniem sesji gracza).
+ */
+export async function resyncRoom(code: string): Promise<RoomDoc | null> {
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(normalized) || !db) return null;
+  const syncers = activeRoomSyncers.get(normalized);
+  if (syncers && syncers.size > 0) {
+    const results = await Promise.all(Array.from(syncers).map((fn) => fn()));
+    return results[0] ?? null;
+  }
+  return forceRefreshRoom(normalized);
 }
 
 export async function closeRoom(code: string): Promise<void> {
   const ref = getRoomRef(code);
-  const now = Date.now();
-  await updateDoc(ref, {
-    closed: true,
-    closedAt: now,
-    hostId: null,
-    hostName: null,
-    revision: increment(1),
-    updatedAt: now,
-  });
+  try {
+    await withRetry(() =>
+      withTimeout(
+        updateDoc(ref, {
+          closed: true,
+          closedAt: serverTimestamp(),
+          hostId: null,
+          hostName: null,
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        }),
+      ),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd zamykania pokoju:', err);
+    throw mapFirestoreError(err, 'Nie udało się zamknąć pokoju.');
+  }
 }
 
 export function subscribeToRoom(
   code: string,
   onData: (room: RoomDoc | null) => void,
   onStatusChange?: (status: ConnectionStatus) => void,
+  onError?: (error: Error | null) => void,
 ): Unsubscribe {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(normalized) || !db) {
@@ -125,83 +448,230 @@ export function subscribeToRoom(
 
   const ref = getRoomRef(normalized);
   let disposed = false;
+  let hasDeliveredInitial = false;
+  let verifiedMissingOnce = false;
   let lastStateSignature = '';
-  let lastServerEventAt = 0;
+  let lastStatus: ConnectionStatus = isBrowserOffline() ? 'offline' : 'syncing';
+  let lastSyncAt = 0;
   let hiddenSince: number | null =
-    document.visibilityState === 'hidden' ? Date.now() : null;
-  let inFlight = false;
+    typeof document !== 'undefined' && document.visibilityState === 'hidden' ? Date.now() : null;
+  let inFlightSync: Promise<RoomDoc | null> | null = null;
+  let inFlightForce = false;
+  let backoffAttempt = 0;
   let currentUnsub: Unsubscribe | null = null;
+  let reconnectTimer: number | null = null;
+  let initialLoadTimer: number | null = null;
+  let missingRetryTimer: number | null = null;
+
+  const setStatus = (next: ConnectionStatus) => {
+    if (disposed || lastStatus === next) return;
+    lastStatus = next;
+    onStatusChange?.(next);
+  };
+
+  onStatusChange?.(lastStatus);
+
+  const clearTimers = () => {
+    if (reconnectTimer !== null) {
+      window.clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (initialLoadTimer !== null) {
+      window.clearTimeout(initialLoadTimer);
+      initialLoadTimer = null;
+    }
+    if (missingRetryTimer !== null) {
+      window.clearTimeout(missingRetryTimer);
+      missingRetryTimer = null;
+    }
+  };
 
   const deliverSnapshot = (data: RoomDoc | null, fromServer: boolean, fromPoll = false) => {
     if (disposed) return;
 
-    if (data === null) {
-      if (fromServer) {
-        onStatusChange?.('live');
-        onData(null);
+    if (fromServer) {
+      backoffAttempt = 0;
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
       }
+      if (initialLoadTimer !== null) {
+        window.clearTimeout(initialLoadTimer);
+        initialLoadTimer = null;
+      }
+      setStatus('live');
+      onError?.(null);
+    }
+
+    if (data === null) {
+      if (!fromServer) return;
+      if (!hasDeliveredInitial && !verifiedMissingOnce) {
+        verifiedMissingOnce = true;
+        if (missingRetryTimer === null) {
+          missingRetryTimer = window.setTimeout(() => {
+            missingRetryTimer = null;
+            void syncFromServer(true);
+          }, 450);
+        }
+        return;
+      }
+      hasDeliveredInitial = true;
+      lastStateSignature = 'NULL';
+      onData(null);
       return;
+    }
+
+    if (missingRetryTimer !== null) {
+      window.clearTimeout(missingRetryTimer);
+      missingRetryTimer = null;
     }
 
     const sig = getRoomSignature(data);
-
-    if (fromServer) {
-      lastServerEventAt = Date.now();
-      onStatusChange?.('live');
-    }
-
-    if (fromPoll && sig === lastStateSignature) {
+    if ((fromPoll || hasDeliveredInitial) && sig === lastStateSignature) {
       return;
     }
 
+    hasDeliveredInitial = true;
     lastStateSignature = sig;
     onData(data);
   };
 
-  const syncFromServer = async () => {
-    if (disposed || inFlight) return;
-    inFlight = true;
-    onStatusChange?.('syncing');
-    try {
-      const snap = await getDocFromServer(ref);
-      if (!snap.exists()) {
-        deliverSnapshot(null, true, true);
-      } else {
-        deliverSnapshot(snap.data() as RoomDoc, true, true);
+  const scheduleReconnect = () => {
+    if (disposed || reconnectTimer !== null || isBrowserOffline()) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    const waitMs = BACKOFF_STEPS_MS[Math.min(backoffAttempt, BACKOFF_STEPS_MS.length - 1)];
+    backoffAttempt += 1;
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = null;
+      attachListener();
+    }, waitMs);
+  };
+
+  const syncFromServer = (force = false): Promise<RoomDoc | null> => {
+    if (disposed) return Promise.resolve(null);
+    if (isBrowserOffline()) {
+      setStatus('offline');
+      const offlineErr = createCodedError(
+        'Brak połączenia z internetem. Po odzyskaniu sieci pokój odświeży się automatycznie.',
+        'unavailable',
+      );
+      if (!hasDeliveredInitial || force) {
+        onError?.(offlineErr);
       }
-    } catch {
-      if (!disposed) {
-        onStatusChange?.('reconnecting');
-      }
-    } finally {
-      inFlight = false;
+      return force ? Promise.reject(offlineErr) : Promise.resolve(null);
     }
+
+    const now = Date.now();
+    if (!force && now - lastSyncAt < RESYNC_COOLDOWN_MS) {
+      return inFlightSync ?? Promise.resolve(null);
+    }
+    if (inFlightSync && (!force || inFlightForce)) {
+      return inFlightSync;
+    }
+
+    lastSyncAt = now;
+    if (lastStatus !== 'live' || force) {
+      setStatus('syncing');
+    }
+
+    inFlightForce = force;
+    let task: Promise<RoomDoc | null> | null = null;
+    task = (async () => {
+      try {
+        const snap = await withRetry(() => withTimeout(getDocFromServer(ref)), force ? 1 : 0);
+        if (disposed) return null;
+        if (!snap.exists()) {
+          deliverSnapshot(null, true, true);
+          return null;
+        }
+        const normalizedDoc = normalizeRoomDoc(snap.data());
+        deliverSnapshot(normalizedDoc, true, true);
+        return normalizedDoc;
+      } catch (err) {
+        console.error(`[roomService] Błąd synchronizacji pokoju ${normalized}:`, err);
+        const mapped = mapFirestoreError(err, 'Nie udało się połączyć z pokojem.');
+        if (!disposed) {
+          setStatus(isBrowserOffline() ? 'offline' : 'reconnecting');
+          const code = getErrorCode(err);
+          if (!hasDeliveredInitial || force || isFatalFirestoreCode(code)) {
+            onError?.(mapped);
+          }
+          if (!isFatalFirestoreCode(code)) {
+            scheduleReconnect();
+          }
+        }
+        if (force) throw mapped;
+        return null;
+      } finally {
+        if (inFlightSync === task) {
+          inFlightSync = null;
+          inFlightForce = false;
+        }
+      }
+    })();
+
+    inFlightSync = task;
+    return task;
   };
 
   const attachListener = () => {
     if (disposed) return;
     currentUnsub?.();
+    currentUnsub = null;
+
+    if (isBrowserOffline()) {
+      setStatus('offline');
+      return;
+    }
+
     currentUnsub = onSnapshot(
       ref,
+      { includeMetadataChanges: true },
       (snapshot) => {
+        if (disposed) return;
         const fromServer = !snapshot.metadata.fromCache;
+        const hasPendingWrites = snapshot.metadata.hasPendingWrites;
+
+        if (!fromServer && !hasPendingWrites) {
+          setStatus(isBrowserOffline() ? 'offline' : 'reconnecting');
+        }
+
         if (!snapshot.exists()) {
           if (fromServer) {
             deliverSnapshot(null, true);
           }
           return;
         }
-        deliverSnapshot(snapshot.data() as RoomDoc, fromServer);
+
+        deliverSnapshot(normalizeRoomDoc(snapshot.data()), fromServer);
       },
-      () => {
-        if (!disposed) {
-          onStatusChange?.('reconnecting');
+      (err) => {
+        console.error(`[roomService] Błąd nasłuchiwania pokoju ${normalized}:`, err);
+        if (disposed) return;
+        const code = getErrorCode(err);
+        const mapped = mapFirestoreError(err, 'Utracono połączenie na żywo z pokojem.');
+        setStatus(isBrowserOffline() ? 'offline' : 'reconnecting');
+        if (!hasDeliveredInitial || isFatalFirestoreCode(code)) {
+          onError?.(mapped);
+        }
+        if (!isFatalFirestoreCode(code)) {
+          scheduleReconnect();
         }
       },
     );
   };
 
   attachListener();
+
+  // Zabezpieczenie przed wiecznym wiszeniem na ekranie "Łączenie..."
+  initialLoadTimer = window.setTimeout(() => {
+    initialLoadTimer = null;
+    if (!disposed && !hasDeliveredInitial) {
+      void syncFromServer(true).catch(() => {
+        // Błąd został już zalogowany i przekazany do onError
+      });
+    }
+  }, INITIAL_LOAD_TIMEOUT_MS);
 
   const handleVisibility = () => {
     if (document.visibilityState === 'hidden') {
@@ -210,53 +680,65 @@ export function subscribeToRoom(
     }
     const wasHiddenMs = hiddenSince !== null ? Date.now() - hiddenSince : 0;
     hiddenSince = null;
-    if (wasHiddenMs >= 15_000) {
-      attachListener();
+    if (isBrowserOffline()) {
+      setStatus('offline');
+      return;
     }
-    void syncFromServer();
-  };
-
-  const handleFocus = () => {
-    if (document.visibilityState === 'visible') {
-      void syncFromServer();
+    if (wasHiddenMs >= 10_000 || lastStatus !== 'live') {
+      backoffAttempt = 0;
+      attachListener();
+      void syncFromServer(false);
     }
   };
 
   const handleOnline = () => {
+    backoffAttempt = 0;
     attachListener();
-    void syncFromServer();
+    void syncFromServer(true).catch(() => {
+      // Błąd obsłużony w syncFromServer
+    });
+  };
+
+  const handleOffline = () => {
+    setStatus('offline');
+    onError?.(
+      createCodedError(
+        'Brak połączenia z internetem. Sprawdź Wi-Fi lub dane komórkowe.',
+        'unavailable',
+      ),
+    );
   };
 
   const handlePageShow = (event: PageTransitionEvent) => {
-    if (event.persisted) {
+    if (event.persisted || lastStatus !== 'live') {
+      backoffAttempt = 0;
       attachListener();
-      void syncFromServer();
+      void syncFromServer(false);
     }
   };
 
-  window.addEventListener('focus', handleFocus);
   window.addEventListener('online', handleOnline);
+  window.addEventListener('offline', handleOffline);
   window.addEventListener('pageshow', handlePageShow);
   document.addEventListener('visibilitychange', handleVisibility);
 
-  const stallCheckTimer = window.setInterval(() => {
-    if (
-      !disposed &&
-      document.visibilityState === 'visible' &&
-      Date.now() - lastServerEventAt >= 2500
-    ) {
-      void syncFromServer();
-    }
-  }, 3000);
+  const unregisterSyncer = registerSyncer(normalized, async () => {
+    backoffAttempt = 0;
+    verifiedMissingOnce = false;
+    attachListener();
+    return syncFromServer(true);
+  });
 
   return () => {
     disposed = true;
+    clearTimers();
+    unregisterSyncer();
     currentUnsub?.();
-    window.removeEventListener('focus', handleFocus);
+    currentUnsub = null;
     window.removeEventListener('online', handleOnline);
+    window.removeEventListener('offline', handleOffline);
     window.removeEventListener('pageshow', handlePageShow);
     document.removeEventListener('visibilitychange', handleVisibility);
-    window.clearInterval(stallCheckTimer);
   };
 }
 
@@ -268,38 +750,52 @@ export async function joinAsHost(
   const firestore = requireDb();
   const ref = getRoomRef(code);
   const trimmedNick = nick.trim();
-  if (!trimmedNick) throw new Error('Podaj swój nick.');
+  if (!trimmedNick) throw createCodedError('Podaj swój nick.', 'invalid-argument', true);
 
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) {
-      throw new Error('Pokój o tym kodzie nie istnieje.');
-    }
+  try {
+    await withRetry(() =>
+      withTimeout(
+        runTransaction(firestore, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) {
+            throw createCodedError('Pokój o tym kodzie nie istnieje.', 'not-found', true);
+          }
 
-    const room = snap.data() as RoomDoc;
-    if (isRoomExpired(room)) {
-      throw new Error('Pokój wygasł lub został zakończony.');
-    }
-    if (room.hostId && room.hostId !== sessionId) {
-      throw new Error(`Rola Prowadzącego jest już zajęta przez: ${room.hostName ?? 'innego gracza'}.`);
-    }
+          const room = normalizeRoomDoc(snap.data());
+          const now = getEstimatedServerNow();
+          if (isRoomExpired(room, now)) {
+            throw createCodedError('Pokój wygasł lub został zakończony.', 'failed-precondition', true);
+          }
+          if (room.hostId && room.hostId !== sessionId) {
+            throw createCodedError(
+              `Rola Prowadzącego jest już zajęta przez: ${room.hostName ?? 'innego gracza'}.`,
+              'already-exists',
+              true,
+            );
+          }
 
-    const cleanedRoom = room.players[sessionId]
-      ? removePlayerFromRoom(room, sessionId, Math.random, Date.now())
-      : room;
+          const cleanedRoom = room.players[sessionId]
+            ? removePlayerFromRoom(room, sessionId, Math.random, now)
+            : room;
 
-    tx.update(ref, {
-      hostId: sessionId,
-      hostName: trimmedNick,
-      players: cleanedRoom.players,
-      status: cleanedRoom.status,
-      activeBuzzerId: cleanedRoom.activeBuzzerId,
-      blockedPlayerIds: cleanedRoom.blockedPlayerIds,
-      categoryPickerId: cleanedRoom.categoryPickerId,
-      revision: increment(1),
-      updatedAt: Date.now(),
-    });
-  });
+          tx.update(ref, {
+            hostId: sessionId,
+            hostName: trimmedNick,
+            players: cleanedRoom.players,
+            status: cleanedRoom.status,
+            activeBuzzerId: cleanedRoom.activeBuzzerId,
+            blockedPlayerIds: cleanedRoom.blockedPlayerIds,
+            categoryPickerId: cleanedRoom.categoryPickerId,
+            revision: increment(1),
+            updatedAt: serverTimestamp(),
+          });
+        }),
+      ),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd dołączania jako Prowadzący:', err);
+    throw mapFirestoreError(err, 'Nie udało się przejąć roli Prowadzącego.');
+  }
 }
 
 export async function joinAsPlayer(
@@ -310,122 +806,161 @@ export async function joinAsPlayer(
   const firestore = requireDb();
   const ref = getRoomRef(code);
   const trimmedNick = nick.trim();
-  if (!trimmedNick) throw new Error('Podaj swój nick.');
+  if (!trimmedNick) throw createCodedError('Podaj swój nick.', 'invalid-argument', true);
 
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) {
-      throw new Error('Pokój o tym kodzie nie istnieje.');
-    }
+  try {
+    await withRetry(() =>
+      withTimeout(
+        runTransaction(firestore, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) {
+            throw createCodedError('Pokój o tym kodzie nie istnieje.', 'not-found', true);
+          }
 
-    const room = snap.data() as RoomDoc;
-    if (isRoomExpired(room)) {
-      throw new Error('Pokój wygasł lub został zakończony.');
-    }
-    const now = Date.now();
-    const existingPlayer = room.players[sessionId];
+          const room = normalizeRoomDoc(snap.data());
+          const now = getEstimatedServerNow();
+          if (isRoomExpired(room, now)) {
+            throw createCodedError('Pokój wygasł lub został zakończony.', 'failed-precondition', true);
+          }
+          const existingPlayer = room.players[sessionId];
+          if (!existingPlayer && Object.keys(room.players).length >= MAX_PLAYERS_PER_ROOM) {
+            throw createCodedError(
+              `Pokój jest pełny (maksymalnie ${MAX_PLAYERS_PER_ROOM} graczy).`,
+              'failed-precondition',
+              true,
+            );
+          }
 
-    const updatedPlayers = {
-      ...room.players,
-      [sessionId]: {
-        id: sessionId,
-        name: trimmedNick,
-        score: existingPlayer ? existingPlayer.score : 0,
-        joinedAt: existingPlayer ? existingPlayer.joinedAt : now,
-      },
-    };
+          const updatedPlayers = {
+            ...room.players,
+            [sessionId]: {
+              id: sessionId,
+              name: trimmedNick,
+              score: existingPlayer ? existingPlayer.score : 0,
+              joinedAt: existingPlayer ? existingPlayer.joinedAt : serverTimestamp(),
+            },
+          };
 
-    const nextHostId = room.hostId === sessionId ? null : room.hostId;
-    const nextHostName = room.hostId === sessionId ? null : room.hostName;
-    const nextCategoryPickerId =
-      room.status === 'CATEGORY_SELECT' &&
-      (!room.categoryPickerId || !room.players[room.categoryPickerId])
-        ? sessionId
-        : room.categoryPickerId;
+          const nextHostId = room.hostId === sessionId ? null : room.hostId;
+          const nextHostName = room.hostId === sessionId ? null : room.hostName;
+          const nextCategoryPickerId =
+            room.status === 'CATEGORY_SELECT' &&
+            (!room.categoryPickerId || !room.players[room.categoryPickerId])
+              ? sessionId
+              : room.categoryPickerId;
 
-    tx.update(ref, {
-      players: updatedPlayers,
-      hostId: nextHostId,
-      hostName: nextHostName,
-      categoryPickerId: nextCategoryPickerId,
-      revision: increment(1),
-      updatedAt: now,
-    });
-  });
+          tx.update(ref, {
+            players: updatedPlayers,
+            hostId: nextHostId,
+            hostName: nextHostName,
+            categoryPickerId: nextCategoryPickerId,
+            revision: increment(1),
+            updatedAt: serverTimestamp(),
+          });
+        }),
+      ),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd dołączania jako Uczestnik:', err);
+    throw mapFirestoreError(err, 'Nie udało się dołączyć do pokoju.');
+  }
 }
 
 export async function removePlayerInRoom(code: string, playerId: string): Promise<void> {
   const firestore = requireDb();
   const ref = getRoomRef(code);
 
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return;
-    const room = snap.data() as RoomDoc;
-    if (!room.players[playerId]) return;
+  try {
+    await withRetry(() =>
+      withTimeout(
+        runTransaction(firestore, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const room = normalizeRoomDoc(snap.data());
+          if (!room.players[playerId]) return;
 
-    const next = removePlayerFromRoom(room, playerId, Math.random, Date.now());
-    tx.update(ref, {
-      players: next.players,
-      status: next.status,
-      activeBuzzerId: next.activeBuzzerId,
-      blockedPlayerIds: next.blockedPlayerIds,
-      categoryPickerId: next.categoryPickerId,
-      revision: increment(1),
-      updatedAt: next.updatedAt,
-    });
-  });
+          const next = removePlayerFromRoom(room, playerId, Math.random, getEstimatedServerNow());
+          tx.update(ref, {
+            players: next.players,
+            status: next.status,
+            activeBuzzerId: next.activeBuzzerId,
+            blockedPlayerIds: next.blockedPlayerIds,
+            categoryPickerId: next.categoryPickerId,
+            revision: increment(1),
+            updatedAt: serverTimestamp(),
+          });
+        }),
+      ),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd usuwania gracza z pokoju:', err);
+    throw mapFirestoreError(err, 'Nie udało się usunąć gracza z pokoju.');
+  }
 }
 
 export async function leaveRoom(code: string, sessionId: string): Promise<void> {
   const firestore = requireDb();
   const ref = getRoomRef(code);
 
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return;
-    const room = snap.data() as RoomDoc;
+  try {
+    await withTimeout(
+      runTransaction(firestore, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const room = normalizeRoomDoc(snap.data());
 
-    const hasPlayer = Boolean(room.players[sessionId]);
-    const isHost = room.hostId === sessionId;
-    if (!hasPlayer && !isHost) return;
+        const hasPlayer = Boolean(room.players[sessionId]);
+        const isHost = room.hostId === sessionId;
+        if (!hasPlayer && !isHost) return;
 
-    const now = Date.now();
-    const next = hasPlayer
-      ? removePlayerFromRoom(room, sessionId, Math.random, now)
-      : room;
+        const now = getEstimatedServerNow();
+        const next = hasPlayer
+          ? removePlayerFromRoom(room, sessionId, Math.random, now)
+          : room;
 
-    tx.update(ref, {
-      players: next.players,
-      status: next.status,
-      activeBuzzerId: next.activeBuzzerId,
-      blockedPlayerIds: next.blockedPlayerIds,
-      categoryPickerId: next.categoryPickerId,
-      hostId: isHost ? null : room.hostId,
-      hostName: isHost ? null : room.hostName,
-      revision: increment(1),
-      updatedAt: now,
-    });
-  });
+        tx.update(ref, {
+          players: next.players,
+          status: next.status,
+          activeBuzzerId: next.activeBuzzerId,
+          blockedPlayerIds: next.blockedPlayerIds,
+          categoryPickerId: next.categoryPickerId,
+          hostId: isHost ? null : room.hostId,
+          hostName: isHost ? null : room.hostName,
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        });
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd opuszczania pokoju:', err);
+    throw mapFirestoreError(err, 'Nie udało się opuścić pokoju.');
+  }
 }
 
 export async function releaseHostRole(code: string, sessionId: string): Promise<void> {
   const firestore = requireDb();
   const ref = getRoomRef(code);
 
-  await runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return;
-    const room = snap.data() as RoomDoc;
-    if (room.hostId === sessionId) {
-      tx.update(ref, {
-        hostId: null,
-        hostName: null,
-        revision: increment(1),
-        updatedAt: Date.now(),
-      });
-    }
-  });
+  try {
+    await withTimeout(
+      runTransaction(firestore, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const room = normalizeRoomDoc(snap.data());
+        if (room.hostId === sessionId) {
+          tx.update(ref, {
+            hostId: null,
+            hostName: null,
+            revision: increment(1),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd zwalniania roli Prowadzącego:', err);
+    throw mapFirestoreError(err, 'Nie udało się zwolnić roli Prowadzącego.');
+  }
 }
 
 export async function updateLobbySettings(
@@ -433,45 +968,78 @@ export async function updateLobbySettings(
   patch: { totalRounds?: number; activeCategories?: CategoryId[] },
 ): Promise<void> {
   const ref = getRoomRef(code);
-  await updateDoc(ref, {
-    ...patch,
-    revision: increment(1),
-    updatedAt: Date.now(),
-  });
+  try {
+    await withRetry(() =>
+      withTimeout(
+        updateDoc(ref, {
+          ...patch,
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        }),
+      ),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd zapisu ustawień lobby:', err);
+    throw mapFirestoreError(err, 'Nie udało się zapisać ustawień pokoju.');
+  }
 }
 
 export async function startGameInRoom(room: RoomDoc): Promise<void> {
-  const next = startGame(room, ALL_QUESTIONS, Math.random, Date.now());
-  await updateDoc(getRoomRef(room.code), {
-    status: next.status,
-    currentRound: next.currentRound,
-    categoryPickerId: next.categoryPickerId,
-    currentCategoryId: next.currentCategoryId,
-    currentQuestionId: next.currentQuestionId,
-    activeBuzzerId: next.activeBuzzerId,
-    blockedPlayerIds: next.blockedPlayerIds,
-    lastOutcome: next.lastOutcome,
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  const next = startGame(room, ALL_QUESTIONS, Math.random, getEstimatedServerNow());
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        currentRound: next.currentRound,
+        categoryPickerId: next.categoryPickerId,
+        currentCategoryId: next.currentCategoryId,
+        currentQuestionId: next.currentQuestionId,
+        activeBuzzerId: next.activeBuzzerId,
+        blockedPlayerIds: next.blockedPlayerIds,
+        buzzersOpenedAt: null,
+        buzzedAt: null,
+        lastOutcome: {
+          ...next.lastOutcome,
+          timestamp: serverTimestamp(),
+        },
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd rozpoczynania gry:', err);
+    throw mapFirestoreError(err, 'Nie udało się rozpocząć gry. Spróbuj ponownie.');
+  }
 }
 
 export async function selectCategoryInRoom(
   room: RoomDoc,
   categoryId: CategoryId,
 ): Promise<void> {
-  const next = selectCategory(room, categoryId, ALL_QUESTIONS, Math.random, Date.now());
-  await updateDoc(getRoomRef(room.code), {
-    status: next.status,
-    currentCategoryId: next.currentCategoryId,
-    currentQuestionId: next.currentQuestionId,
-    usedQuestionIds: next.usedQuestionIds,
-    activeBuzzerId: next.activeBuzzerId,
-    blockedPlayerIds: next.blockedPlayerIds,
-    lastOutcome: next.lastOutcome,
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  const next = selectCategory(room, categoryId, ALL_QUESTIONS, Math.random, getEstimatedServerNow());
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        currentCategoryId: next.currentCategoryId,
+        currentQuestionId: next.currentQuestionId,
+        usedQuestionIds: next.usedQuestionIds,
+        activeBuzzerId: next.activeBuzzerId,
+        blockedPlayerIds: next.blockedPlayerIds,
+        buzzersOpenedAt: null,
+        buzzedAt: null,
+        lastOutcome: {
+          ...next.lastOutcome,
+          timestamp: serverTimestamp(),
+        },
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd wyboru kategorii:', err);
+    throw mapFirestoreError(err, 'Nie udało się wybrać kategorii. Spróbuj ponownie.');
+  }
 }
 
 export async function selectRandomCategoryByHost(room: RoomDoc): Promise<void> {
@@ -488,98 +1056,162 @@ export async function selectRandomCategoryByHost(room: RoomDoc): Promise<void> {
 }
 
 export async function unlockBuzzersInRoom(room: RoomDoc): Promise<void> {
-  const next = unlockBuzzers(room, Date.now());
-  await updateDoc(getRoomRef(room.code), {
-    status: 'OPEN',
-    activeBuzzerId: null,
-    blockedPlayerIds: [],
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  unlockBuzzers(room, getEstimatedServerNow());
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: 'OPEN',
+        activeBuzzerId: null,
+        blockedPlayerIds: [],
+        buzzersOpenedAt: serverTimestamp(),
+        buzzedAt: null,
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd odblokowywania buzzerów:', err);
+    throw mapFirestoreError(err, 'Nie udało się odblokować buzzerów. Spróbuj ponownie.');
+  }
 }
 
 export async function pressBuzzerInRoom(code: string, playerId: string): Promise<boolean> {
   const firestore = requireDb();
   const ref = getRoomRef(code);
 
-  return runTransaction(firestore, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return false;
-    const room = snap.data() as RoomDoc;
+  try {
+    return await withTimeout(
+      runTransaction(firestore, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return false;
+        const room = normalizeRoomDoc(snap.data());
 
-    if (
-      room.status !== 'OPEN' ||
-      room.activeBuzzerId !== null ||
-      !room.players[playerId] ||
-      room.blockedPlayerIds.includes(playerId)
-    ) {
-      return false;
-    }
+        if (
+          room.closed ||
+          room.status !== 'OPEN' ||
+          room.activeBuzzerId !== null ||
+          !room.players[playerId] ||
+          room.blockedPlayerIds.includes(playerId)
+        ) {
+          return false;
+        }
 
-    tx.update(ref, {
-      status: 'BUZZED',
-      activeBuzzerId: playerId,
-      revision: increment(1),
-      updatedAt: Date.now(),
-    });
-    return true;
-  });
+        tx.update(ref, {
+          status: 'BUZZED',
+          activeBuzzerId: playerId,
+          buzzedAt: serverTimestamp(),
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        });
+        return true;
+      }),
+      BUZZ_TIMEOUT_MS,
+      'Nie udało się wysłać zgłoszenia (przekroczono czas). Sprawdź połączenie.',
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd zgłoszenia buzzera:', err);
+    throw mapFirestoreError(err, 'Nie udało się wysłać zgłoszenia buzzera.');
+  }
 }
 
 export async function markCorrectInRoom(room: RoomDoc): Promise<void> {
-  const next = markAnswerCorrect(room, Date.now());
+  const next = markAnswerCorrect(room, getEstimatedServerNow());
   const winnerId = room.activeBuzzerId!;
-  await updateDoc(getRoomRef(room.code), {
-    status: next.status,
-    categoryPickerId: next.categoryPickerId,
-    [`players.${winnerId}.score`]: next.players[winnerId].score,
-    lastOutcome: next.lastOutcome,
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        categoryPickerId: next.categoryPickerId,
+        [`players.${winnerId}.score`]: increment(POINTS_CORRECT),
+        lastOutcome: {
+          ...next.lastOutcome,
+          timestamp: serverTimestamp(),
+        },
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd zatwierdzania poprawnej odpowiedzi:', err);
+    throw mapFirestoreError(err, 'Nie udało się zapisać wyniku. Spróbuj ponownie.');
+  }
 }
 
 export async function markWrongInRoom(room: RoomDoc): Promise<void> {
-  const next = markAnswerWrong(room, Date.now());
+  const next = markAnswerWrong(room, getEstimatedServerNow());
   const playerId = room.activeBuzzerId!;
-  await updateDoc(getRoomRef(room.code), {
-    status: next.status,
-    activeBuzzerId: next.activeBuzzerId,
-    blockedPlayerIds: next.blockedPlayerIds,
-    wrongAnswerNonce: next.wrongAnswerNonce,
-    [`players.${playerId}.score`]: next.players[playerId].score,
-    lastOutcome: next.lastOutcome,
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        activeBuzzerId: next.activeBuzzerId,
+        buzzedAt: null,
+        blockedPlayerIds: next.blockedPlayerIds,
+        wrongAnswerNonce: increment(1),
+        [`players.${playerId}.score`]: increment(POINTS_WRONG),
+        lastOutcome: {
+          ...next.lastOutcome,
+          timestamp: serverTimestamp(),
+        },
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd zapisu złej odpowiedzi:', err);
+    throw mapFirestoreError(err, 'Nie udało się zapisać wyniku. Spróbuj ponownie.');
+  }
 }
 
 export async function revealNoWinnerInRoom(room: RoomDoc): Promise<void> {
-  const next = revealNoWinner(room, Math.random, Date.now());
-  await updateDoc(getRoomRef(room.code), {
-    status: next.status,
-    activeBuzzerId: next.activeBuzzerId,
-    categoryPickerId: next.categoryPickerId,
-    lastOutcome: next.lastOutcome,
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  const next = revealNoWinner(room, Math.random, getEstimatedServerNow());
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        activeBuzzerId: next.activeBuzzerId,
+        buzzedAt: null,
+        categoryPickerId: next.categoryPickerId,
+        lastOutcome: {
+          ...next.lastOutcome,
+          timestamp: serverTimestamp(),
+        },
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd odsłaniania odpowiedzi:', err);
+    throw mapFirestoreError(err, 'Nie udało się odsłonić odpowiedzi. Spróbuj ponownie.');
+  }
 }
 
 export async function nextRoundInRoom(room: RoomDoc): Promise<void> {
-  const next = advanceFromReveal(room, ALL_QUESTIONS, Math.random, Date.now());
-  await updateDoc(getRoomRef(room.code), {
-    status: next.status,
-    currentRound: next.currentRound,
-    categoryPickerId: next.categoryPickerId,
-    currentCategoryId: next.currentCategoryId,
-    currentQuestionId: next.currentQuestionId,
-    activeBuzzerId: next.activeBuzzerId,
-    blockedPlayerIds: next.blockedPlayerIds,
-    lastOutcome: next.lastOutcome,
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  const next = advanceFromReveal(room, ALL_QUESTIONS, Math.random, getEstimatedServerNow());
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        currentRound: next.currentRound,
+        categoryPickerId: next.categoryPickerId,
+        currentCategoryId: next.currentCategoryId,
+        currentQuestionId: next.currentQuestionId,
+        activeBuzzerId: next.activeBuzzerId,
+        blockedPlayerIds: next.blockedPlayerIds,
+        buzzersOpenedAt: null,
+        buzzedAt: null,
+        lastOutcome: {
+          ...next.lastOutcome,
+          timestamp: serverTimestamp(),
+        },
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd przejścia do kolejnej rundy:', err);
+    throw mapFirestoreError(err, 'Nie udało się przejść do kolejnej rundy. Spróbuj ponownie.');
+  }
 }
 
 export async function adjustScoreInRoom(
@@ -587,31 +1219,49 @@ export async function adjustScoreInRoom(
   playerId: string,
   delta: number,
 ): Promise<void> {
-  const next = adjustPlayerScore(room, playerId, delta, Date.now());
-  if (!next.players[playerId]) return;
-  await updateDoc(getRoomRef(room.code), {
-    [`players.${playerId}.score`]: next.players[playerId].score,
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  if (!room.players[playerId]) return;
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        [`players.${playerId}.score`]: increment(delta),
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd ręcznej korekty punktów:', err);
+    throw mapFirestoreError(err, 'Nie udało się zmienić punktów.');
+  }
 }
 
 export async function restartGameInRoom(room: RoomDoc): Promise<void> {
-  const next = resetGameForReplay(room, Date.now());
-  await updateDoc(getRoomRef(room.code), {
-    status: next.status,
-    players: next.players,
-    currentRound: next.currentRound,
-    usedQuestionIds: next.usedQuestionIds,
-    currentCategoryId: next.currentCategoryId,
-    currentQuestionId: next.currentQuestionId,
-    categoryPickerId: next.categoryPickerId,
-    activeBuzzerId: next.activeBuzzerId,
-    blockedPlayerIds: next.blockedPlayerIds,
-    lastOutcome: next.lastOutcome,
-    wrongAnswerNonce: next.wrongAnswerNonce,
-    gameVersion: next.gameVersion,
-    revision: increment(1),
-    updatedAt: next.updatedAt,
-  });
+  const next = resetGameForReplay(room, getEstimatedServerNow());
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        players: next.players,
+        currentRound: next.currentRound,
+        usedQuestionIds: next.usedQuestionIds,
+        currentCategoryId: next.currentCategoryId,
+        currentQuestionId: next.currentQuestionId,
+        categoryPickerId: next.categoryPickerId,
+        activeBuzzerId: next.activeBuzzerId,
+        blockedPlayerIds: next.blockedPlayerIds,
+        buzzersOpenedAt: null,
+        buzzedAt: null,
+        lastOutcome: {
+          ...next.lastOutcome,
+          timestamp: serverTimestamp(),
+        },
+        wrongAnswerNonce: next.wrongAnswerNonce,
+        gameVersion: next.gameVersion,
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd resetowania gry:', err);
+    throw mapFirestoreError(err, 'Nie udało się zresetować gry. Spróbuj ponownie.');
+  }
 }

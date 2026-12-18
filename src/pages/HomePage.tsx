@@ -1,19 +1,31 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Tv, Users, Zap } from 'lucide-react';
 import { FirebaseConfigBanner } from '../components/FirebaseConfigBanner';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { checkRoomExists, createRoom } from '../services/roomService';
+import { unlockAudio } from '../utils/soundEffects';
 import { APP_VERSION } from '../version';
+
+interface HomeLocationState {
+  staleRoomCode?: string;
+}
 
 export function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [joinCode, setJoinCode] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [staleNotice, setStaleNotice] = useState<string | null>(null);
+  const [staleNotice, setStaleNotice] = useState<string | null>(() => {
+    const state = location.state as HomeLocationState | null;
+    if (state?.staleRoomCode) {
+      return `Poprzedni pokój „${state.staleRoomCode}” został zamknięty lub wygasł. Zapisana sesja została wyczyszczona.`;
+    }
+    return null;
+  });
 
   useEffect(() => {
     const roomParam = searchParams.get('room');
@@ -37,8 +49,11 @@ export function HomePage() {
         nextParams.delete('room');
         setSearchParams(nextParams, { replace: true });
       })
-      .catch(() => {
-        // Przy błędzie sieci pozostaw wpisany kod
+      .catch((err) => {
+        console.error('[HomePage] Nie udało się zweryfikować kodu pokoju z linku:', err);
+        if (!cancelled) {
+          setError('Nie udało się sprawdzić pokoju z linku. Sprawdź internet i kliknij „Dalej”.');
+        }
       });
 
     return () => {
@@ -51,6 +66,8 @@ export function HomePage() {
       setError('Skonfiguruj Firebase w pliku .env, aby utworzyć pokój.');
       return;
     }
+    // Odblokuj Web Audio synchronicznie w momencie kliknięcia użytkownika, aby uniknąć opóźnień na /tv
+    void unlockAudio();
     setError(null);
     setStaleNotice(null);
     setIsCreating(true);
@@ -58,6 +75,7 @@ export function HomePage() {
       const code = await createRoom();
       navigate(`/room/${code}/tv`);
     } catch (err) {
+      console.error('[HomePage] Błąd tworzenia pokoju:', err);
       setError(err instanceof Error ? err.message : 'Nie udało się utworzyć pokoju.');
     } finally {
       setIsCreating(false);
@@ -87,6 +105,7 @@ export function HomePage() {
       }
       navigate(`/room/${cleaned}/join`);
     } catch (err) {
+      console.error('[HomePage] Błąd sprawdzania pokoju:', err);
       setError(err instanceof Error ? err.message : 'Błąd połączenia z serwerem.');
     } finally {
       setIsJoining(false);
@@ -94,7 +113,7 @@ export function HomePage() {
   }
 
   return (
-    <div className="studio-bg flex min-h-[100dvh] flex-col items-center justify-center px-4 py-10">
+    <div className="studio-bg flex min-h-[100dvh] flex-col items-center justify-center px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
       <div className="w-full max-w-4xl">
         <FirebaseConfigBanner />
 

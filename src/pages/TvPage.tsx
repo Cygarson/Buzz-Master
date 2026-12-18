@@ -19,6 +19,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { ConnectionBanner } from '../components/ConnectionBanner';
+import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
 import {
   ALL_QUESTIONS,
@@ -26,10 +28,11 @@ import {
   getCategoryMeta,
   getQuestionById,
 } from '../data/questionsLoader';
+import { useWakeLock } from '../hooks/useWakeLock';
 import {
   closeRoom,
-  forceRefreshRoom,
   restartGameInRoom,
+  resyncRoom,
   subscribeToRoom,
   updateLobbySettings,
   type ConnectionStatus,
@@ -46,8 +49,9 @@ import {
   isRoomExpired,
   validateLobbyStart,
 } from '../utils/gameLogic';
-import { checkForAppUpdateAndReload } from '../utils/appUpdate';
+import { checkForAppUpdateAndReload, getEstimatedServerNow } from '../utils/appUpdate';
 import {
+  isAudioUnlocked,
   isSoundEnabled,
   playBuzzerPress,
   playBuzzersOpen,
@@ -56,6 +60,9 @@ import {
   playPlayerJoin,
   playPodiumFinale,
   playWrongAnswer,
+  startAudioKeepAlive,
+  stopAudioKeepAlive,
+  subscribeAudioUnlock,
   toggleSound,
   unlockAudio,
 } from '../utils/soundEffects';
@@ -66,43 +73,80 @@ export function TvPage() {
   const navigate = useNavigate();
 
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('live');
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('syncing');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [audioUnlocked, setAudioUnlocked] = useState(() => isAudioUnlocked());
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const prevRoomRef = useRef<RoomDoc | null>(null);
+  const missingQuestionCheckedRef = useRef<string | null>(null);
+
+  const isExpired = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
+  useWakeLock(Boolean(room && !isExpired));
 
   useEffect(() => {
     const unsub = subscribeToRoom(
       roomCode,
       (data) => setRoom(data),
       (status) => setConnectionStatus(status),
+      (err) => setSyncError(err ? err.message : null),
     );
     return unsub;
   }, [roomCode]);
 
-  // Odblokowanie AudioContext przy pierwszej interakcji na ekranie TV
+  // Stałe odblokowywanie i podtrzymywanie AudioContext (obsługuje też Safari/HDMI po uśpieniu)
   useEffect(() => {
-    const handleFirstInteraction = () => {
-      void unlockAudio();
+    const unsubAudio = subscribeAudioUnlock(setAudioUnlocked);
+    startAudioKeepAlive();
+
+    const handleInteraction = () => {
+      if (isSoundEnabled() && !isAudioUnlocked()) {
+        void unlockAudio();
+      }
     };
-    window.addEventListener('pointerdown', handleFirstInteraction, { once: true });
-    window.addEventListener('keydown', handleFirstInteraction, { once: true });
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && isSoundEnabled()) {
+        void unlockAudio();
+      }
+    };
+
+    window.addEventListener('pointerdown', handleInteraction, { passive: true });
+    window.addEventListener('touchstart', handleInteraction, { passive: true });
+    window.addEventListener('click', handleInteraction, { passive: true });
+    window.addEventListener('keydown', handleInteraction);
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
-      window.removeEventListener('pointerdown', handleFirstInteraction);
-      window.removeEventListener('keydown', handleFirstInteraction);
+      unsubAudio();
+      stopAudioKeepAlive();
+      window.removeEventListener('pointerdown', handleInteraction);
+      window.removeEventListener('touchstart', handleInteraction);
+      window.removeEventListener('click', handleInteraction);
+      window.removeEventListener('keydown', handleInteraction);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
+  // Jeśli Prowadzący wylosował nowsze pytanie spoza starego bundle'a, sprawdź aktualizację
+  useEffect(() => {
+    const qId = room?.currentQuestionId;
+    if (!qId || getQuestionById(qId) || missingQuestionCheckedRef.current === qId) return;
+    missingQuestionCheckedRef.current = qId;
+    console.error(`[TvPage] Brak pytania o ID "${qId}" w lokalnej bazie — sprawdzam aktualizację.`);
+    void checkForAppUpdateAndReload(true);
+  }, [room?.currentQuestionId]);
+
   // Odtwarzanie efektów dźwiękowych na podstawie przejść stanów w Firestore
   useEffect(() => {
-    if (!room) return;
+    if (!room || room.closed) return;
     const prev = prevRoomRef.current;
     prevRoomRef.current = room;
 
     if (!prev) return; // Pomiń pierwszy snapshot przy załadowaniu strony
+    if (prev.gameVersion !== room.gameVersion) return;
 
     const prevPlayerCount = Object.keys(prev.players).length;
     const nextPlayerCount = Object.keys(room.players).length;
@@ -110,11 +154,22 @@ export function TvPage() {
       playPlayerJoin();
     }
 
-    if (room.status === 'LOCKED' && prev.status !== 'LOCKED') {
+    if (room.wrongAnswerNonce > prev.wrongAnswerNonce) {
+      playWrongAnswer();
+    }
+
+    if (
+      room.status === 'LOCKED' &&
+      (prev.status !== 'LOCKED' || prev.currentQuestionId !== room.currentQuestionId)
+    ) {
       playCategoryQuestion();
     } else if (room.status === 'OPEN' && prev.status === 'LOCKED') {
       playBuzzersOpen();
-    } else if (room.status === 'BUZZED' && prev.status !== 'BUZZED') {
+    } else if (
+      room.status === 'BUZZED' &&
+      (prev.status !== 'BUZZED' ||
+        (room.activeBuzzerId && room.activeBuzzerId !== prev.activeBuzzerId))
+    ) {
       playBuzzerPress();
     } else if (
       room.status === 'REVEAL' &&
@@ -122,8 +177,6 @@ export function TvPage() {
       room.lastOutcome.type === 'CORRECT'
     ) {
       playCorrectAnswer();
-    } else if (room.wrongAnswerNonce > prev.wrongAnswerNonce) {
-      playWrongAnswer();
     } else if (room.status === 'FINISHED' && prev.status !== 'FINISHED') {
       playPodiumFinale();
     }
@@ -150,11 +203,31 @@ export function TvPage() {
     [room],
   );
 
+  async function handleRefresh() {
+    setRefreshing(true);
+    setActionError(null);
+    setSyncError(null);
+    try {
+      const reloaded = await checkForAppUpdateAndReload(true);
+      if (reloaded) return;
+      await resyncRoom(roomCode);
+    } catch (err) {
+      console.error('[TvPage] Błąd odświeżania stanu pokoju:', err);
+      setSyncError(err instanceof Error ? err.message : 'Nie udało się odświeżyć stanu pokoju.');
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   if (room === undefined) {
     return (
-      <div className="studio-bg flex h-screen items-center justify-center text-2xl text-slate-300">
-        Łączenie z pokojem <span className="ml-2 font-bold text-amber-400">{roomCode}</span>...
-      </div>
+      <RoomLoadingScreen
+        title="Łączenie z pokojem"
+        roomCode={roomCode}
+        error={syncError}
+        retrying={refreshing}
+        onRetry={() => void handleRefresh()}
+      />
     );
   }
 
@@ -162,18 +235,23 @@ export function TvPage() {
     return <RoomNotFound code={roomCode} />;
   }
 
-  if (isRoomExpired(room)) {
+  if (isExpired) {
     return <RoomNotFound code={roomCode} expired />;
   }
 
   const joinUrl = `${window.location.origin}/?room=${room.code}&v=${APP_VERSION}`;
   const currentCategory = getCategoryMeta(room.currentCategoryId);
   const currentQuestion = getQuestionById(room.currentQuestionId);
+  const isMissingQuestion = Boolean(room.currentQuestionId && !currentQuestion);
   const pickerPlayer = room.categoryPickerId ? room.players[room.categoryPickerId] : null;
   const activeBuzzerPlayer = room.activeBuzzerId ? room.players[room.activeBuzzerId] : null;
   const participantsList = Object.values(room.players).sort((a, b) => a.joinedAt - b.joinedAt);
 
   function handleToggleSound() {
+    if (soundOn && !audioUnlocked) {
+      void unlockAudio();
+      return;
+    }
     const next = toggleSound();
     setSoundOn(next);
   }
@@ -181,7 +259,12 @@ export function TvPage() {
   async function handleRoundsChange(rounds: number) {
     if (!room || room.status !== 'LOBBY') return;
     setActionError(null);
-    await updateLobbySettings(room.code, { totalRounds: rounds });
+    try {
+      await updateLobbySettings(room.code, { totalRounds: rounds });
+    } catch (err) {
+      console.error('[TvPage] Błąd zmiany liczby rund:', err);
+      setActionError(err instanceof Error ? err.message : 'Nie udało się zmienić liczby rund.');
+    }
   }
 
   async function handleToggleCategory(catId: CategoryId) {
@@ -191,18 +274,11 @@ export function TvPage() {
     const next = exists
       ? room.activeCategories.filter((id) => id !== catId)
       : [...room.activeCategories, catId];
-    await updateLobbySettings(room.code, { activeCategories: next });
-  }
-
-  async function handleRefresh() {
-    setRefreshing(true);
     try {
-      const reloaded = await checkForAppUpdateAndReload(true);
-      if (reloaded) return;
-      const fresh = await forceRefreshRoom(roomCode);
-      setRoom(fresh);
-    } finally {
-      setRefreshing(false);
+      await updateLobbySettings(room.code, { activeCategories: next });
+    } catch (err) {
+      console.error('[TvPage] Błąd przełączania kategorii:', err);
+      setActionError(err instanceof Error ? err.message : 'Nie udało się zapisać kategorii.');
     }
   }
 
@@ -213,6 +289,7 @@ export function TvPage() {
       await closeRoom(room.code);
       navigate('/');
     } catch (err) {
+      console.error('[TvPage] Błąd zamykania pokoju:', err);
       setActionError(err instanceof Error ? err.message : 'Nie udało się zamknąć pokoju.');
     } finally {
       setBusy(false);
@@ -226,6 +303,7 @@ export function TvPage() {
     try {
       await restartGameInRoom(room);
     } catch (err) {
+      console.error('[TvPage] Błąd resetowania gry:', err);
       setActionError(err instanceof Error ? err.message : 'Nie udało się zresetować gry.');
     } finally {
       setBusy(false);
@@ -233,7 +311,7 @@ export function TvPage() {
   }
 
   return (
-    <div className="studio-bg flex min-h-screen flex-col px-6 py-4 lg:h-screen lg:overflow-hidden lg:px-10 lg:py-5">
+    <div className="studio-bg flex min-h-[100dvh] flex-col px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] lg:h-[100dvh] lg:overflow-hidden lg:px-10 lg:py-5">
       {/* Pasek nagłówka TV */}
       <header className="mb-4 flex shrink-0 items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -248,24 +326,34 @@ export function TvPage() {
             {room.code}
           </span>
           <span
-            className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold sm:inline-flex ${
+            className={`hidden items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1 text-xs font-semibold sm:inline-flex ${
               connectionStatus === 'live'
                 ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300'
-                : 'border-amber-300/35 bg-amber-300/10 text-[#FCE39D]'
+                : connectionStatus === 'offline'
+                  ? 'border-rose-400/40 bg-rose-500/15 text-rose-200'
+                  : 'border-amber-300/35 bg-amber-300/10 text-[#FCE39D]'
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                connectionStatus === 'live' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'animate-pulse bg-[#F5C563]'
+                connectionStatus === 'live'
+                  ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                  : connectionStatus === 'offline'
+                    ? 'bg-rose-400'
+                    : 'animate-pulse bg-[#F5C563]'
               }`}
             />
-            {connectionStatus === 'live' ? 'Na żywo' : 'Synchronizacja...'}
+            {connectionStatus === 'live'
+              ? 'Na żywo'
+              : connectionStatus === 'offline'
+                ? 'Offline'
+                : 'Synchronizacja...'}
           </span>
-          <span className="hidden rounded-lg border border-amber-300/15 bg-slate-950/75 px-2 py-0.5 text-[11px] font-semibold text-slate-400 md:inline-block">
+          <span className="hidden whitespace-nowrap rounded-lg border border-amber-300/15 bg-slate-950/75 px-2 py-0.5 text-[11px] font-semibold text-slate-400 md:inline-block">
             {APP_VERSION}
           </span>
           {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
-            <span className="rounded-xl border border-amber-300/25 bg-slate-950/80 px-4 py-1 text-base font-semibold text-slate-200">
+            <span className="whitespace-nowrap rounded-xl border border-amber-300/25 bg-slate-950/80 px-4 py-1 text-base font-semibold text-slate-200">
               Runda <span className="font-bold text-[#F5C563]">{room.currentRound}</span> /{' '}
               {room.totalRounds}
             </span>
@@ -274,7 +362,7 @@ export function TvPage() {
 
         <div className="flex items-center gap-3">
           {room.hostName && (
-            <div className="hidden items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-1.5 text-sm font-medium text-[#FCE39D] md:flex">
+            <div className="hidden items-center gap-2 whitespace-nowrap rounded-xl border border-amber-300/30 bg-amber-300/10 px-3.5 py-1.5 text-sm font-medium text-[#FCE39D] md:flex">
               <Mic className="h-4 w-4 text-[#F5C563]" />
               Prowadzący: <span className="font-bold text-white">{room.hostName}</span>
             </div>
@@ -282,24 +370,31 @@ export function TvPage() {
           <button
             type="button"
             onClick={handleToggleSound}
-            className={`flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold transition ${
-              soundOn
+            title={
+              soundOn && !audioUnlocked
+                ? 'Przeglądarka wstrzymała dźwięk — kliknij, aby odblokować'
+                : undefined
+            }
+            className={`flex cursor-pointer touch-manipulation select-none items-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-bold transition ${
+              soundOn && audioUnlocked
                 ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-                : 'border-amber-300/15 bg-slate-950/80 text-slate-400 hover:text-slate-200'
+                : soundOn
+                  ? 'border-amber-300/50 bg-amber-300/15 text-[#FCE39D] hover:bg-amber-300/25'
+                  : 'border-amber-300/15 bg-slate-950/80 text-slate-400 hover:text-slate-200'
             }`}
           >
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-            Dźwięk: {soundOn ? 'WŁ' : 'WYŁ'}
+            {soundOn ? (audioUnlocked ? 'Dźwięk: WŁ' : 'Odblokuj dźwięk') : 'Dźwięk: WYŁ'}
           </button>
           <button
             type="button"
             disabled={refreshing}
             onClick={handleRefresh}
             title="Odśwież stan pokoju i sprawdź aktualizacje"
-            className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300/20 bg-slate-950/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-300/40 disabled:opacity-50"
+            className="flex cursor-pointer touch-manipulation select-none items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/20 bg-slate-950/80 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-300/40 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            <span className="hidden xl:inline">Odśwież</span>
+            <span className="hidden xl:inline">Odśwież stan pokoju</span>
           </button>
           <button
             type="button"
@@ -313,6 +408,14 @@ export function TvPage() {
           </button>
         </div>
       </header>
+
+      <ConnectionBanner
+        status={connectionStatus}
+        error={syncError}
+        refreshing={refreshing}
+        onRefresh={() => void handleRefresh()}
+        className="mb-3 shrink-0"
+      />
 
       {actionError && (
         <div className="mb-3 shrink-0 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-center text-sm font-semibold text-rose-200">
@@ -630,7 +733,10 @@ export function TvPage() {
                 {/* Duża treść pytania czytelna z kanapy */}
                 <div className="my-auto flex flex-col items-center justify-center py-4 text-center">
                   <p className="font-display max-w-4xl text-4xl font-bold leading-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)] xl:text-5xl">
-                    {currentQuestion?.question ?? 'Ładowanie pytania...'}
+                    {currentQuestion?.question ??
+                      (isMissingQuestion
+                        ? 'Nie znaleziono treści pytania w tej wersji aplikacji. Kliknij „Odśwież stan pokoju”.'
+                        : 'Ładowanie pytania...')}
                   </p>
                 </div>
 

@@ -1,18 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Crown, Lock, LogOut, RefreshCw, Sparkles, Trophy, Zap } from 'lucide-react';
+import { ConnectionBanner } from '../components/ConnectionBanner';
+import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
+import { useWakeLock } from '../hooks/useWakeLock';
 import {
-  forceRefreshRoom,
+  isPermanentRoomError,
   joinAsPlayer,
   pressBuzzerInRoom,
   removePlayerInRoom,
+  resyncRoom,
   subscribeToRoom,
+  type ConnectionStatus,
 } from '../services/roomService';
 import type { RoomDoc } from '../types/game';
+import { getEstimatedServerNow, checkForAppUpdateAndReload } from '../utils/appUpdate';
 import { getRankedPlayers, isRoomExpired } from '../utils/gameLogic';
-import { checkForAppUpdateAndReload } from '../utils/appUpdate';
-import { clearRoomSessionRole, getRoomSession } from '../utils/session';
+import {
+  clearAllRoomSessions,
+  getRoomSession,
+  restoreSessionFromLocalStorage,
+} from '../utils/session';
 import { APP_VERSION } from '../version';
 
 export function PlayPage() {
@@ -20,8 +29,13 @@ export function PlayPage() {
   const roomCode = code.toUpperCase();
   const navigate = useNavigate();
 
-  const session = useMemo(() => getRoomSession(roomCode), [roomCode]);
+  const session = useMemo(
+    () => getRoomSession(roomCode) ?? restoreSessionFromLocalStorage(roomCode, 'player'),
+    [roomCode],
+  );
   const [room, setRoom] = useState<RoomDoc | null | undefined>(undefined);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('syncing');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [isBuzzing, setIsBuzzing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +44,10 @@ export function PlayPage() {
   const reclaimingRef = useRef(false);
   const wasJoinedRef = useRef(false);
   const buzzLockRef = useRef(false);
+  const lastPointerBuzzAtRef = useRef(0);
+
+  const isExpired = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
+  useWakeLock(Boolean(room && !isExpired));
 
   useEffect(() => {
     if (!session || session.role !== 'player') {
@@ -40,16 +58,18 @@ export function PlayPage() {
     const unsub = subscribeToRoom(
       roomCode,
       (data) => setRoom(data),
+      (status) => setConnectionStatus(status),
+      (err) => setSyncError(err ? err.message : null),
     );
     return unsub;
   }, [roomCode, session, navigate]);
 
   useEffect(() => {
-    if (!room || !session || leavingRef.current) return;
-    if (isRoomExpired(room)) {
-      clearRoomSessionRole(roomCode);
+    if (room === null || isExpired) {
+      clearAllRoomSessions(roomCode);
       return;
     }
+    if (!room || !session || leavingRef.current) return;
     const inRoom = Boolean(room.players[session.sessionId]);
     if (inRoom) {
       wasJoinedRef.current = true;
@@ -57,21 +77,31 @@ export function PlayPage() {
     }
     if (wasJoinedRef.current) {
       leavingRef.current = true;
-      clearRoomSessionRole(roomCode);
+      clearAllRoomSessions(roomCode);
       navigate(`/room/${roomCode}/join`, { replace: true });
       return;
     }
     if (!reclaimingRef.current) {
       reclaimingRef.current = true;
       void joinAsPlayer(roomCode, session.sessionId, session.nick)
-        .catch(() => {
-          navigate(`/room/${roomCode}/join`, { replace: true });
+        .catch((err) => {
+          console.error('[PlayPage] Błąd przywracania gracza w pokoju:', err);
+          if (isPermanentRoomError(err)) {
+            clearAllRoomSessions(roomCode);
+            navigate(`/room/${roomCode}/join`, { replace: true });
+          } else {
+            setError(
+              err instanceof Error
+                ? err.message
+                : 'Chwilowy problem z połączeniem. Kliknij „Odśwież stan pokoju”.',
+            );
+          }
         })
         .finally(() => {
           reclaimingRef.current = false;
         });
     }
-  }, [room, session, roomCode, navigate]);
+  }, [room, isExpired, session, roomCode, navigate]);
 
   // Wibracja telefonu w momencie wygrania buzzera
   useEffect(() => {
@@ -90,15 +120,35 @@ export function PlayPage() {
     }
   }, [room, session]);
 
+  async function handleRefresh() {
+    setRefreshing(true);
+    setError(null);
+    setSyncError(null);
+    try {
+      const reloaded = await checkForAppUpdateAndReload(true);
+      if (reloaded) return;
+      await resyncRoom(roomCode);
+    } catch (err) {
+      console.error('[PlayPage] Błąd odświeżania stanu pokoju:', err);
+      setSyncError(err instanceof Error ? err.message : 'Nie udało się odświeżyć stanu pokoju.');
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   if (!session || session.role !== 'player') {
     return null;
   }
 
   if (room === undefined) {
     return (
-      <div className="studio-bg flex h-[100dvh] items-center justify-center p-6 text-slate-300">
-        Łączenie z pokojem {roomCode}...
-      </div>
+      <RoomLoadingScreen
+        title="Łączenie z pokojem"
+        roomCode={roomCode}
+        error={syncError}
+        retrying={refreshing}
+        onRetry={() => void handleRefresh()}
+      />
     );
   }
 
@@ -106,7 +156,7 @@ export function PlayPage() {
     return <RoomNotFound code={roomCode} />;
   }
 
-  if (isRoomExpired(room)) {
+  if (isExpired) {
     return <RoomNotFound code={roomCode} expired />;
   }
 
@@ -128,8 +178,9 @@ export function PlayPage() {
     setError(null);
     try {
       await pressBuzzerInRoom(room.code, session.sessionId);
-    } catch {
-      // Transakcja rozstrzygnie wyścig atomowo
+    } catch (err) {
+      console.error('[PlayPage] Błąd zgłoszenia buzzera:', err);
+      setError(err instanceof Error ? err.message : 'Nie udało się wysłać zgłoszenia buzzera.');
     } finally {
       buzzLockRef.current = false;
       setIsBuzzing(false);
@@ -144,25 +195,13 @@ export function PlayPage() {
   async function handleExitRoom() {
     if (!session) return;
     leavingRef.current = true;
-    clearRoomSessionRole(roomCode);
+    clearAllRoomSessions(roomCode);
     try {
       await removePlayerInRoom(roomCode, session.sessionId);
-    } catch {
-      // Ignoruj błędy przy opuszczaniu pokoju
+    } catch (err) {
+      console.error('[PlayPage] Błąd podczas opuszczania pokoju:', err);
     } finally {
       navigate('/');
-    }
-  }
-
-  async function handleRefresh() {
-    setRefreshing(true);
-    try {
-      const reloaded = await checkForAppUpdateAndReload(true);
-      if (reloaded) return;
-      const fresh = await forceRefreshRoom(roomCode);
-      setRoom(fresh);
-    } finally {
-      setRefreshing(false);
     }
   }
 
@@ -209,7 +248,7 @@ export function PlayPage() {
   };
 
   return (
-    <div className="studio-bg flex h-[100dvh] select-none touch-manipulation flex-col overflow-hidden px-4 py-3.5">
+    <div className="studio-bg flex h-[100dvh] select-none touch-manipulation flex-col overflow-hidden px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-[max(0.875rem,env(safe-area-inset-top))]">
       {/* Górny pasek gracza */}
       <header className="mb-3 flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -218,7 +257,25 @@ export function PlayPage() {
             {myScore} pkt
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-white">{myNick}</p>
+            <div className="flex items-center gap-1.5">
+              <p className="truncate text-sm font-bold text-white">{myNick}</p>
+              <span
+                title={
+                  connectionStatus === 'live'
+                    ? 'Połączono na żywo'
+                    : connectionStatus === 'offline'
+                      ? 'Brak połączenia z internetem'
+                      : 'Synchronizacja...'
+                }
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  connectionStatus === 'live'
+                    ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                    : connectionStatus === 'offline'
+                      ? 'bg-rose-400'
+                      : 'animate-pulse bg-[#F5C563]'
+                }`}
+              />
+            </div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
               Pokój {room.code} • {APP_VERSION}
             </p>
@@ -230,8 +287,8 @@ export function PlayPage() {
             type="button"
             disabled={refreshing}
             onClick={handleRefresh}
-            aria-label="Odśwież"
-            title="Odśwież"
+            aria-label="Odśwież stan pokoju"
+            title="Odśwież stan pokoju"
             className="flex cursor-pointer items-center justify-center rounded-xl border border-amber-300/20 bg-slate-950/75 p-2 text-slate-200 active:scale-95 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
@@ -255,6 +312,14 @@ export function PlayPage() {
           </button>
         </div>
       </header>
+
+      <ConnectionBanner
+        status={connectionStatus}
+        error={syncError}
+        refreshing={refreshing}
+        onRefresh={() => void handleRefresh()}
+        className="mb-2 shrink-0"
+      />
 
       {error && (
         <div className="mb-2 shrink-0 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-center text-xs font-semibold text-rose-200">
@@ -327,22 +392,28 @@ export function PlayPage() {
             <span>Pozycja: #{myRank > 0 ? myRank : '-'}</span>
           </div>
 
-          <div className="flex flex-1 flex-col rounded-[2.25rem] border border-amber-300/15 bg-slate-950/60 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className="flex min-h-0 flex-1 flex-col rounded-[2.25rem] border border-amber-300/15 bg-slate-950/60 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
             <button
               type="button"
               disabled={buzzTheme !== 'green' || isBuzzing}
               onPointerDown={(e) => {
+                if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
                 if (buzzTheme === 'green') {
+                  lastPointerBuzzAtRef.current = Date.now();
                   e.preventDefault();
                   void handleBuzz();
                 }
               }}
               onClick={() => {
+                // Pomijaj syntetyczny click bezpośrednio po onPointerDown (klawiatura nie wywołuje pointerdown)
+                if (Date.now() - lastPointerBuzzAtRef.current < 700) {
+                  return;
+                }
                 if (buzzTheme === 'green') {
                   void handleBuzz();
                 }
               }}
-              className={`prime-led-ring flex flex-1 flex-col items-center justify-center rounded-[1.85rem] border-2 p-6 text-center transition ${buzzButtonStyles[buzzTheme]}`}
+              className={`prime-led-ring relative z-10 flex min-h-0 flex-1 touch-manipulation select-none flex-col items-center justify-center rounded-[1.85rem] border-2 p-6 text-center transition ${buzzButtonStyles[buzzTheme]}`}
             >
               <Zap
                 className={`mb-4 h-20 w-20 ${
