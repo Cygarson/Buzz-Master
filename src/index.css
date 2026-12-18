@@ -25,6 +25,15 @@
     linear-gradient(180deg, #050814 0%, #0b132b 52%, #070c1e 100%);
 }
 
+.studio-bg-2x {
+  background-color: #050814;
+  background-image:
+    radial-gradient(ellipse 80% 56% at 50% -6%, rgba(245, 197, 99, 0.38), transparent 68%),
+    radial-gradient(ellipse 46% 40% at 14% 20%, rgba(245, 158, 11, 0.18), transparent 62%),
+    radial-gradient(ellipse 46% 40% at 88% 20%, rgba(252, 227, 157, 0.16), transparent 62%),
+    linear-gradient(180deg, #090b18 0%, #15142b 52%, #070c1e 100%);
+}
+
 .studio-card {
   background: linear-gradient(180deg, rgba(13, 21, 46, 0.84) 0%, rgba(7, 11, 26, 0.9) 100%);
   backdrop-filter: blur(20px);
@@ -66,6 +75,31 @@
   border-radius: 9999px;
   background: linear-gradient(90deg, transparent, #fce39d, #f5c563, #fce39d, transparent);
   opacity: 0.9;
+  pointer-events: none;
+}
+
+.prime-stage-2x {
+  position: relative;
+  background: linear-gradient(160deg, rgba(245, 197, 99, 0.18) 0%, rgba(16, 22, 46, 0.94) 54%, rgba(7, 11, 26, 0.97) 100%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(245, 197, 99, 0.65);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.68),
+    0 0 46px rgba(245, 197, 99, 0.22),
+    inset 0 1px 0 rgba(252, 227, 157, 0.4);
+}
+
+.prime-stage-2x::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: -1px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #fef3c7, #f5c563, #fef3c7, transparent);
+  opacity: 0.98;
   pointer-events: none;
 }
 

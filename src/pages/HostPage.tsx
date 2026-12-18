@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Dices,
   Eye,
+  Flame,
   LogOut,
   Mic,
   Minus,
@@ -15,6 +16,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Target,
   Unlock,
   Users,
   UserX,
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConnectionBanner } from '../components/ConnectionBanner';
+import { LifeLamps } from '../components/LifeLamps';
 import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
 import { ALL_QUESTIONS, CATEGORIES, getCategoryMeta, getQuestionById } from '../data/questionsLoader';
@@ -41,6 +44,8 @@ import {
   revealNoWinnerInRoom,
   selectCategoryInRoom,
   selectRandomCategoryByHost,
+  selectRandomTargetByHost,
+  selectTargetPlayerInRoom,
   startGameInRoom,
   subscribeToRoom,
   unlockBuzzersInRoom,
@@ -48,13 +53,17 @@ import {
 } from '../services/roomService';
 import type { CategoryId, GameStatus, RoomDoc } from '../types/game';
 import {
+  POINTS_1Z10_WRONG,
   POINTS_CORRECT,
   POINTS_WRONG,
   areAllPlayersBlocked,
-  getRankedPlayers,
+  getAlivePlayers,
+  getRankedPlayersForRoom,
   getRemainingCountsByCategory,
+  isOneOfTenMode,
   isRoomExpired,
   validateLobbyStart,
+  willFinishAfterReveal,
 } from '../utils/gameLogic';
 import { checkForAppUpdateAndReload, getEstimatedServerNow } from '../utils/appUpdate';
 import {
@@ -204,9 +213,20 @@ export function HostPage() {
   const pickerPlayer = room.categoryPickerId ? room.players[room.categoryPickerId] : null;
   const activeBuzzerPlayer = room.activeBuzzerId ? room.players[room.activeBuzzerId] : null;
   const activeCategoriesMeta = CATEGORIES.filter((c) => room.activeCategories.includes(c.id));
-  const rankedPlayers = getRankedPlayers(room.players);
+  const rankedPlayers = getRankedPlayersForRoom(room);
   const allBlocked = areAllPlayersBlocked(room);
   const busyForCurrentState = pendingStatus === room.status;
+  const is1z10 = isOneOfTenMode(room);
+  const isThreeLives = is1z10 && Boolean(room.threeLives);
+  const isDoubleStake = is1z10 && room.questionMultiplier === 2;
+  const correctPoints = isDoubleStake ? POINTS_CORRECT * 2 : POINTS_CORRECT;
+  const otherAlivePlayers =
+    is1z10 && pickerPlayer
+      ? getAlivePlayers(room)
+          .filter((p) => p.id !== pickerPlayer.id)
+          .sort((a, b) => a.joinedAt - b.joinedAt)
+      : [];
+  const finishesAfterReveal = willFinishAfterReveal(room, ALL_QUESTIONS);
 
   async function runAction(expectedStatus: GameStatus | null, fn: () => Promise<void>) {
     setError(null);
@@ -286,6 +306,7 @@ export function HostPage() {
               className="text-xs font-semibold uppercase tracking-wider text-[#FCE39D]"
             >
               {room.code}
+              {is1z10 ? ' · 1 z 10' : ''}
             </p>
           </div>
         </div>
@@ -351,6 +372,11 @@ export function HostPage() {
                 <strong className="text-white">{rankedPlayers.length}</strong> graczy ·{' '}
                 <strong className="text-[#FCE39D]">{room.totalRounds}</strong> rund
               </p>
+              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-xs font-bold text-[#FCE39D]">
+                {is1z10 ? <Target className="h-3.5 w-3.5" /> : <Zap className="h-3.5 w-3.5" />}
+                {is1z10 ? '1 z 10' : 'Va Banque'}
+                {isThreeLives ? ' · 3 szanse' : ''}
+              </div>
 
               {rankedPlayers.length > 0 && (
                 <div className="mt-4 flex flex-wrap justify-center gap-1.5">
@@ -385,7 +411,78 @@ export function HostPage() {
           </div>
         )}
 
-        {room.status === 'CATEGORY_SELECT' && (
+        {room.status === 'CATEGORY_SELECT' && is1z10 && (
+          <div className="flex flex-1 flex-col gap-3">
+            <div className="prime-stage rounded-2xl px-4 py-3 text-center">
+              <p className="font-display text-base font-bold text-white">
+                <span className="text-cyan-300">
+                  {room.currentRound} / {room.totalRounds}
+                </span>{' '}
+                · Wybiera{' '}
+                <span className="text-[#F5C563]">{pickerPlayer?.name ?? 'Gracz'}</span>
+              </p>
+            </div>
+
+            {pickerPlayer && (
+              <button
+                type="button"
+                disabled={busyForCurrentState}
+                onClick={() =>
+                  void runAction('CATEGORY_SELECT', () =>
+                    selectTargetPlayerInRoom(room, pickerPlayer.id),
+                  )
+                }
+                className="prime-btn-gold flex w-full cursor-pointer touch-manipulation select-none items-center justify-between rounded-2xl px-5 py-4 text-left font-black transition active:scale-[0.98] disabled:opacity-50"
+              >
+                <span className="font-display inline-flex items-center gap-2 text-lg">
+                  <Flame className="h-5 w-5 fill-current" />
+                  Na siebie
+                </span>
+                <span className="font-display text-xl">2×</span>
+              </button>
+            )}
+
+            {otherAlivePlayers.length > 0 && (
+              <div
+                className={`grid gap-2 ${otherAlivePlayers.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}
+              >
+                {otherAlivePlayers.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={busyForCurrentState}
+                    onClick={() =>
+                      void runAction('CATEGORY_SELECT', () => selectTargetPlayerInRoom(room, p.id))
+                    }
+                    className="flex cursor-pointer touch-manipulation select-none items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/80 px-3.5 py-3.5 text-left transition hover:border-amber-300/50 active:scale-[0.97] disabled:opacity-50"
+                  >
+                    <div className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-white">{p.name}</span>
+                      {isThreeLives && <LifeLamps player={p} className="mt-1" />}
+                    </div>
+                    <span className="shrink-0 rounded-lg border border-white/10 bg-slate-900 px-2 py-0.5 text-xs font-bold tabular-nums text-slate-300">
+                      {p.score}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={busyForCurrentState}
+              onClick={() =>
+                void runAction('CATEGORY_SELECT', () => selectRandomTargetByHost(room))
+              }
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-300/15 px-4 py-3 text-sm font-bold text-[#FCE39D] transition active:scale-[0.98] disabled:opacity-50"
+            >
+              <Dices className="h-4 w-4" />
+              Losuj
+            </button>
+          </div>
+        )}
+
+        {room.status === 'CATEGORY_SELECT' && !is1z10 && (
           <div className="flex flex-1 flex-col gap-3">
             <div className="prime-stage rounded-2xl px-4 py-3 text-center">
               <p className="font-display text-base font-bold text-white">
@@ -468,19 +565,36 @@ export function HostPage() {
                   {currentCategory.shortName}
                 </span>
               )}
-              <span className="rounded-xl border border-amber-300/20 bg-slate-950/80 px-3 py-1.5 text-xs font-bold text-[#FCE39D]">
-                {room.currentRound} / {room.totalRounds}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {isDoubleStake && room.status === 'BUZZED' && (
+                  <span className="prime-btn-gold inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-black">
+                    <Flame className="h-3.5 w-3.5 fill-current" />
+                    2×
+                  </span>
+                )}
+                <span className="rounded-xl border border-amber-300/20 bg-slate-950/80 px-3 py-1.5 text-xs font-bold text-[#FCE39D]">
+                  {room.currentRound} / {room.totalRounds}
+                </span>
+              </div>
             </div>
 
             {/* BUZZED: Zgłoszenie gracza i przyciski Dobrze/Źle od razu na samej górze */}
             {room.status === 'BUZZED' && (
               <div className="flex flex-col gap-2.5">
-                <div className="studio-card-gold flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-center">
-                  <Zap className="h-6 w-6 fill-[#F5C563] text-[#F5C563]" />
+                <div
+                  className={`${
+                    isDoubleStake ? 'prime-stage-2x' : 'studio-card-gold'
+                  } flex items-center justify-center gap-2.5 rounded-2xl px-4 py-3 text-center`}
+                >
+                  {is1z10 ? (
+                    <Mic className="h-6 w-6 text-[#F5C563]" />
+                  ) : (
+                    <Zap className="h-6 w-6 fill-[#F5C563] text-[#F5C563]" />
+                  )}
                   <p className="font-display text-3xl font-black text-white">
                     {activeBuzzerPlayer?.name ?? 'Gracz'}
                   </p>
+                  {isThreeLives && activeBuzzerPlayer && <LifeLamps player={activeBuzzerPlayer} />}
                 </div>
 
                 <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 px-4 py-3">
@@ -501,7 +615,7 @@ export function HostPage() {
                   >
                     <CheckCircle2 className="h-7 w-7" />
                     <span className="text-base">Dobrze</span>
-                    <span className="text-xs font-bold opacity-85">{`+${POINTS_CORRECT} pkt`}</span>
+                    <span className="text-xs font-bold opacity-85">{`+${correctPoints} pkt`}</span>
                   </button>
 
                   <button
@@ -512,7 +626,13 @@ export function HostPage() {
                   >
                     <XCircle className="h-7 w-7" />
                     <span className="text-base">Źle</span>
-                    <span className="text-xs font-bold opacity-90">{`${POINTS_WRONG} pkt`}</span>
+                    <span className="text-xs font-bold opacity-90">
+                      {is1z10
+                        ? isThreeLives
+                          ? '-1 szansa'
+                          : `${POINTS_1Z10_WRONG} pkt`
+                        : `${POINTS_WRONG} pkt`}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -521,10 +641,20 @@ export function HostPage() {
             {/* REVEAL: Podsumowanie i przycisk DALEJ na samej górze */}
             {room.status === 'REVEAL' && (
               <div className="flex flex-col gap-2.5">
-                <div className="rounded-2xl border border-cyan-400/35 bg-cyan-500/10 px-4 py-2.5 text-center text-sm font-bold text-cyan-100">
+                <div
+                  className={`rounded-2xl border px-4 py-2.5 text-center text-sm font-bold ${
+                    room.lastOutcome.type === 'WRONG'
+                      ? 'border-rose-400/45 bg-rose-500/15 text-rose-100'
+                      : 'border-cyan-400/35 bg-cyan-500/10 text-cyan-100'
+                  }`}
+                >
                   {room.lastOutcome.type === 'CORRECT'
-                    ? `${room.lastOutcome.playerName} +${POINTS_CORRECT}`
-                    : 'Nikt nie trafił'}
+                    ? `${room.lastOutcome.playerName} +${room.lastOutcome.delta}`
+                    : room.lastOutcome.type === 'WRONG'
+                      ? `${room.lastOutcome.playerName} ${room.lastOutcome.delta}${
+                          isThreeLives ? ' · -1 szansa' : ''
+                        }`
+                      : 'Nikt nie trafił'}
                 </div>
 
                 <button
@@ -534,14 +664,23 @@ export function HostPage() {
                   className="prime-btn-gold flex w-full cursor-pointer touch-manipulation select-none flex-col items-center justify-center rounded-2xl px-6 py-4 active:scale-[0.98] disabled:opacity-50"
                 >
                   <span className="flex items-center gap-2 text-xl font-black">
-                    {room.currentRound >= room.totalRounds ? 'Podium' : 'Dalej'}
+                    {finishesAfterReveal ? 'Podium' : 'Dalej'}
                     <ArrowRight className="h-6 w-6" />
                   </span>
-                  {room.currentRound < room.totalRounds && pickerPlayer && (
-                    <span className="mt-0.5 text-xs font-bold opacity-80">
-                      Wybiera: {pickerPlayer.name}
-                    </span>
-                  )}
+                  {!finishesAfterReveal &&
+                    (is1z10 ? (
+                      <span className="mt-0.5 text-xs font-bold opacity-80">
+                        {room.lastOutcome.type === 'CORRECT' && pickerPlayer
+                          ? `Wybiera: ${pickerPlayer.name}`
+                          : 'Losowanie'}
+                      </span>
+                    ) : (
+                      pickerPlayer && (
+                        <span className="mt-0.5 text-xs font-bold opacity-80">
+                          Wybiera: {pickerPlayer.name}
+                        </span>
+                      )
+                    ))}
                 </button>
               </div>
             )}
@@ -623,7 +762,7 @@ export function HostPage() {
               </div>
             )}
 
-            {room.status === 'BUZZED' && (
+            {room.status === 'BUZZED' && !is1z10 && (
               <button
                 type="button"
                 disabled={busyForCurrentState}
@@ -700,7 +839,10 @@ export function HostPage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-white">{p.name}</p>
-                      <p className="text-xs tabular-nums text-slate-400">{p.score} pkt</p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs tabular-nums text-slate-400">{p.score} pkt</p>
+                        {isThreeLives && <LifeLamps player={p} />}
+                      </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button

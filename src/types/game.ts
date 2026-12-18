@@ -25,6 +25,10 @@ export interface Question {
   answer: string;
 }
 
+export type GameMode = 'va_banque' | 'jeden_z_dziesieciu';
+
+export type TurnAssignedBy = 'draw' | 'self' | 'pass';
+
 export type GameStatus =
   | 'LOBBY'
   | 'CATEGORY_SELECT'
@@ -39,6 +43,7 @@ export interface Player {
   name: string;
   score: number;
   joinedAt: number;
+  lives?: number;
 }
 
 export type OutcomeType = 'CORRECT' | 'WRONG' | 'NO_ONE' | null;
@@ -54,6 +59,10 @@ export interface LastOutcome {
 export interface RoomDoc {
   code: string;
   status: GameStatus;
+  gameMode?: GameMode;
+  threeLives?: boolean;
+  questionMultiplier?: 1 | 2;
+  turnAssignedBy?: TurnAssignedBy;
   hostId: string | null;
   hostName: string | null;
   players: Record<string, Player>;

@@ -1,11 +1,60 @@
 import { ALL_CATEGORY_IDS } from '../data/questionsLoader';
-import type { CategoryId, Player, Question, RoomDoc } from '../types/game';
+import type { CategoryId, GameMode, Player, Question, RoomDoc } from '../types/game';
 
 export const ROUND_OPTIONS = [5, 10, 20, 30, 50] as const;
 export const DEFAULT_ROUNDS = 20;
 export const POINTS_CORRECT = 1;
 export const POINTS_WRONG = -1;
+export const POINTS_1Z10_WRONG = 0;
+export const DEFAULT_LIVES = 3;
 export const ROOM_INACTIVE_TTL_MS = 2 * 60 * 60 * 1000;
+
+export function getRoomGameMode(room: Pick<RoomDoc, 'gameMode'>): GameMode {
+  return room.gameMode === 'jeden_z_dziesieciu' ? 'jeden_z_dziesieciu' : 'va_banque';
+}
+
+export function isOneOfTenMode(room: Pick<RoomDoc, 'gameMode'>): boolean {
+  return getRoomGameMode(room) === 'jeden_z_dziesieciu';
+}
+
+export function getPlayerLives(player: Pick<Player, 'lives'>): number {
+  return typeof player.lives === 'number' && Number.isFinite(player.lives)
+    ? Math.max(0, Math.floor(player.lives))
+    : DEFAULT_LIVES;
+}
+
+export function isPlayerEliminated(
+  player: Pick<Player, 'lives'>,
+  room: Pick<RoomDoc, 'gameMode' | 'threeLives'>,
+): boolean {
+  return isOneOfTenMode(room) && Boolean(room.threeLives) && getPlayerLives(player) <= 0;
+}
+
+export function getAlivePlayers(
+  room: Pick<RoomDoc, 'players' | 'gameMode' | 'threeLives'>,
+): Player[] {
+  const all = Object.values(room.players);
+  if (!isOneOfTenMode(room) || !room.threeLives) return all;
+  return all.filter((p) => getPlayerLives(p) > 0);
+}
+
+export function pickRandomAlivePlayerId(
+  room: Pick<RoomDoc, 'players' | 'gameMode' | 'threeLives'>,
+  excludeIds: string[] = [],
+  rng: () => number = Math.random,
+): string | null {
+  const aliveIds = getAlivePlayers(room)
+    .map((p) => p.id)
+    .sort();
+  if (aliveIds.length === 0) return null;
+
+  const excludeSet = new Set(excludeIds);
+  const eligible = aliveIds.filter((id) => !excludeSet.has(id));
+  const pool = eligible.length > 0 ? eligible : aliveIds;
+
+  const idx = Math.floor(rng() * pool.length);
+  return pool[Math.min(idx, pool.length - 1)];
+}
 
 export function isRoomExpired(
   room: Pick<RoomDoc, 'closed' | 'updatedAt'> | null | undefined,
@@ -53,6 +102,10 @@ export function createInitialRoom(code: string, now: number = Date.now()): RoomD
   return {
     code: code.toUpperCase(),
     status: 'LOBBY',
+    gameMode: 'va_banque',
+    threeLives: false,
+    questionMultiplier: 1,
+    turnAssignedBy: 'draw',
     hostId: null,
     hostName: null,
     players: {},
@@ -235,6 +288,23 @@ export function drawRandomAvailableCategory(
   return availableCats[Math.min(idx, availableCats.length - 1)];
 }
 
+function drawRandomQuestion(
+  activeCategories: CategoryId[],
+  usedQuestionIds: string[],
+  allQuestions: Question[],
+  rng: () => number = Math.random,
+): { categoryId: CategoryId; question: Question } | null {
+  const categoryId = drawRandomAvailableCategory(
+    activeCategories,
+    usedQuestionIds,
+    allQuestions,
+    rng,
+  );
+  if (!categoryId) return null;
+  const question = drawQuestionFromCategory(categoryId, usedQuestionIds, allQuestions, rng);
+  return { categoryId, question };
+}
+
 export function startGame(
   room: RoomDoc,
   allQuestions: Question[],
@@ -250,6 +320,47 @@ export function startGame(
     throw new Error(validation.reason ?? 'Nie można rozpocząć gry.');
   }
 
+  const emptyOutcome = {
+    type: null,
+    playerId: null,
+    playerName: null,
+    delta: 0,
+    timestamp: now,
+  } as const;
+
+  if (isOneOfTenMode(room)) {
+    const resetPlayers: Record<string, Player> = {};
+    for (const [id, player] of Object.entries(room.players)) {
+      resetPlayers[id] = {
+        ...player,
+        lives: DEFAULT_LIVES,
+      };
+    }
+
+    const firstPlayerId = pickRandomPlayerId(resetPlayers, [], rng);
+    const drawn = drawRandomQuestion(room.activeCategories, room.usedQuestionIds, allQuestions, rng);
+    if (!firstPlayerId || !drawn) {
+      throw new Error('Nie można rozpocząć gry — brak dostępnych pytań lub graczy.');
+    }
+
+    return {
+      ...room,
+      status: 'BUZZED',
+      players: resetPlayers,
+      currentRound: 1,
+      categoryPickerId: firstPlayerId,
+      currentCategoryId: drawn.categoryId,
+      currentQuestionId: drawn.question.id,
+      usedQuestionIds: [...room.usedQuestionIds, drawn.question.id],
+      activeBuzzerId: firstPlayerId,
+      blockedPlayerIds: [],
+      questionMultiplier: 1,
+      turnAssignedBy: 'draw',
+      lastOutcome: { ...emptyOutcome },
+      updatedAt: now,
+    };
+  }
+
   const pickerId = pickRandomPlayerId(room.players, [], rng);
 
   return {
@@ -261,6 +372,57 @@ export function startGame(
     currentQuestionId: null,
     activeBuzzerId: null,
     blockedPlayerIds: [],
+    questionMultiplier: 1,
+    turnAssignedBy: 'draw',
+    lastOutcome: { ...emptyOutcome },
+    updatedAt: now,
+  };
+}
+
+export function selectTargetPlayer(
+  room: RoomDoc,
+  targetPlayerId: string,
+  allQuestions: Question[],
+  rng: () => number = Math.random,
+  now: number = Date.now(),
+): RoomDoc {
+  if (!isOneOfTenMode(room)) {
+    throw new Error('Wybór kolejnego gracza dotyczy tylko trybu 1 z 10.');
+  }
+  if (room.status !== 'CATEGORY_SELECT') {
+    throw new Error('Wskazanie gracza jest możliwe tylko w trakcie wyboru.');
+  }
+  const target = room.players[targetPlayerId];
+  if (!target || isPlayerEliminated(target, room)) {
+    throw new Error('Wybrany gracz nie może teraz odpowiadać.');
+  }
+
+  const drawn = drawRandomQuestion(room.activeCategories, room.usedQuestionIds, allQuestions, rng);
+  if (!drawn) {
+    return {
+      ...room,
+      status: 'FINISHED',
+      currentCategoryId: null,
+      currentQuestionId: null,
+      activeBuzzerId: null,
+      blockedPlayerIds: [],
+      questionMultiplier: 1,
+      updatedAt: now,
+    };
+  }
+
+  const isSelf = targetPlayerId === room.categoryPickerId;
+
+  return {
+    ...room,
+    status: 'BUZZED',
+    currentCategoryId: drawn.categoryId,
+    currentQuestionId: drawn.question.id,
+    usedQuestionIds: [...room.usedQuestionIds, drawn.question.id],
+    activeBuzzerId: targetPlayerId,
+    blockedPlayerIds: [],
+    questionMultiplier: isSelf ? 2 : 1,
+    turnAssignedBy: isSelf ? 'self' : 'pass',
     lastOutcome: {
       type: null,
       playerId: null,
@@ -313,6 +475,9 @@ export function selectCategory(
 }
 
 export function unlockBuzzers(room: RoomDoc, now: number = Date.now()): RoomDoc {
+  if (isOneOfTenMode(room)) {
+    throw new Error('W trybie 1 z 10 nie używa się buzzerów.');
+  }
   if (room.status !== 'LOCKED') {
     throw new Error('Buzzery można odblokować tylko ze stanu LOCKED.');
   }
@@ -330,6 +495,9 @@ export function triggerBuzzer(
   playerId: string,
   now: number = Date.now(),
 ): RoomDoc {
+  if (isOneOfTenMode(room)) {
+    throw new Error('W trybie 1 z 10 nie używa się buzzerów.');
+  }
   if (room.status !== 'OPEN') {
     throw new Error('Buzzery nie są teraz otwarte.');
   }
@@ -362,6 +530,9 @@ export function markAnswerCorrect(room: RoomDoc, now: number = Date.now()): Room
     throw new Error('Aktywny gracz nie istnieje w liście graczy.');
   }
 
+  const points =
+    isOneOfTenMode(room) && room.questionMultiplier === 2 ? POINTS_CORRECT * 2 : POINTS_CORRECT;
+
   return {
     ...room,
     status: 'REVEAL',
@@ -370,14 +541,14 @@ export function markAnswerCorrect(room: RoomDoc, now: number = Date.now()): Room
       ...room.players,
       [winnerId]: {
         ...winner,
-        score: winner.score + POINTS_CORRECT,
+        score: winner.score + points,
       },
     },
     lastOutcome: {
       type: 'CORRECT',
       playerId: winnerId,
       playerName: winner.name,
-      delta: POINTS_CORRECT,
+      delta: points,
       timestamp: now,
     },
     updatedAt: now,
@@ -393,6 +564,39 @@ export function markAnswerWrong(room: RoomDoc, now: number = Date.now()): RoomDo
   const player = room.players[playerId];
   if (!player) {
     throw new Error('Aktywny gracz nie istnieje w liście graczy.');
+  }
+
+  if (isOneOfTenMode(room)) {
+    const updatedPlayer: Player = room.threeLives
+      ? {
+          ...player,
+          score: player.score + POINTS_1Z10_WRONG,
+          lives: Math.max(0, getPlayerLives(player) - 1),
+        }
+      : {
+          ...player,
+          score: player.score + POINTS_1Z10_WRONG,
+        };
+
+    return {
+      ...room,
+      status: 'REVEAL',
+      activeBuzzerId: null,
+      blockedPlayerIds: [],
+      wrongAnswerNonce: room.wrongAnswerNonce + 1,
+      players: {
+        ...room.players,
+        [playerId]: updatedPlayer,
+      },
+      lastOutcome: {
+        type: 'WRONG',
+        playerId,
+        playerName: player.name,
+        delta: POINTS_1Z10_WRONG,
+        timestamp: now,
+      },
+      updatedAt: now,
+    };
   }
 
   const blockedPlayerIds = room.blockedPlayerIds.includes(playerId)
@@ -481,6 +685,84 @@ export function advanceFromReveal(
     };
   }
 
+  if (isOneOfTenMode(room)) {
+    const totalPlayers = Object.keys(room.players).length;
+    const alive = getAlivePlayers(room);
+    if (alive.length === 0 || (room.threeLives && totalPlayers >= 2 && alive.length <= 1)) {
+      return {
+        ...room,
+        status: 'FINISHED',
+        currentCategoryId: null,
+        currentQuestionId: null,
+        activeBuzzerId: null,
+        blockedPlayerIds: [],
+        questionMultiplier: 1,
+        updatedAt: now,
+      };
+    }
+
+    const emptyOutcome = {
+      type: null,
+      playerId: null,
+      playerName: null,
+      delta: 0,
+      timestamp: now,
+    } as const;
+
+    if (
+      room.lastOutcome.type === 'CORRECT' &&
+      room.categoryPickerId &&
+      room.players[room.categoryPickerId] &&
+      !isPlayerEliminated(room.players[room.categoryPickerId], room)
+    ) {
+      return {
+        ...room,
+        status: 'CATEGORY_SELECT',
+        currentRound: room.currentRound + 1,
+        categoryPickerId: room.categoryPickerId,
+        currentCategoryId: null,
+        currentQuestionId: null,
+        activeBuzzerId: null,
+        blockedPlayerIds: [],
+        questionMultiplier: 1,
+        lastOutcome: { ...emptyOutcome },
+        updatedAt: now,
+      };
+    }
+
+    const excludeIds = room.lastOutcome.playerId ? [room.lastOutcome.playerId] : [];
+    const nextPlayerId = pickRandomAlivePlayerId(room, excludeIds, rng);
+    const drawn = drawRandomQuestion(room.activeCategories, room.usedQuestionIds, allQuestions, rng);
+    if (!nextPlayerId || !drawn) {
+      return {
+        ...room,
+        status: 'FINISHED',
+        currentCategoryId: null,
+        currentQuestionId: null,
+        activeBuzzerId: null,
+        blockedPlayerIds: [],
+        questionMultiplier: 1,
+        updatedAt: now,
+      };
+    }
+
+    return {
+      ...room,
+      status: 'BUZZED',
+      currentRound: room.currentRound + 1,
+      categoryPickerId: nextPlayerId,
+      currentCategoryId: drawn.categoryId,
+      currentQuestionId: drawn.question.id,
+      usedQuestionIds: [...room.usedQuestionIds, drawn.question.id],
+      activeBuzzerId: nextPlayerId,
+      blockedPlayerIds: [],
+      questionMultiplier: 1,
+      turnAssignedBy: 'draw',
+      lastOutcome: { ...emptyOutcome },
+      updatedAt: now,
+    };
+  }
+
   const validPickerId =
     room.categoryPickerId && room.players[room.categoryPickerId]
       ? room.categoryPickerId
@@ -534,6 +816,7 @@ export function resetGameForReplay(room: RoomDoc, now: number = Date.now()): Roo
     resetPlayers[id] = {
       ...player,
       score: 0,
+      lives: DEFAULT_LIVES,
     };
   }
 
@@ -548,6 +831,8 @@ export function resetGameForReplay(room: RoomDoc, now: number = Date.now()): Roo
     categoryPickerId: null,
     activeBuzzerId: null,
     blockedPlayerIds: [],
+    questionMultiplier: 1,
+    turnAssignedBy: 'draw',
     lastOutcome: {
       type: null,
       playerId: null,
@@ -569,6 +854,42 @@ export function getRankedPlayers(players: Record<string, Player>): Player[] {
   });
 }
 
+export function getRankedPlayersForRoom(
+  room: Pick<RoomDoc, 'players' | 'gameMode' | 'threeLives'>,
+): Player[] {
+  if (!isOneOfTenMode(room) || !room.threeLives) {
+    return getRankedPlayers(room.players);
+  }
+  return Object.values(room.players).sort((a, b) => {
+    const aAlive = getPlayerLives(a) > 0 ? 1 : 0;
+    const bAlive = getPlayerLives(b) > 0 ? 1 : 0;
+    if (bAlive !== aAlive) return bAlive - aAlive;
+    if (b.score !== a.score) return b.score - a.score;
+    const livesDiff = getPlayerLives(b) - getPlayerLives(a);
+    if (livesDiff !== 0) return livesDiff;
+    if (a.joinedAt !== b.joinedAt) return a.joinedAt - b.joinedAt;
+    return a.name.localeCompare(b.name, 'pl');
+  });
+}
+
+export function willFinishAfterReveal(room: RoomDoc, allQuestions: Question[]): boolean {
+  if (room.status !== 'REVEAL') return false;
+  const availableAfterRound = countAvailableQuestions(
+    room.activeCategories,
+    room.usedQuestionIds,
+    allQuestions,
+  );
+  if (room.currentRound >= room.totalRounds || availableAfterRound === 0) return true;
+  if (isOneOfTenMode(room)) {
+    const totalPlayers = Object.keys(room.players).length;
+    const alive = getAlivePlayers(room);
+    if (alive.length === 0 || (room.threeLives && totalPlayers >= 2 && alive.length <= 1)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function areAllPlayersBlocked(room: RoomDoc): boolean {
   const playerIds = Object.keys(room.players);
   if (playerIds.length === 0) return false;
@@ -588,6 +909,53 @@ export function removePlayerFromRoom(
   delete nextPlayers[playerId];
 
   const nextBlockedPlayerIds = room.blockedPlayerIds.filter((id) => id !== playerId);
+
+  if (isOneOfTenMode(room) && room.status !== 'LOBBY' && room.status !== 'FINISHED') {
+    const candidateRoom = { ...room, players: nextPlayers };
+    let nextStatus: RoomDoc['status'] = room.status;
+    let nextActiveBuzzerId = room.activeBuzzerId;
+    let nextCategoryPickerId = room.categoryPickerId;
+    let nextMultiplier = room.questionMultiplier ?? 1;
+    let nextAssignedBy = room.turnAssignedBy ?? 'draw';
+
+    if (room.status === 'BUZZED' && room.activeBuzzerId === playerId) {
+      const replacement = pickRandomAlivePlayerId(candidateRoom, [], rng);
+      if (replacement) {
+        nextActiveBuzzerId = replacement;
+        nextCategoryPickerId = replacement;
+        nextMultiplier = 1;
+        nextAssignedBy = 'draw';
+      } else {
+        nextStatus = 'FINISHED';
+        nextActiveBuzzerId = null;
+        nextCategoryPickerId = null;
+        nextMultiplier = 1;
+      }
+    } else if (room.status === 'CATEGORY_SELECT' && room.categoryPickerId === playerId) {
+      const replacement = pickRandomAlivePlayerId(candidateRoom, [], rng);
+      if (replacement) {
+        nextCategoryPickerId = replacement;
+      } else {
+        nextStatus = 'FINISHED';
+        nextCategoryPickerId = null;
+      }
+    } else if (room.categoryPickerId === playerId) {
+      nextCategoryPickerId = pickRandomAlivePlayerId(candidateRoom, [], rng);
+    }
+
+    return {
+      ...room,
+      status: nextStatus,
+      players: nextPlayers,
+      activeBuzzerId: nextActiveBuzzerId,
+      blockedPlayerIds: nextBlockedPlayerIds,
+      categoryPickerId: nextCategoryPickerId,
+      questionMultiplier: nextMultiplier,
+      turnAssignedBy: nextAssignedBy,
+      updatedAt: now,
+    };
+  }
+
   const wasActiveBuzzer = room.status === 'BUZZED' && room.activeBuzzerId === playerId;
   const nextStatus = wasActiveBuzzer ? 'OPEN' : room.status;
   const nextActiveBuzzerId = wasActiveBuzzer ? null : room.activeBuzzerId;

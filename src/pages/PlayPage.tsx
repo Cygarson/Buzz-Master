@@ -1,7 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeftRight, Crown, Lock, LogOut, RefreshCw, Sparkles, Trophy, Zap } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Crown,
+  Flame,
+  Lock,
+  LogOut,
+  Mic,
+  RefreshCw,
+  Sparkles,
+  Target,
+  Trophy,
+  Tv,
+  Zap,
+} from 'lucide-react';
 import { ConnectionBanner } from '../components/ConnectionBanner';
+import { LifeLamps } from '../components/LifeLamps';
 import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
 import { useWakeLock } from '../hooks/useWakeLock';
@@ -17,7 +31,12 @@ import {
 } from '../services/roomService';
 import type { RoomDoc } from '../types/game';
 import { getEstimatedServerNow, checkForAppUpdateAndReload } from '../utils/appUpdate';
-import { getRankedPlayers, isRoomExpired } from '../utils/gameLogic';
+import {
+  getRankedPlayersForRoom,
+  isOneOfTenMode,
+  isPlayerEliminated,
+  isRoomExpired,
+} from '../utils/gameLogic';
 import {
   clearAllRoomSessions,
   getRoomSession,
@@ -40,7 +59,7 @@ export function PlayPage() {
   const [isBuzzing, setIsBuzzing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const prevActiveBuzzerRef = useRef<string | null>(null);
+  const prevTurnKeyRef = useRef<string | null>(null);
   const leavingRef = useRef(false);
   const reclaimingRef = useRef(false);
   const wasJoinedRef = useRef(false);
@@ -104,16 +123,17 @@ export function PlayPage() {
     }
   }, [room, isExpired, session, roomCode, navigate]);
 
-  // Wibracja telefonu w momencie wygrania buzzera
+  // Wibracja telefonu w momencie wygrania buzzera lub otrzymania pytania w 1 z 10
   useEffect(() => {
     if (!room || !session) return;
-    const prevBuzzer = prevActiveBuzzerRef.current;
-    prevActiveBuzzerRef.current = room.activeBuzzerId;
+    const turnKey = `${room.status}:${room.currentRound}:${room.activeBuzzerId ?? ''}`;
+    const prevKey = prevTurnKeyRef.current;
+    prevTurnKeyRef.current = turnKey;
 
     if (
       room.status === 'BUZZED' &&
       room.activeBuzzerId === session.sessionId &&
-      prevBuzzer !== session.sessionId
+      prevKey !== turnKey
     ) {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(200);
@@ -166,8 +186,12 @@ export function PlayPage() {
   const myNick = me?.name ?? session.nick;
   const isPicker = room.categoryPickerId === session.sessionId;
   const pickerName = room.categoryPickerId ? room.players[room.categoryPickerId]?.name : null;
-  const rankedPlayers = getRankedPlayers(room.players);
+  const rankedPlayers = getRankedPlayersForRoom(room);
   const myRank = rankedPlayers.findIndex((p) => p.id === session.sessionId) + 1;
+  const is1z10 = isOneOfTenMode(room);
+  const isThreeLives = is1z10 && Boolean(room.threeLives);
+  const isDoubleStake = is1z10 && room.questionMultiplier === 2;
+  const isEliminated = Boolean(me && isPlayerEliminated(me, room));
 
   async function handleBuzz() {
     if (!room || !session || isBuzzing || buzzLockRef.current) return;
@@ -256,6 +280,7 @@ export function PlayPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <p className="truncate text-sm font-bold text-white">{myNick}</p>
+              {isThreeLives && me && <LifeLamps player={me} />}
               <span
                 title={
                   connectionStatus === 'live'
@@ -278,6 +303,7 @@ export function PlayPage() {
               className="text-xs font-semibold uppercase tracking-wider text-cyan-300"
             >
               {room.code}
+              {is1z10 ? ' · 1 z 10' : ''}
             </p>
           </div>
         </div>
@@ -335,30 +361,35 @@ export function PlayPage() {
           className="prime-stage flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center"
         >
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300 shadow-[0_0_24px_rgba(34,211,238,0.16)]">
-            <Zap className="h-8 w-8" />
+            {is1z10 ? <Target className="h-8 w-8" /> : <Zap className="h-8 w-8" />}
           </div>
           <h1 className="font-display text-2xl font-black text-white">Czekaj na start</h1>
           <div className="mt-4 rounded-full border border-white/10 bg-slate-950/80 px-4 py-1.5 text-xs font-semibold text-slate-300">
             <strong className="text-white">{rankedPlayers.length}</strong> graczy
+            {is1z10 ? ' · 1 z 10' : ''}
           </div>
           <p className="mt-6 text-xs text-slate-500">{APP_VERSION}</p>
         </main>
       )}
 
-      {/* WYBÓR KATEGORII (wybór słowny — klika Prowadzący) */}
+      {/* WYBÓR KATEGORII (Va Banque) LUB OSOBY (1 z 10) */}
       {room.status === 'CATEGORY_SELECT' && isPicker && (
         <main
           onPointerDown={() => nudgeRoomSync(roomCode)}
           className="studio-card-gold flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center"
         >
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-300/20 text-[#FCE39D]">
-            <Sparkles className="h-8 w-8" />
+            {is1z10 ? <Target className="h-8 w-8" /> : <Sparkles className="h-8 w-8" />}
           </div>
           <span className="text-xs font-bold tracking-wider text-[#FCE39D]">
             {room.currentRound} / {room.totalRounds}
           </span>
-          <h1 className="font-display mt-3 text-3xl font-black text-white">Wybierz kategorię</h1>
-          <p className="mt-2 text-sm text-amber-100/85">Powiedz na głos</p>
+          <h1 className="font-display mt-3 text-3xl font-black text-white">
+            {is1z10 ? 'Wskaż osobę' : 'Wybierz kategorię'}
+          </h1>
+          <p className="mt-2 text-sm text-amber-100/85">
+            {is1z10 ? 'Na siebie 2× lub inny' : 'Powiedz na głos'}
+          </p>
         </main>
       )}
 
@@ -367,21 +398,80 @@ export function PlayPage() {
           onPointerDown={() => nudgeRoomSync(roomCode)}
           className="prime-stage flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center"
         >
-          <Lock className="mb-3 h-12 w-12 text-[#F5C563]" />
-          <p className="text-xs font-bold tracking-wider text-slate-400">
-            {room.currentRound} / {room.totalRounds}
-          </p>
-          <h2 className="font-display mt-3 text-3xl font-black text-white">
-            <span className="text-[#F5C563]">{pickerName ?? 'Gracz'}</span> wybiera
-          </h2>
+          {isEliminated ? (
+            <>
+              <h2 className="font-display text-3xl font-black text-slate-300">Brak szans</h2>
+              <p className="mt-2 text-sm text-slate-400">Oglądaj na TV</p>
+            </>
+          ) : (
+            <>
+              <Lock className="mb-3 h-12 w-12 text-[#F5C563]" />
+              <p className="text-xs font-bold tracking-wider text-slate-400">
+                {room.currentRound} / {room.totalRounds}
+              </p>
+              <h2 className="font-display mt-3 text-3xl font-black text-white">
+                <span className="text-[#F5C563]">{pickerName ?? 'Gracz'}</span> wybiera
+              </h2>
+            </>
+          )}
         </main>
       )}
 
-      {/* OGROMNY PRZYCISK BUZZ */}
-      {(room.status === 'LOCKED' ||
-        room.status === 'OPEN' ||
-        room.status === 'BUZZED' ||
-        room.status === 'REVEAL') && (
+      {/* TRYB 1 Z 10 — BEZ BUZZERA */}
+      {is1z10 && (room.status === 'BUZZED' || room.status === 'REVEAL') && (
+        <main
+          onPointerDown={() => nudgeRoomSync(roomCode)}
+          className="flex min-h-0 flex-1 flex-col gap-3"
+        >
+          <div className="flex shrink-0 items-center justify-between px-1 text-xs font-semibold text-slate-400">
+            <span>
+              <strong className="text-[#FCE39D]">{room.currentRound}</strong> / {room.totalRounds}
+            </span>
+            <span>#{myRank > 0 ? myRank : '-'}</span>
+          </div>
+
+          {isEliminated ? (
+            <div className="prime-stage flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-center">
+              <h2 className="font-display text-3xl font-black text-slate-300">Brak szans</h2>
+              <p className="mt-2 text-sm text-slate-400">Oglądaj na TV</p>
+            </div>
+          ) : room.status === 'BUZZED' && isMyBuzzer ? (
+            <div
+              className={`${
+                isDoubleStake ? 'prime-stage-2x animate-buzzer-gold' : 'studio-card-gold animate-buzzer-gold'
+              } flex flex-1 flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center`}
+            >
+              {isDoubleStake && (
+                <span className="prime-btn-gold inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-lg font-black">
+                  <Flame className="h-5 w-5 fill-current" />
+                  2×
+                </span>
+              )}
+              <Mic className="h-16 w-16 text-[#F5C563]" />
+              <h2 className="font-display text-4xl font-black text-white">Odpowiadasz</h2>
+            </div>
+          ) : room.status === 'BUZZED' ? (
+            <div className="prime-stage flex flex-1 flex-col items-center justify-center gap-2 rounded-3xl p-6 text-center">
+              <h2 className="font-display text-4xl font-black text-white">{otherBuzzerName}</h2>
+              <p className="text-sm font-semibold text-slate-400">
+                odpowiada{isDoubleStake ? ' · 2×' : ''}
+              </p>
+            </div>
+          ) : (
+            <div className="prime-stage flex flex-1 flex-col items-center justify-center gap-3 rounded-3xl p-6 text-center">
+              <Tv className="h-12 w-12 text-slate-400" />
+              <h2 className="font-display text-2xl font-black text-slate-200">Odpowiedź na TV</h2>
+            </div>
+          )}
+        </main>
+      )}
+
+      {/* OGROMNY PRZYCISK BUZZ (Va Banque) */}
+      {!is1z10 &&
+        (room.status === 'LOCKED' ||
+          room.status === 'OPEN' ||
+          room.status === 'BUZZED' ||
+          room.status === 'REVEAL') && (
         <main className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex shrink-0 items-center justify-between px-1 text-xs font-semibold text-slate-400">
             <span>

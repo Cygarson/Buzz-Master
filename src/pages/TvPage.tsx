@@ -4,12 +4,14 @@ import { QRCodeSVG } from 'qrcode.react';
 import {
   Check,
   Crown,
+  Flame,
   Lock,
   Medal,
   Mic,
   Power,
   RefreshCw,
   RotateCcw,
+  Target,
   Trophy,
   Unlock,
   Users,
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConnectionBanner } from '../components/ConnectionBanner';
+import { LifeLamps } from '../components/LifeLamps';
 import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
 import {
@@ -37,14 +40,17 @@ import {
   type ConnectionStatus,
 } from '../services/roomService';
 import { APP_VERSION } from '../version';
-import type { CategoryId, RoomDoc } from '../types/game';
+import type { CategoryId, GameMode, RoomDoc } from '../types/game';
 import {
-  POINTS_CORRECT,
   POINTS_WRONG,
   ROUND_OPTIONS,
-  getRankedPlayers,
+  getAlivePlayers,
+  getPlayerLives,
+  getRankedPlayersForRoom,
   getRemainingCountsByCategory,
   getTotalCountsByCategory,
+  isOneOfTenMode,
+  isPlayerEliminated,
   isRoomExpired,
   validateLobbyStart,
 } from '../utils/gameLogic';
@@ -79,9 +85,12 @@ export function TvPage() {
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [drawRollName, setDrawRollName] = useState<string | null>(null);
 
   const prevRoomRef = useRef<RoomDoc | null>(null);
   const missingQuestionCheckedRef = useRef<string | null>(null);
+  const hasSeenRoomForRollRef = useRef(false);
+  const lastRolledKeyRef = useRef<string | null>(null);
 
   const isExpired = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
   useWakeLock(Boolean(room && !isExpired));
@@ -157,6 +166,7 @@ export function TvPage() {
       playWrongAnswer();
     }
 
+    const is1z10 = isOneOfTenMode(room);
     if (
       room.status === 'LOCKED' &&
       (prev.status !== 'LOCKED' || prev.currentQuestionId !== room.currentQuestionId)
@@ -167,9 +177,14 @@ export function TvPage() {
     } else if (
       room.status === 'BUZZED' &&
       (prev.status !== 'BUZZED' ||
+        prev.currentQuestionId !== room.currentQuestionId ||
         (room.activeBuzzerId && room.activeBuzzerId !== prev.activeBuzzerId))
     ) {
-      playBuzzerPress();
+      if (is1z10) {
+        playCategoryQuestion();
+      } else {
+        playBuzzerPress();
+      }
     } else if (
       room.status === 'REVEAL' &&
       prev.status !== 'REVEAL' &&
@@ -179,6 +194,54 @@ export function TvPage() {
     } else if (room.status === 'FINISHED' && prev.status !== 'FINISHED') {
       playPodiumFinale();
     }
+  }, [room]);
+
+  // Krótka lokalna animacja losowania gracza na TV w trybie 1 z 10 (bez dodatkowych zapisów w Firestore)
+  useEffect(() => {
+    if (!room || room.closed) {
+      setDrawRollName(null);
+      return;
+    }
+    if (!hasSeenRoomForRollRef.current) {
+      hasSeenRoomForRollRef.current = true;
+      lastRolledKeyRef.current = `${room.gameVersion}:${room.currentRound}:${room.currentQuestionId ?? ''}`;
+      return;
+    }
+    if (
+      !isOneOfTenMode(room) ||
+      room.status !== 'BUZZED' ||
+      room.turnAssignedBy !== 'draw' ||
+      !room.currentQuestionId
+    ) {
+      setDrawRollName(null);
+      return;
+    }
+    const rollKey = `${room.gameVersion}:${room.currentRound}:${room.currentQuestionId}`;
+    if (lastRolledKeyRef.current === rollKey) return;
+    lastRolledKeyRef.current = rollKey;
+
+    const alive = getAlivePlayers(room);
+    if (alive.length <= 1) {
+      setDrawRollName(null);
+      return;
+    }
+
+    let tick = 0;
+    setDrawRollName(alive[0].name);
+    const intervalId = window.setInterval(() => {
+      tick += 1;
+      if (tick >= 5) {
+        window.clearInterval(intervalId);
+        setDrawRollName(null);
+        return;
+      }
+      setDrawRollName(alive[tick % alive.length].name);
+    }, 140);
+
+    return () => {
+      window.clearInterval(intervalId);
+      setDrawRollName(null);
+    };
   }, [room]);
 
   const totalCounts = useMemo(() => getTotalCountsByCategory(ALL_QUESTIONS), []);
@@ -193,7 +256,7 @@ export function TvPage() {
   }, [room, totalCounts]);
 
   const rankedPlayers = useMemo(
-    () => (room ? getRankedPlayers(room.players) : []),
+    () => (room ? getRankedPlayersForRoom(room) : []),
     [room],
   );
 
@@ -245,6 +308,45 @@ export function TvPage() {
   const pickerPlayer = room.categoryPickerId ? room.players[room.categoryPickerId] : null;
   const activeBuzzerPlayer = room.activeBuzzerId ? room.players[room.activeBuzzerId] : null;
   const participantsList = Object.values(room.players).sort((a, b) => a.joinedAt - b.joinedAt);
+  const is1z10 = isOneOfTenMode(room);
+  const isThreeLives = is1z10 && Boolean(room.threeLives);
+  const isDoubleStake =
+    is1z10 &&
+    (room.status === 'BUZZED' || room.status === 'REVEAL') &&
+    room.questionMultiplier === 2 &&
+    !drawRollName;
+  const otherAlivePlayers =
+    is1z10 && pickerPlayer
+      ? getAlivePlayers(room)
+          .filter((p) => p.id !== pickerPlayer.id)
+          .sort((a, b) => a.joinedAt - b.joinedAt)
+      : [];
+  const wrongOutcomePlayer =
+    room.lastOutcome.type === 'WRONG' && room.lastOutcome.playerId
+      ? room.players[room.lastOutcome.playerId]
+      : null;
+
+  async function handleModeChange(mode: GameMode) {
+    if (!room || room.status !== 'LOBBY') return;
+    setActionError(null);
+    try {
+      await updateLobbySettings(room.code, { gameMode: mode });
+    } catch (err) {
+      console.error('[TvPage] Błąd zmiany trybu gry:', err);
+      setActionError(err instanceof Error ? err.message : 'Nie udało się zmienić trybu gry.');
+    }
+  }
+
+  async function handleToggleThreeLives() {
+    if (!room || room.status !== 'LOBBY') return;
+    setActionError(null);
+    try {
+      await updateLobbySettings(room.code, { threeLives: !room.threeLives });
+    } catch (err) {
+      console.error('[TvPage] Błąd zmiany opcji 3 szanse:', err);
+      setActionError(err instanceof Error ? err.message : 'Nie udało się zapisać ustawienia.');
+    }
+  }
 
   function handleToggleSound() {
     if (soundOn && !audioUnlocked) {
@@ -310,7 +412,11 @@ export function TvPage() {
   }
 
   return (
-    <div className="studio-bg flex min-h-[100dvh] flex-col px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] lg:h-[100dvh] lg:overflow-hidden lg:px-10 lg:py-5">
+    <div
+      className={`${
+        isDoubleStake ? 'studio-bg-2x' : 'studio-bg'
+      } flex min-h-[100dvh] flex-col px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] transition-colors lg:h-[100dvh] lg:overflow-hidden lg:px-10 lg:py-5`}
+    >
       {/* Pasek nagłówka TV */}
       <header className="mb-4 flex shrink-0 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -343,9 +449,17 @@ export function TvPage() {
             {room.code}
           </span>
           {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
-            <span className="whitespace-nowrap rounded-xl border border-amber-300/25 bg-slate-950/80 px-3.5 py-1 text-base font-bold text-slate-200">
-              <span className="text-[#F5C563]">{room.currentRound}</span> / {room.totalRounds}
-            </span>
+            <>
+              <span className="whitespace-nowrap rounded-xl border border-amber-300/25 bg-slate-950/80 px-3.5 py-1 text-base font-bold text-slate-200">
+                <span className="text-[#F5C563]">{room.currentRound}</span> / {room.totalRounds}
+              </span>
+              {is1z10 && (
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/35 bg-amber-300/15 px-3 py-1 text-sm font-bold text-[#FCE39D]">
+                  <Target className="h-4 w-4 text-[#F5C563]" />
+                  1 z 10
+                </span>
+              )}
+            </>
           )}
         </div>
 
@@ -498,12 +612,59 @@ export function TvPage() {
             </div>
           </div>
 
-          {/* Prawa kolumna: Liczba rund + Kategorie + Start */}
+          {/* Prawa kolumna: Tryb + Liczba rund + Kategorie */}
           <div className="col-span-12 flex min-h-0 flex-col gap-4 lg:col-span-7">
-            <div className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-6">
-              <div>
-                <div className="mb-5">
-                  <div className="mb-2.5 flex items-center justify-between">
+            <div className="studio-card flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-5">
+              <div className="min-h-0 overflow-y-auto pr-0.5">
+                <div className="mb-3.5">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-sm font-bold uppercase tracking-wider text-slate-300">
+                      Tryb
+                    </span>
+                    {is1z10 && (
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleThreeLives()}
+                        className={`cursor-pointer rounded-xl border px-3 py-1 text-xs font-bold transition ${
+                          isThreeLives
+                            ? 'border-amber-300/60 bg-amber-300/20 text-[#FCE39D]'
+                            : 'border-white/10 bg-slate-950/75 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        3 szanse: {isThreeLives ? 'WŁ' : 'WYŁ'}
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleModeChange('va_banque')}
+                      className={`font-display flex cursor-pointer items-center justify-center gap-2 rounded-2xl border py-2.5 text-lg font-bold transition ${
+                        !is1z10
+                          ? 'prime-btn-gold'
+                          : 'border-white/10 bg-slate-950/75 text-slate-200 hover:border-amber-300/40'
+                      }`}
+                    >
+                      <Zap className="h-5 w-5" />
+                      Va Banque
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleModeChange('jeden_z_dziesieciu')}
+                      className={`font-display flex cursor-pointer items-center justify-center gap-2 rounded-2xl border py-2.5 text-lg font-bold transition ${
+                        is1z10
+                          ? 'prime-btn-gold'
+                          : 'border-white/10 bg-slate-950/75 text-slate-200 hover:border-amber-300/40'
+                      }`}
+                    >
+                      <Target className="h-5 w-5" />
+                      1 z 10
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mb-3.5">
+                  <div className="mb-2 flex items-center justify-between">
                     <span className="text-sm font-bold uppercase tracking-wider text-slate-300">
                       Rundy
                     </span>
@@ -526,7 +687,7 @@ export function TvPage() {
                           key={count}
                           type="button"
                           onClick={() => handleRoundsChange(count)}
-                          className={`font-display cursor-pointer rounded-2xl border py-3 text-xl font-bold transition ${
+                          className={`font-display cursor-pointer rounded-2xl border py-2.5 text-xl font-bold transition ${
                             active
                               ? 'prime-btn-gold'
                               : 'border-white/10 bg-slate-950/75 text-slate-200 hover:border-amber-300/40'
@@ -540,12 +701,12 @@ export function TvPage() {
                 </div>
 
                 <div>
-                  <div className="mb-2.5 flex items-center justify-between">
+                  <div className="mb-2 flex items-center justify-between">
                     <span className="text-sm font-bold uppercase tracking-wider text-slate-300">
                       Kategorie · {room.activeCategories.length}/{CATEGORIES.length}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {CATEGORIES.map((cat) => {
                       const enabled = room.activeCategories.includes(cat.id);
                       const count = totalCounts[cat.id] ?? 0;
@@ -594,13 +755,13 @@ export function TvPage() {
                 </div>
               </div>
 
-              <div className="mt-5 pt-2">
+              <div className="mt-3 pt-1">
                 {lobbyValidation && !lobbyValidation.canStart ? (
-                  <div className="rounded-2xl border border-amber-300/35 bg-amber-300/10 px-5 py-4 text-center text-base font-semibold text-[#FCE39D]">
+                  <div className="rounded-2xl border border-amber-300/35 bg-amber-300/10 px-5 py-3 text-center text-base font-semibold text-[#FCE39D]">
                     {lobbyValidation.reason}
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 px-5 py-3.5 text-center text-base font-bold text-emerald-200 shadow-[0_0_28px_rgba(16,185,129,0.16)]">
+                  <div className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 px-5 py-3 text-center text-base font-bold text-emerald-200 shadow-[0_0_28px_rgba(16,185,129,0.16)]">
                     Gotowe — start u prowadzącego
                   </div>
                 )}
@@ -615,7 +776,41 @@ export function TvPage() {
         <main className="grid min-h-0 flex-1 grid-cols-12 gap-6">
           {/* Scena główna pytania / wyboru kategorii */}
           <section className="col-span-12 flex min-h-0 flex-col lg:col-span-8">
-            {room.status === 'CATEGORY_SELECT' && (
+            {room.status === 'CATEGORY_SELECT' && is1z10 && (
+              <div className="prime-stage animate-pop-in flex min-h-0 flex-1 flex-col justify-center gap-6 rounded-3xl p-8">
+                <h2 className="font-display text-center text-4xl font-black text-white xl:text-5xl">
+                  <span className="text-[#F5C563]">{pickerPlayer?.name ?? 'Gracz'}</span> wybiera
+                </h2>
+
+                <div className="prime-stage-2x mx-auto flex w-full max-w-2xl items-center justify-between rounded-2xl px-6 py-5">
+                  <span className="font-display inline-flex items-center gap-3 text-3xl font-black text-white">
+                    <Flame className="h-8 w-8 fill-[#F5C563] text-[#F5C563]" />
+                    Na siebie
+                  </span>
+                  <span className="prime-btn-gold font-display rounded-xl px-4 py-1.5 text-2xl font-black">
+                    2×
+                  </span>
+                </div>
+
+                {otherAlivePlayers.length > 0 && (
+                  <div className="mx-auto grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-3">
+                    {otherAlivePlayers.map((p) => (
+                      <div
+                        key={p.id}
+                        className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-slate-950/80 px-4 py-4 text-center"
+                      >
+                        <span className="max-w-full truncate text-xl font-bold text-white">
+                          {p.name}
+                        </span>
+                        {isThreeLives && <LifeLamps player={p} />}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {room.status === 'CATEGORY_SELECT' && !is1z10 && (
               <div className="prime-stage flex min-h-0 flex-1 flex-col justify-center gap-6 rounded-3xl p-7">
                 <h2 className="font-display text-center text-4xl font-black text-white xl:text-5xl">
                   <span className="text-[#F5C563]">{pickerPlayer?.name ?? 'Gracz'}</span> wybiera
@@ -661,9 +856,24 @@ export function TvPage() {
               </div>
             )}
 
-            {room.status !== 'CATEGORY_SELECT' && (
-              <div className="prime-stage flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8">
-                {/* Górne pigułki: Kategoria + Status Buzzerów */}
+            {room.status !== 'CATEGORY_SELECT' && drawRollName && (
+              <div className="prime-stage animate-pop-in flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-3xl p-8 text-center">
+                <span className="text-sm font-bold uppercase tracking-widest text-slate-400">
+                  Losowanie
+                </span>
+                <p className="font-display animate-pulse text-6xl font-black text-[#F5C563] xl:text-7xl">
+                  {drawRollName}
+                </p>
+              </div>
+            )}
+
+            {room.status !== 'CATEGORY_SELECT' && !drawRollName && (
+              <div
+                className={`${
+                  isDoubleStake ? 'prime-stage-2x' : 'prime-stage'
+                } flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8`}
+              >
+                {/* Górne pigułki: Kategoria + Status Buzzerów / Stawka 1 z 10 */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   {currentCategory && (
                     <div
@@ -687,10 +897,28 @@ export function TvPage() {
                       BUZZ!
                     </div>
                   )}
-                  {room.status === 'BUZZED' && (
+                  {room.status === 'BUZZED' && !is1z10 && (
                     <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-300/60 bg-amber-300/20 px-4 py-2 text-base font-bold text-[#FCE39D]">
                       <Zap className="h-5 w-5 fill-[#F5C563] text-[#F5C563]" />
                       Zgłoszenie
+                    </div>
+                  )}
+                  {room.status === 'BUZZED' && is1z10 && (
+                    <div
+                      className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2 text-base font-black ${
+                        room.questionMultiplier === 2
+                          ? 'prime-btn-gold animate-buzzer-gold'
+                          : 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200'
+                      }`}
+                    >
+                      {room.questionMultiplier === 2 ? (
+                        <>
+                          <Flame className="h-5 w-5 fill-current" />
+                          2×
+                        </>
+                      ) : (
+                        '+1'
+                      )}
                     </div>
                   )}
                   {room.status === 'REVEAL' && (
@@ -700,9 +928,17 @@ export function TvPage() {
                   )}
                 </div>
 
-                {/* Duża treść pytania czytelna z kanapy */}
-                <div className="my-auto flex flex-col items-center justify-center py-4 text-center">
-                  <p className="font-display max-w-4xl text-4xl font-bold leading-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)] xl:text-6xl">
+                {/* Duża treść pytania czytelna z kanapy (skalowana przy dłuższych pytaniach, by nie ucinać dolnego banera) */}
+                <div className="my-auto flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden py-3 text-center">
+                  <p
+                    className={`font-display max-w-4xl font-bold leading-snug text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)] ${
+                      (currentQuestion?.question.length ?? 0) > 120
+                        ? 'text-2xl lg:text-3xl xl:text-4xl'
+                        : (currentQuestion?.question.length ?? 0) > 80
+                          ? 'text-3xl lg:text-4xl xl:text-[2.75rem]'
+                          : 'text-4xl xl:text-5xl 2xl:text-6xl'
+                    }`}
+                  >
                     {currentQuestion?.question ??
                       (isMissingQuestion
                         ? 'Brak pytania — odśwież ekran.'
@@ -714,10 +950,15 @@ export function TvPage() {
                 <div className="shrink-0">
                   {room.status === 'BUZZED' && activeBuzzerPlayer && (
                     <div className="animate-pop-in animate-buzzer-gold studio-card-gold flex items-center justify-center gap-3 rounded-2xl px-6 py-5 text-center">
-                      <Zap className="h-9 w-9 fill-[#F5C563] text-[#F5C563]" />
+                      {is1z10 ? (
+                        <Mic className="h-9 w-9 text-[#F5C563]" />
+                      ) : (
+                        <Zap className="h-9 w-9 fill-[#F5C563] text-[#F5C563]" />
+                      )}
                       <p className="font-display text-4xl font-black text-white xl:text-5xl">
                         {activeBuzzerPlayer.name}
                       </p>
+                      {isThreeLives && <LifeLamps player={activeBuzzerPlayer} size="md" />}
                     </div>
                   )}
 
@@ -730,15 +971,33 @@ export function TvPage() {
                   )}
 
                   {room.status === 'REVEAL' && (
-                    <div className="animate-pop-in rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-6 py-5 text-center shadow-[0_0_34px_rgba(16,185,129,0.22)]">
+                    <div
+                      className={`animate-pop-in rounded-2xl border px-6 py-5 text-center ${
+                        room.lastOutcome.type === 'WRONG'
+                          ? 'border-rose-400/50 bg-rose-500/15 shadow-[0_0_34px_rgba(244,63,94,0.2)]'
+                          : 'border-emerald-400/50 bg-emerald-500/15 shadow-[0_0_34px_rgba(16,185,129,0.22)]'
+                      }`}
+                    >
                       <p
                         className={`mb-1 text-base font-bold ${
-                          room.lastOutcome.type === 'CORRECT' ? 'text-emerald-300' : 'text-slate-300'
+                          room.lastOutcome.type === 'CORRECT'
+                            ? 'text-emerald-300'
+                            : room.lastOutcome.type === 'WRONG'
+                              ? 'text-rose-300'
+                              : 'text-slate-300'
                         }`}
                       >
                         {room.lastOutcome.type === 'CORRECT'
-                          ? `${room.lastOutcome.playerName} +${POINTS_CORRECT}`
-                          : 'Nikt nie trafił'}
+                          ? `${room.lastOutcome.playerName} +${room.lastOutcome.delta}`
+                          : room.lastOutcome.type === 'WRONG'
+                            ? `${room.lastOutcome.playerName} ${room.lastOutcome.delta}${
+                                isThreeLives
+                                  ? wrongOutcomePlayer && getPlayerLives(wrongOutcomePlayer) <= 0
+                                    ? ' · odpada'
+                                    : ' · -1 szansa'
+                                  : ''
+                              }`
+                            : 'Nikt nie trafił'}
                       </p>
                       <p className="font-display text-3xl font-black text-white xl:text-4xl">
                         {currentQuestion?.answer}
@@ -761,8 +1020,11 @@ export function TvPage() {
 
             <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pr-1">
               {rankedPlayers.map((player, index) => {
-                const isActiveBuzzer = room.activeBuzzerId === player.id;
-                const isBlocked = room.blockedPlayerIds.includes(player.id);
+                const isActiveBuzzer = is1z10
+                  ? room.status === 'BUZZED' && !drawRollName && room.activeBuzzerId === player.id
+                  : room.activeBuzzerId === player.id;
+                const isBlocked = !is1z10 && room.blockedPlayerIds.includes(player.id);
+                const isEliminated = isPlayerEliminated(player, room);
                 const isPicker =
                   room.status === 'CATEGORY_SELECT' && room.categoryPickerId === player.id;
 
@@ -774,9 +1036,11 @@ export function TvPage() {
                         ? 'border-[#F5C563] bg-amber-300/15 shadow-[0_0_22px_rgba(245,197,99,0.22)]'
                         : isPicker
                           ? 'border-cyan-400/60 bg-cyan-500/15'
-                          : isBlocked
-                            ? 'border-rose-500/35 bg-rose-500/10 opacity-70'
-                            : 'border-white/10 bg-slate-950/70'
+                          : isEliminated
+                            ? 'border-white/5 bg-slate-950/40 opacity-40'
+                            : isBlocked
+                              ? 'border-rose-500/35 bg-rose-500/10 opacity-70'
+                              : 'border-white/10 bg-slate-950/70'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
@@ -794,12 +1058,24 @@ export function TvPage() {
                         {index + 1}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-lg font-bold text-white">{player.name}</p>
+                        <div className="flex items-center gap-2">
+                          <p
+                            className={`truncate text-lg font-bold ${
+                              isEliminated ? 'text-slate-400 line-through' : 'text-white'
+                            }`}
+                          >
+                            {player.name}
+                          </p>
+                          {isThreeLives && <LifeLamps player={player} />}
+                        </div>
                         {isActiveBuzzer && (
                           <p className="text-xs font-bold text-[#FCE39D]">Odpowiada</p>
                         )}
                         {isPicker && (
                           <p className="text-xs font-bold text-cyan-300">Wybiera</p>
+                        )}
+                        {isEliminated && (
+                          <p className="text-xs font-semibold text-slate-400">Brak szans</p>
                         )}
                         {isBlocked && !isActiveBuzzer && (
                           <p className="text-xs font-semibold text-rose-300">Zablokowany</p>

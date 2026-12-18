@@ -15,24 +15,27 @@ import {
 } from 'firebase/firestore';
 import { ALL_CATEGORY_IDS, ALL_QUESTIONS } from '../data/questionsLoader';
 import { db, firebaseRestConfig, isAppleWebKit } from '../lib/firebase';
-import type { CategoryId, LastOutcome, Player, RoomDoc } from '../types/game';
+import type { CategoryId, GameMode, LastOutcome, Player, RoomDoc } from '../types/game';
 import { getEstimatedServerNow, syncServerTimeFromHeader } from '../utils/appUpdate';
 import { decodeFirestoreRestDocument, type FirestoreRestDocument } from '../utils/firestoreRest';
 import {
-  POINTS_CORRECT,
-  POINTS_WRONG,
+  DEFAULT_LIVES,
   advanceFromReveal,
   createInitialRoom,
   drawRandomAvailableCategory,
   generateRoomCode,
+  getPlayerLives,
+  isOneOfTenMode,
   isRoomExpired,
   isStaleRoomSnapshot,
   markAnswerCorrect,
   markAnswerWrong,
+  pickRandomAlivePlayerId,
   removePlayerFromRoom,
   resetGameForReplay,
   revealNoWinner,
   selectCategory,
+  selectTargetPlayer,
   startGame,
   unlockBuzzers,
 } from '../utils/gameLogic';
@@ -231,6 +234,7 @@ function normalizeRoomDoc(raw: DocumentData): RoomDoc {
       name: typeof p.name === 'string' && p.name ? p.name : 'Gracz',
       score: typeof p.score === 'number' && Number.isFinite(p.score) ? p.score : 0,
       joinedAt: normalizeTimestamp(p.joinedAt, now),
+      lives: getPlayerLives(p),
     };
   }
 
@@ -259,6 +263,11 @@ function normalizeRoomDoc(raw: DocumentData): RoomDoc {
   return {
     code: typeof raw.code === 'string' ? raw.code.toUpperCase() : '',
     status: raw.status as RoomDoc['status'],
+    gameMode: raw.gameMode === 'jeden_z_dziesieciu' ? 'jeden_z_dziesieciu' : 'va_banque',
+    threeLives: raw.threeLives === true,
+    questionMultiplier: raw.questionMultiplier === 2 ? 2 : 1,
+    turnAssignedBy:
+      raw.turnAssignedBy === 'self' || raw.turnAssignedBy === 'pass' ? raw.turnAssignedBy : 'draw',
     hostId: typeof raw.hostId === 'string' ? raw.hostId : null,
     hostName: typeof raw.hostName === 'string' ? raw.hostName : null,
     players,
@@ -302,10 +311,14 @@ function getRoomRef(code: string) {
 function getRoomSignature(room: RoomDoc): string {
   const playerScores = Object.entries(room.players)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([id, p]) => `${id}:${p.name}:${p.score}`)
+    .map(([id, p]) => `${id}:${p.name}:${p.score}:${p.lives ?? DEFAULT_LIVES}`)
     .join(',');
   return [
     room.status,
+    room.gameMode ?? 'va_banque',
+    room.threeLives ? '1' : '0',
+    room.questionMultiplier ?? 1,
+    room.turnAssignedBy ?? 'draw',
     room.closed ? '1' : '0',
     room.revision ?? 0,
     room.updatedAt,
@@ -1153,6 +1166,8 @@ export async function joinAsHost(
             activeBuzzerId: cleanedRoom.activeBuzzerId,
             blockedPlayerIds: cleanedRoom.blockedPlayerIds,
             categoryPickerId: cleanedRoom.categoryPickerId,
+            questionMultiplier: cleanedRoom.questionMultiplier ?? 1,
+            turnAssignedBy: cleanedRoom.turnAssignedBy ?? 'draw',
             revision: increment(1),
             updatedAt: serverTimestamp(),
           });
@@ -1204,6 +1219,7 @@ export async function joinAsPlayer(
               id: sessionId,
               name: trimmedNick,
               score: existingPlayer ? existingPlayer.score : 0,
+              lives: existingPlayer ? getPlayerLives(existingPlayer) : DEFAULT_LIVES,
               joinedAt: existingPlayer ? existingPlayer.joinedAt : serverTimestamp(),
             },
           };
@@ -1253,6 +1269,8 @@ export async function removePlayerInRoom(code: string, playerId: string): Promis
             activeBuzzerId: next.activeBuzzerId,
             blockedPlayerIds: next.blockedPlayerIds,
             categoryPickerId: next.categoryPickerId,
+            questionMultiplier: next.questionMultiplier ?? 1,
+            turnAssignedBy: next.turnAssignedBy ?? 'draw',
             revision: increment(1),
             updatedAt: serverTimestamp(),
           });
@@ -1291,6 +1309,8 @@ export async function leaveRoom(code: string, sessionId: string): Promise<void> 
           activeBuzzerId: next.activeBuzzerId,
           blockedPlayerIds: next.blockedPlayerIds,
           categoryPickerId: next.categoryPickerId,
+          questionMultiplier: next.questionMultiplier ?? 1,
+          turnAssignedBy: next.turnAssignedBy ?? 'draw',
           hostId: isHost ? null : room.hostId,
           hostName: isHost ? null : room.hostName,
           revision: increment(1),
@@ -1332,7 +1352,12 @@ export async function releaseHostRole(code: string, sessionId: string): Promise<
 
 export async function updateLobbySettings(
   code: string,
-  patch: { totalRounds?: number; activeCategories?: CategoryId[] },
+  patch: {
+    totalRounds?: number;
+    activeCategories?: CategoryId[];
+    gameMode?: GameMode;
+    threeLives?: boolean;
+  },
 ): Promise<void> {
   const ref = getRoomRef(code);
   try {
@@ -1357,12 +1382,16 @@ export async function startGameInRoom(room: RoomDoc): Promise<void> {
     await withTimeout(
       updateDoc(getRoomRef(room.code), {
         status: next.status,
+        players: next.players,
         currentRound: next.currentRound,
         categoryPickerId: next.categoryPickerId,
         currentCategoryId: next.currentCategoryId,
         currentQuestionId: next.currentQuestionId,
+        usedQuestionIds: next.usedQuestionIds,
         activeBuzzerId: next.activeBuzzerId,
         blockedPlayerIds: next.blockedPlayerIds,
+        questionMultiplier: next.questionMultiplier ?? 1,
+        turnAssignedBy: next.turnAssignedBy ?? 'draw',
         buzzersOpenedAt: null,
         buzzedAt: null,
         lastOutcome: {
@@ -1422,6 +1451,53 @@ export async function selectRandomCategoryByHost(room: RoomDoc): Promise<void> {
   await selectCategoryInRoom(room, categoryId);
 }
 
+export async function selectTargetPlayerInRoom(
+  room: RoomDoc,
+  targetPlayerId: string,
+): Promise<void> {
+  const next = selectTargetPlayer(
+    room,
+    targetPlayerId,
+    ALL_QUESTIONS,
+    Math.random,
+    getEstimatedServerNow(),
+  );
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        currentCategoryId: next.currentCategoryId,
+        currentQuestionId: next.currentQuestionId,
+        usedQuestionIds: next.usedQuestionIds,
+        activeBuzzerId: next.activeBuzzerId,
+        blockedPlayerIds: next.blockedPlayerIds,
+        questionMultiplier: next.questionMultiplier ?? 1,
+        turnAssignedBy: next.turnAssignedBy ?? 'draw',
+        buzzersOpenedAt: null,
+        buzzedAt: null,
+        lastOutcome: {
+          ...next.lastOutcome,
+          timestamp: serverTimestamp(),
+        },
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd wskazywania gracza:', err);
+    throw mapFirestoreError(err, 'Nie udało się wskazać gracza. Spróbuj ponownie.');
+  }
+}
+
+export async function selectRandomTargetByHost(room: RoomDoc): Promise<void> {
+  const excludeIds = room.categoryPickerId ? [room.categoryPickerId] : [];
+  const targetId = pickRandomAlivePlayerId(room, excludeIds, Math.random);
+  if (!targetId) {
+    throw new Error('Brak aktywnych graczy do wylosowania.');
+  }
+  await selectTargetPlayerInRoom(room, targetId);
+}
+
 export async function unlockBuzzersInRoom(room: RoomDoc): Promise<void> {
   unlockBuzzers(room, getEstimatedServerNow());
   try {
@@ -1455,6 +1531,7 @@ export async function pressBuzzerInRoom(code: string, playerId: string): Promise
 
         if (
           room.closed ||
+          isOneOfTenMode(room) ||
           room.status !== 'OPEN' ||
           room.activeBuzzerId !== null ||
           !room.players[playerId] ||
@@ -1490,7 +1567,7 @@ export async function markCorrectInRoom(room: RoomDoc): Promise<void> {
       updateDoc(getRoomRef(room.code), {
         status: next.status,
         categoryPickerId: next.categoryPickerId,
-        [`players.${winnerId}.score`]: increment(POINTS_CORRECT),
+        [`players.${winnerId}.score`]: increment(next.lastOutcome.delta),
         lastOutcome: {
           ...next.lastOutcome,
           timestamp: serverTimestamp(),
@@ -1508,23 +1585,27 @@ export async function markCorrectInRoom(room: RoomDoc): Promise<void> {
 export async function markWrongInRoom(room: RoomDoc): Promise<void> {
   const next = markAnswerWrong(room, getEstimatedServerNow());
   const playerId = room.activeBuzzerId!;
+  const payload: Record<string, unknown> = {
+    status: next.status,
+    activeBuzzerId: next.activeBuzzerId,
+    buzzedAt: null,
+    blockedPlayerIds: next.blockedPlayerIds,
+    wrongAnswerNonce: increment(1),
+    lastOutcome: {
+      ...next.lastOutcome,
+      timestamp: serverTimestamp(),
+    },
+    revision: increment(1),
+    updatedAt: serverTimestamp(),
+  };
+  if (next.lastOutcome.delta !== 0) {
+    payload[`players.${playerId}.score`] = increment(next.lastOutcome.delta);
+  }
+  if (isOneOfTenMode(room) && room.threeLives) {
+    payload[`players.${playerId}.lives`] = getPlayerLives(next.players[playerId]);
+  }
   try {
-    await withTimeout(
-      updateDoc(getRoomRef(room.code), {
-        status: next.status,
-        activeBuzzerId: next.activeBuzzerId,
-        buzzedAt: null,
-        blockedPlayerIds: next.blockedPlayerIds,
-        wrongAnswerNonce: increment(1),
-        [`players.${playerId}.score`]: increment(POINTS_WRONG),
-        lastOutcome: {
-          ...next.lastOutcome,
-          timestamp: serverTimestamp(),
-        },
-        revision: increment(1),
-        updatedAt: serverTimestamp(),
-      }),
-    );
+    await withTimeout(updateDoc(getRoomRef(room.code), payload));
   } catch (err) {
     console.error('[roomService] Błąd zapisu złej odpowiedzi:', err);
     throw mapFirestoreError(err, 'Nie udało się zapisać wyniku. Spróbuj ponownie.');
@@ -1564,8 +1645,11 @@ export async function nextRoundInRoom(room: RoomDoc): Promise<void> {
         categoryPickerId: next.categoryPickerId,
         currentCategoryId: next.currentCategoryId,
         currentQuestionId: next.currentQuestionId,
+        usedQuestionIds: next.usedQuestionIds,
         activeBuzzerId: next.activeBuzzerId,
         blockedPlayerIds: next.blockedPlayerIds,
+        questionMultiplier: next.questionMultiplier ?? 1,
+        turnAssignedBy: next.turnAssignedBy ?? 'draw',
         buzzersOpenedAt: null,
         buzzedAt: null,
         lastOutcome: {
@@ -1616,6 +1700,8 @@ export async function restartGameInRoom(room: RoomDoc): Promise<void> {
         categoryPickerId: next.categoryPickerId,
         activeBuzzerId: next.activeBuzzerId,
         blockedPlayerIds: next.blockedPlayerIds,
+        questionMultiplier: next.questionMultiplier ?? 1,
+        turnAssignedBy: next.turnAssignedBy ?? 'draw',
         buzzersOpenedAt: null,
         buzzedAt: null,
         lastOutcome: {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_QUESTIONS } from '../../data/questionsLoader';
 import type { RoomDoc } from '../../types/game';
 import {
+  DEFAULT_LIVES,
   POINTS_CORRECT,
   POINTS_WRONG,
   ROOM_INACTIVE_TTL_MS,
@@ -14,6 +15,7 @@ import {
   drawRandomAvailableCategory,
   generateRoomCode,
   getRankedPlayers,
+  getRankedPlayersForRoom,
   getRemainingCountsByCategory,
   isRoomExpired,
   isStaleRoomSnapshot,
@@ -23,10 +25,12 @@ import {
   resetGameForReplay,
   revealNoWinner,
   selectCategory,
+  selectTargetPlayer,
   startGame,
   triggerBuzzer,
   unlockBuzzers,
   validateLobbyStart,
+  willFinishAfterReveal,
 } from '../gameLogic';
 
 function makeRoomWithPlayers(totalRounds = 5): RoomDoc {
@@ -275,5 +279,177 @@ describe('gameLogic — full state machine, scoring, blocking & replay', () => {
     expect(isStaleRoomSnapshot({ revision: 0, createdAt: 9_000_000 }, 15, 1_000_000)).toBe(false);
     // Before any server snapshot, nothing is stale
     expect(isStaleRoomSnapshot({ revision: 0, createdAt: 1_000_000 }, -1, 0)).toBe(false);
+  });
+});
+
+describe('gameLogic — tryb 1 z 10', () => {
+  it('runs draw -> correct (+1) -> self 2x (+2) -> pass -> wrong (0, redraw) -> finished', () => {
+    let room: RoomDoc = {
+      ...makeRoomWithPlayers(4),
+      gameMode: 'jeden_z_dziesieciu',
+      threeLives: false,
+    };
+
+    // Start draws first player and random question directly (no buzzer step)
+    room = startGame(room, ALL_QUESTIONS, () => 0, 1000);
+    expect(room.status).toBe('BUZZED');
+    expect(room.currentRound).toBe(1);
+    expect(room.activeBuzzerId).toBe('p1');
+    expect(room.questionMultiplier).toBe(1);
+    expect(room.turnAssignedBy).toBe('draw');
+    expect(room.currentQuestionId).toBeTruthy();
+    expect(room.usedQuestionIds).toHaveLength(1);
+
+    // Buzzers are disabled in 1 z 10
+    expect(() => unlockBuzzers(room)).toThrow();
+    expect(() => triggerBuzzer(room, 'p2')).toThrow();
+
+    // Round 1 correct -> +1, REVEAL -> advance to target selection (CATEGORY_SELECT)
+    room = markAnswerCorrect(room, 1100);
+    expect(room.status).toBe('REVEAL');
+    expect(room.players.p1.score).toBe(1);
+    expect(room.lastOutcome.delta).toBe(1);
+    expect(room.categoryPickerId).toBe('p1');
+
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1200);
+    expect(room.status).toBe('CATEGORY_SELECT');
+    expect(room.currentRound).toBe(2);
+    expect(room.categoryPickerId).toBe('p1');
+
+    // Round 2: p1 takes question on self -> 2x (+2)
+    room = selectTargetPlayer(room, 'p1', ALL_QUESTIONS, () => 0, 1300);
+    expect(room.status).toBe('BUZZED');
+    expect(room.activeBuzzerId).toBe('p1');
+    expect(room.questionMultiplier).toBe(2);
+    expect(room.turnAssignedBy).toBe('self');
+    expect(room.usedQuestionIds).toHaveLength(2);
+
+    room = markAnswerCorrect(room, 1400);
+    expect(room.players.p1.score).toBe(3);
+    expect(room.lastOutcome.delta).toBe(2);
+
+    // Round 3: p1 passes to p2 -> 1x, p2 answers wrong -> 0 pts, REVEAL (not OPEN)
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1500);
+    room = selectTargetPlayer(room, 'p2', ALL_QUESTIONS, () => 0, 1600);
+    expect(room.activeBuzzerId).toBe('p2');
+    expect(room.questionMultiplier).toBe(1);
+    expect(room.turnAssignedBy).toBe('pass');
+
+    room = markAnswerWrong(room, 1700);
+    expect(room.status).toBe('REVEAL');
+    expect(room.players.p2.score).toBe(0);
+    expect(room.lastOutcome).toMatchObject({ type: 'WRONG', playerId: 'p2', delta: 0 });
+    expect(room.wrongAnswerNonce).toBe(1);
+
+    // Round 4: after wrong answer, draws another player (excluding p2) directly into BUZZED
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1800);
+    expect(room.status).toBe('BUZZED');
+    expect(room.currentRound).toBe(4);
+    expect(room.activeBuzzerId).toBe('p1');
+    expect(room.turnAssignedBy).toBe('draw');
+    expect(room.questionMultiplier).toBe(1);
+
+    room = markAnswerWrong(room, 1900);
+    expect(willFinishAfterReveal(room, ALL_QUESTIONS)).toBe(true);
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 2000);
+    expect(room.status).toBe('FINISHED');
+  });
+
+  it('handles 3-lives elimination, blocks targeting eliminated players, and preserves mode on replay', () => {
+    const base = createInitialRoom('LIFE', 1000);
+    let room: RoomDoc = {
+      ...base,
+      totalRounds: 20,
+      gameMode: 'jeden_z_dziesieciu',
+      threeLives: true,
+      hostId: 'host-1',
+      hostName: 'Marek',
+      players: {
+        p1: { id: 'p1', name: 'Ania', score: 0, joinedAt: 1001 },
+        p2: { id: 'p2', name: 'Tomek', score: 0, joinedAt: 1002 },
+      },
+    };
+
+    room = startGame(room, ALL_QUESTIONS, () => 0, 1000);
+    expect(room.players.p1.lives).toBe(DEFAULT_LIVES);
+    expect(room.players.p2.lives).toBe(DEFAULT_LIVES);
+
+    // p1 gets 1 correct so we can pass to p2 and verify p1 misses 3 times
+    room = markAnswerCorrect(room, 1100);
+    expect(room.players.p1.score).toBe(1);
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1150);
+
+    // p1 passes to p2; p2 misses 3 times (loses all 3 lives)
+    room = selectTargetPlayer(room, 'p2', ALL_QUESTIONS, () => 0, 1200);
+    room = markAnswerWrong(room, 1250);
+    expect(room.players.p2.lives).toBe(2);
+
+    // After wrong, redraw picks p1 (excluding p2); p1 gets right and passes to p2 again
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1300);
+    expect(room.activeBuzzerId).toBe('p1');
+    room = markAnswerCorrect(room, 1350);
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1400);
+    room = selectTargetPlayer(room, 'p2', ALL_QUESTIONS, () => 0, 1450);
+    room = markAnswerWrong(room, 1500);
+    expect(room.players.p2.lives).toBe(1);
+
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1550);
+    room = markAnswerCorrect(room, 1600);
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1650);
+    room = selectTargetPlayer(room, 'p2', ALL_QUESTIONS, () => 0, 1700);
+    room = markAnswerWrong(room, 1750);
+    expect(room.players.p2.lives).toBe(0);
+
+    // Only 1 alive player out of 2 -> finishes early
+    expect(willFinishAfterReveal(room, ALL_QUESTIONS)).toBe(true);
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1800);
+    expect(room.status).toBe('FINISHED');
+
+    // Ranking puts alive player ahead even if eliminated player had higher score
+    const ranked = getRankedPlayersForRoom({
+      ...room,
+      players: {
+        p1: { ...room.players.p1, score: 1, lives: 3 },
+        p2: { ...room.players.p2, score: 9, lives: 0 },
+      },
+    });
+    expect(ranked.map((p) => p.id)).toEqual(['p1', 'p2']);
+
+    // Replay resets lives & scores, keeps gameMode & threeLives
+    const replayed = resetGameForReplay(room, 2000);
+    expect(replayed.status).toBe('LOBBY');
+    expect(replayed.gameMode).toBe('jeden_z_dziesieciu');
+    expect(replayed.threeLives).toBe(true);
+    expect(replayed.players.p1.lives).toBe(3);
+    expect(replayed.players.p2.lives).toBe(3);
+    expect(replayed.players.p1.score).toBe(0);
+  });
+
+  it('rejects targeting an eliminated player and reassigns cleanly when active player leaves in 1 z 10', () => {
+    let room: RoomDoc = {
+      ...makeRoomWithPlayers(10),
+      gameMode: 'jeden_z_dziesieciu',
+      threeLives: true,
+    };
+    room = startGame(room, ALL_QUESTIONS, () => 0, 1000);
+    // Mark p3 as eliminated
+    room = {
+      ...room,
+      players: { ...room.players, p3: { ...room.players.p3, lives: 0 } },
+    };
+    room = markAnswerCorrect(room, 1100);
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1200);
+    expect(() => selectTargetPlayer(room, 'p3', ALL_QUESTIONS)).toThrow();
+
+    // Removing picker p1 reassigns picker to alive p2 (not eliminated p3)
+    room = removePlayerFromRoom(room, 'p1', () => 0, 1300);
+    expect(room.categoryPickerId).toBe('p2');
+
+    // Moving to BUZZED with p2 on 2x and removing p2 finishes because no alive players left
+    room = selectTargetPlayer(room, 'p2', ALL_QUESTIONS, () => 0, 1400);
+    expect(room.status).toBe('BUZZED');
+    expect(room.questionMultiplier).toBe(2);
+    room = removePlayerFromRoom(room, 'p2', () => 0, 1500);
+    expect(room.status).toBe('FINISHED');
   });
 });
