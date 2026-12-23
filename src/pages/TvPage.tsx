@@ -105,6 +105,8 @@ export function TvPage() {
   const { user: adminUser, isAdmin } = useAdminAuth();
 
   const prevRoomRef = useRef<RoomDoc | null>(null);
+  const latestRoomRef = useRef<RoomDoc | null>(null);
+  latestRoomRef.current = room ?? null;
   const missingQuestionCheckedRef = useRef<string | null>(null);
   const hasSeenRoomForRollRef = useRef(false);
   const lastRolledKeyRef = useRef<string | null>(null);
@@ -186,39 +188,53 @@ export function TvPage() {
   }, [notice]);
 
   // Gala nagród AI na ekranie Podium (1 wywołanie na zakończoną grę)
+  const roomStatus = room?.status ?? null;
+  const roomClosed = room?.closed === true;
+  const roomGameVersion = room?.gameVersion ?? 0;
+  const roomAwardsVersion = room?.podiumAwardsGameVersion ?? 0;
+  const roomAwardsCount = room?.podiumAwards?.length ?? 0;
+
   useEffect(() => {
-    if (!room || room.closed || room.status !== 'FINISHED') {
+    const currentRoom = latestRoomRef.current;
+    if (!currentRoom || roomClosed || roomStatus !== 'FINISHED') {
       setAwardsLoading(false);
       return;
     }
-    if (!isAdmin || !history.galaAwardsEnabled) return;
-    if (Object.keys(room.players).length === 0) return;
-    if (room.podiumAwardsGameVersion === room.gameVersion && (room.podiumAwards?.length ?? 0) > 0) {
+    if (roomAwardsVersion === roomGameVersion && roomAwardsCount > 0) {
+      setAwardsLoading(false);
+      return;
+    }
+    if (!isAdmin || !history.galaAwardsEnabled || Object.keys(currentRoom.players).length === 0) {
+      setAwardsLoading(false);
       return;
     }
 
-    const requestKey = `${room.code}:${room.gameVersion}`;
+    const requestKey = `${currentRoom.code}:${roomGameVersion}`;
     if (awardsRequestedKeyRef.current === requestKey) return;
     awardsRequestedKeyRef.current = requestKey;
 
-    let cancelled = false;
     setAwardsLoading(true);
-    void generatePodiumAwards(room)
+    void generatePodiumAwards(currentRoom)
       .then((awards) => {
-        if (cancelled || awards.length === 0) return;
-        return savePodiumAwardsInRoom(room.code, room.gameVersion, awards);
+        if (awards.length === 0) return;
+        return savePodiumAwardsInRoom(currentRoom.code, roomGameVersion, awards);
       })
       .catch((err) => {
         console.error('[TvPage] Błąd generowania Gali Nagród AI:', err);
       })
       .finally(() => {
-        if (!cancelled) setAwardsLoading(false);
+        setAwardsLoading(false);
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [room, isAdmin, history.galaAwardsEnabled]);
+  }, [
+    roomCode,
+    roomClosed,
+    roomStatus,
+    roomGameVersion,
+    roomAwardsVersion,
+    roomAwardsCount,
+    isAdmin,
+    history.galaAwardsEnabled,
+  ]);
 
   // Odtwarzanie efektów dźwiękowych na podstawie przejść stanów w Firestore
   useEffect(() => {
@@ -1282,7 +1298,7 @@ export function TvPage() {
             <h1 className="font-display text-center text-4xl font-black text-white xl:text-5xl">
               Podium
             </h1>
-            {awardsLoading && (
+            {awardsLoading && roomAwardsCount === 0 && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-xs font-bold text-violet-200">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 Gala nagród AI…

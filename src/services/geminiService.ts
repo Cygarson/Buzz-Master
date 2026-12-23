@@ -67,11 +67,11 @@ const PODIUM_AWARDS_SCHEMA = Schema.object({
           }),
           title: Schema.string({
             description:
-              'Krótki, humorystyczny tytuł nagrody po polsku (2-4 słowa, np. „Ryzykant Wieczoru”, „Snajper 1 z 10”, „Najszybszy Palec”).',
+              'Krótki, bekowy, memiczny tytuł nagrody po polsku (2–5 słów, lekki imprezowy roast, np. „Najpierw Klika, Potem Myśli”, „Sponsor Punktów Ujemnych”, „Honorowy Widz Na Kanapie”, „Podejrzanie Dobry”).',
           }),
           reason: Schema.string({
             description:
-              'Jedno krótkie, ciepłe i zabawne zdanie uzasadnienia (maks. 90 znaków) odwołujące się do prawdziwych statystyk gracza z tej gry.',
+              'Jedno krótkie, śmieszne, zadziorne zdanie po polsku (maks. 110 znaków) wbijające lekką szpilę w prawdziwe liczby gracza z tej gry.',
           }),
         },
       }),
@@ -353,17 +353,28 @@ export async function generatePodiumAwards(room: RoomDoc): Promise<PlayerAward[]
     };
   });
 
-  const prompt = `Jesteś charyzmatycznym, zabawnym gospodarzem polskiej gali finałowej teleturnieju „Buzz Master”.
+  const prompt = `Jesteś błyskotliwym, bardzo zabawnym komikiem prowadzącym imprezową galę finałową teleturnieju „Buzz Master” wśród znajomych i rodziny.
 Tryb gry: ${is1z10 ? `1 z 10${room.threeLives ? ' (z 3 szansami)' : ' (na punkty)'}` : 'Va Banque (z buzzerami)'}.
 Rozegrane rundy: ${room.currentRound} / ${room.totalRounds}.
 
 Statystyki graczy z zakończonej gry (JSON):
 ${JSON.stringify(playersSummary, null, 2)}
 
-Przyznaj KAŻDEMU graczowi z listy dokładnie JEDNĄ unikalną, humorystyczną, ciepłą nagrodę po polsku (styl imprezowy/rodzinny, bez złośliwości i obrażania!):
-- "playerId": skopiuj dokładnie ID gracza z danych wejściowych,
-- "title": krótki, chwytliwy tytuł (2–4 słowa, np. „Ryzykant Wieczoru”, „Snajper 1 z 10”, „Najszybszy Palec”, „Żelazne Nerwy”, „Mistrz Cierpliwości”),
-- "reason": 1 krótkie zdanie (maks. 90 znaków) nawiązujące do prawdziwych liczb/osiągnięć tego gracza z powyższego JSON-a (nie zmyślaj statystyk, których nie ma!).
+Przyznaj KAŻDEMU graczowi z listy dokładnie JEDNĄ unikalną, BEKOWĄ nagrodę po polsku w stylu lekkiego imprezowego roastu (żeby cały pokój parsknął śmiechem!):
+- STYL: potoczny, memiczny, złośliwie zabawny z przymrużeniem oka — BEZ przekleństw i chamskiego obrażania, ale BEZ nudnych grzecznych komplementów!
+- ZAKAZ drętwych tekstów typu „Świetna gra!”, „Mistrz Wiedzy”, „Gratulacje za wygraną!”, „Solidny występ”.
+- Inspiracje tonu (nie kopiuj wprost, dopasuj do statystyk konkretnego gracza!):
+  * dużo błędów / minusowe pkt → „Sponsor Punktów Ujemnych”, „Pewność Siebie 100%, Wiedza 0%”, „Strzelał Na Ślepo”
+  * częste wciskanie buzzera z pudłami → „Najpierw Klika, Potem Myśli”, „Refleks Geparda, Pamięć Rybki”
+  * wygrana z dużą przewagą / długa seria → „Podejrzanie Dobry (Sprawdźcie Telefon)”, „Chodząca Wikipedia Na Sterydach”, „Zabrał Wszystkim Zabawki”
+  * branie Na siebie 2× i trafianie → „Kasyno Go Nie Lubi”, „All-In Bez Mrugnięcia”
+  * branie Na siebie 2× i wtopa → „Pycha Kroczy Przed Upadkiem”, „Kamikadze 2×”
+  * mało akcji / 0 pkt → „Honorowy Widz Na Kanapie”, „Tryb Oszczędzania Energii”, „Kibic Z Pierwszego Rzędu”
+  * przetrwanie na 1 szansie → „Na Oparach Do Mety”, „Kot Z Dziewięcioma Życiami”
+- Pola:
+  * "playerId": skopiuj dokładnie ID gracza z danych wejściowych,
+  * "title": krótki, dosadny, bekowy tytuł (2–5 słów),
+  * "reason": 1 zwięzłe, prześmiewcze zdanie (maks. 110 znaków) bezpośrednio nawiązujące do prawdziwych liczb tego gracza z powyższego JSON-a (nie zmyślaj statystyk, których nie ma!).
 
 Każdy gracz musi dostać inny tytuł. Zwróć wyłącznie poprawny JSON zgodny ze schematem.`;
 
@@ -371,7 +382,7 @@ Każdy gracz musi dostać inny tytuł. Zwróć wyłącznie poprawny JSON zgodny 
     prompt,
     schema: PODIUM_AWARDS_SCHEMA,
     useGoogleSearch: false,
-    thinkingLevel: ThinkingLevel.LOW,
+    thinkingLevel: ThinkingLevel.MEDIUM,
   });
 
   const rawAwards = Array.isArray(data?.awards) ? data.awards : [];
@@ -382,8 +393,8 @@ Każdy gracz musi dostać inny tytuł. Zwróć wyłącznie poprawny JSON zgodny 
   for (const item of rawAwards) {
     if (!item || typeof item.playerId !== 'string' || !validIds.has(item.playerId)) continue;
     if (seenIds.has(item.playerId)) continue;
-    const title = typeof item.title === 'string' ? item.title.trim().slice(0, 48) : '';
-    const reason = typeof item.reason === 'string' ? item.reason.trim().slice(0, 120) : '';
+    const title = typeof item.title === 'string' ? item.title.trim().slice(0, 56) : '';
+    const reason = typeof item.reason === 'string' ? item.reason.trim().slice(0, 140) : '';
     if (!title) continue;
     seenIds.add(item.playerId);
     cleaned.push({
