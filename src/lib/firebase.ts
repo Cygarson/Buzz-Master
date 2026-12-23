@@ -1,5 +1,10 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  type AppCheck,
+} from 'firebase/app-check';
 import { getAuth, type Auth, type User } from 'firebase/auth';
 import {
   initializeFirestore,
@@ -53,9 +58,16 @@ export function isAppleWebKit(): boolean {
   return isIOS || isSafari;
 }
 
+const recaptchaEnterpriseSiteKey = import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY;
+
+export const isAppCheckConfigured = Boolean(
+  recaptchaEnterpriseSiteKey && !String(recaptchaEnterpriseSiteKey).includes('your_'),
+);
+
 let app: FirebaseApp | null = null;
 let dbInstance: Firestore | null = null;
 let authInstance: Auth | null = null;
+let appCheckInstance: AppCheck | null = null;
 let aiInstance: AI | null = null;
 
 if (isFirebaseConfigured) {
@@ -78,9 +90,16 @@ if (isFirebaseConfigured) {
         },
   );
   authInstance = getAuth(app);
+  if (isAppCheckConfigured && typeof window !== 'undefined') {
+    appCheckInstance = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(String(recaptchaEnterpriseSiteKey)),
+      isTokenAutoRefreshEnabled: true,
+    });
+  }
   aiInstance = getAI(app, { backend: new GoogleAIBackend() });
 }
 
 export const db = dbInstance;
 export const auth = authInstance;
+export const appCheck = appCheckInstance;
 export const ai = aiInstance;

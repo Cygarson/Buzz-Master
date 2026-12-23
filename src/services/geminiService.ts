@@ -88,6 +88,11 @@ function isQuotaOrModelError(err: unknown): boolean {
 function mapGeminiError(err: unknown, fallback: string): Error {
   const msg = err instanceof Error ? err.message : '';
   const lower = msg.toLowerCase();
+  if (lower.includes('app check') || lower.includes('recaptcha')) {
+    return new Error(
+      'Błąd weryfikacji Firebase App Check (reCAPTCHA). Jeśli masz włączony AdBlock, dodaj buzz-masterquiz.web.app do wyjątków i odśwież stronę.',
+    );
+  }
   if (lower.includes('429') || lower.includes('quota') || lower.includes('resource_exhausted')) {
     return new Error(
       'Przekroczono chwilowy limit darmowego API Gemini. Odczekaj minutę i spróbuj ponownie.',
