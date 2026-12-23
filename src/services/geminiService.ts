@@ -19,6 +19,7 @@ import {
   isOneOfTenMode,
   normalizePlayerStats,
 } from '../utils/gameLogic';
+import { getEstimatedServerNow } from '../utils/appUpdate';
 import {
   collectBlockedAnswersForPrompt,
   filterGeneratedAiQuestions,
@@ -307,6 +308,7 @@ Zwróć wyłącznie poprawny JSON zgodny ze schematem.`;
     options.historyUsedAnswers,
     safeRequested,
     grounded,
+    getEstimatedServerNow(),
   );
 
   if (filtered.length === 0) {

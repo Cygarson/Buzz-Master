@@ -19,6 +19,7 @@ import type {
   Question,
   QuestionHistoryDoc,
 } from '../types/game';
+import { getEstimatedServerNow } from '../utils/appUpdate';
 import {
   mergeQuestionBank,
   mergeUniqueStrings,
@@ -467,7 +468,7 @@ export async function saveAiQuestionsToPool(params: {
   }
 
   const ref = doc(db, 'aiPools', params.categoryId);
-  const now = Date.now();
+  const now = getEstimatedServerNow();
 
   let savedDoc: AiCategoryPoolDoc | null = null;
   await runTransaction(db, async (tx) => {

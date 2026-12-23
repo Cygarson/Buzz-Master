@@ -5,6 +5,7 @@ import {
   collectBlockedAnswersForPrompt,
   createCustomCategoryId,
   filterGeneratedAiQuestions,
+  isQuestionFreshInRoom,
   mergeQuestionBank,
   normalizeAnswerKey,
 } from '../questionPool';
@@ -153,5 +154,15 @@ describe('questionPool — AI merging, history dedup & quality filtering', () =>
     expect(blocked.length).toBeGreaterThan(100);
     expect(blocked.some((a) => normalizeAnswerKey(a) === 'risotto')).toBe(true);
     expect(blocked.some((a) => normalizeAnswerKey(a) === 'pad thai')).toBe(true);
+  });
+
+  it('detects whether an AI question was freshly generated in the current room', () => {
+    const roomCreatedAt = 1_700_000_000_000;
+    expect(isQuestionFreshInRoom({ createdAt: roomCreatedAt + 5_000 }, roomCreatedAt)).toBe(true);
+    // Small clock skew tolerance (-10s) still counts as fresh
+    expect(isQuestionFreshInRoom({ createdAt: roomCreatedAt - 10_000 }, roomCreatedAt)).toBe(true);
+    // Old AI question from an earlier session does NOT count as fresh
+    expect(isQuestionFreshInRoom({ createdAt: roomCreatedAt - 60_000 }, roomCreatedAt)).toBe(false);
+    expect(isQuestionFreshInRoom({ createdAt: undefined }, roomCreatedAt)).toBe(false);
   });
 });

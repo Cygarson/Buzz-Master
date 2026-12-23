@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Dices,
   Eye,
@@ -19,7 +20,6 @@ import {
   SkipForward,
   Sparkles,
   Target,
-  Trash2,
   Unlock,
   Users,
   UserX,
@@ -28,14 +28,15 @@ import {
 } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConnectionBanner } from '../components/ConnectionBanner';
+import { HostAiBankModal } from '../components/HostAiBankModal';
 import { LifeLamps } from '../components/LifeLamps';
 import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
+import { useAdminAuth } from '../hooks/useAdminAuth';
 import { useQuestionBank } from '../hooks/useQuestionBank';
 import { useWakeLock } from '../hooks/useWakeLock';
 import {
   adjustScoreInRoom,
-  excludeQuestionInRoom,
   isPermanentRoomError,
   joinAsHost,
   markCorrectInRoom,
@@ -70,7 +71,7 @@ import {
   validateLobbyStart,
   willFinishAfterReveal,
 } from '../utils/gameLogic';
-import { mergeUniqueStrings } from '../utils/questionPool';
+import { isQuestionFreshInRoom, mergeUniqueStrings } from '../utils/questionPool';
 import { checkForAppUpdateAndReload, getEstimatedServerNow } from '../utils/appUpdate';
 import {
   clearAllRoomSessions,
@@ -96,12 +97,13 @@ export function HostPage() {
   const [error, setError] = useState<string | null>(null);
   const [skipNotice, setSkipNotice] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
-  const [aiPreviewOpen, setAiPreviewOpen] = useState(false);
+  const [aiBankOpen, setAiBankOpen] = useState(false);
   const leavingRef = useRef(false);
   const reclaimingRef = useRef(false);
   const missingQuestionCheckedRef = useRef<string | null>(null);
 
-  const { bank, history, poolsLoaded } = useQuestionBank();
+  const { aiPools, bank, history, poolsLoaded } = useQuestionBank();
+  const { user: adminUser, isAdmin } = useAdminAuth();
 
   const isExpired = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
   useWakeLock(Boolean(room && !isExpired));
@@ -190,14 +192,20 @@ export function HostPage() {
     [room, effectiveUsedIds, bank.questions],
   );
 
-  const unusedAiQuestionsForLobby = useMemo(() => {
-    if (!room || room.status !== 'LOBBY') return [];
-    const activeSet = new Set(room.activeCategories);
-    const usedSet = new Set(effectiveUsedIds);
-    return bank.questions.filter(
-      (q) => q.isAi && activeSet.has(q.categoryId) && !usedSet.has(q.id),
-    );
-  }, [room, effectiveUsedIds, bank.questions]);
+  const aiBankSummary = useMemo(() => {
+    let total = 0;
+    let fresh = 0;
+    const roomCreatedAt = room?.createdAt ?? 0;
+    for (const pool of aiPools) {
+      total += pool.questions.length;
+      for (const q of pool.questions) {
+        if (isQuestionFreshInRoom(q, roomCreatedAt)) {
+          fresh += 1;
+        }
+      }
+    }
+    return { total, fresh };
+  }, [aiPools, room?.createdAt]);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -442,74 +450,34 @@ export function HostPage() {
             </div>
 
             <div className="mt-5 space-y-3">
-              {unusedAiQuestionsForLobby.length > 0 && (
-                <div className="rounded-2xl border border-violet-400/35 bg-violet-500/10 text-left">
-                  <button
-                    type="button"
-                    onClick={() => setAiPreviewOpen((v) => !v)}
-                    className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-bold text-violet-100"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <Sparkles className="h-4 w-4 text-[#F5C563]" />
-                      Pytania AI ({unusedAiQuestionsForLobby.length}) · tylko dla Ciebie
+              {aiBankSummary.total > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAiBankOpen(true)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border border-violet-400/40 bg-violet-500/15 px-4 py-3 text-left transition hover:border-violet-300/60 hover:bg-violet-500/20 active:scale-[0.98]"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-violet-400/40 bg-violet-500/20 text-violet-200">
+                      <Sparkles className="h-4 w-4" />
                     </span>
-                    {aiPreviewOpen ? (
-                      <ChevronUp className="h-4 w-4 text-violet-300" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 text-violet-300" />
-                    )}
-                  </button>
-                  {aiPreviewOpen && (
-                    <div className="max-h-56 space-y-2 overflow-y-auto border-t border-violet-400/20 px-3 py-2.5">
-                      {unusedAiQuestionsForLobby.slice(0, 40).map((q) => {
-                        const catMeta = bank.categoriesById[q.categoryId];
-                        return (
-                          <div
-                            key={q.id}
-                            className="rounded-xl border border-white/10 bg-slate-950/85 p-2.5 text-xs"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                {catMeta && (
-                                  <span className="text-[11px] font-bold text-violet-300">
-                                    {catMeta.shortName}
-                                  </span>
-                                )}
-                                <p className="font-semibold leading-snug text-slate-100">
-                                  {q.question}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                title="Wyklucz to pytanie z tej gry"
-                                aria-label="Wyklucz pytanie"
-                                onClick={() =>
-                                  void runAction(null, () => excludeQuestionInRoom(room.code, q.id))
-                                }
-                                className="shrink-0 cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                              <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-300">
-                                {q.answer}
-                              </span>
-                              {q.aliases?.map((al) => (
-                                <span
-                                  key={al}
-                                  className="rounded-md bg-white/5 px-2 py-0.5 text-slate-300"
-                                >
-                                  lub: {al}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-bold text-white">
+                          Baza AI ({aiBankSummary.total})
+                        </span>
+                        {aiBankSummary.fresh > 0 && (
+                          <span className="rounded-md border border-amber-300/45 bg-amber-300/20 px-1.5 py-0.5 text-[11px] font-bold text-[#FCE39D]">
+                            {aiBankSummary.fresh} świeże
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-violet-200/75">
+                        Podgląd i usuwanie pytań · tylko u Ciebie
+                      </p>
                     </div>
-                  )}
-                </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-violet-200" />
+                </button>
               )}
 
               {lobbyValidation && !lobbyValidation.canStart && (
@@ -1059,6 +1027,16 @@ export function HostPage() {
           )}
         </section>
       </main>
+
+      <HostAiBankModal
+        open={aiBankOpen}
+        room={room}
+        aiPools={aiPools}
+        effectiveUsedIds={effectiveUsedIds}
+        isAdmin={isAdmin}
+        adminUser={adminUser}
+        onClose={() => setAiBankOpen(false)}
+      />
     </div>
   );
 }

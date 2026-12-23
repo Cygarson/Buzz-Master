@@ -344,3 +344,16 @@ export function mergeUniqueStrings(...lists: Array<string[] | undefined | null>)
   }
   return out;
 }
+
+/**
+ * Zwraca true, jeśli pytanie AI zostało wygenerowane w trakcie istnienia bieżącego pokoju
+ * (z 15-sekundowym marginesem na różnice zegarów urządzeń).
+ */
+export function isQuestionFreshInRoom(
+  question: Pick<Question, 'createdAt'>,
+  roomCreatedAt: number,
+): boolean {
+  if (typeof question.createdAt !== 'number' || question.createdAt <= 0) return false;
+  if (typeof roomCreatedAt !== 'number' || roomCreatedAt <= 0) return false;
+  return question.createdAt >= roomCreatedAt - 15_000;
+}
