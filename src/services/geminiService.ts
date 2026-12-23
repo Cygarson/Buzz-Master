@@ -1,4 +1,9 @@
-import { getGenerativeModel, Schema, type ModelParams } from 'firebase/ai';
+import {
+  getGenerativeModel,
+  Schema,
+  ThinkingLevel,
+  type ModelParams,
+} from 'firebase/ai';
 import { ai } from '../lib/firebase';
 import { isCurrentUserAdmin } from './authService';
 import type {
@@ -20,7 +25,7 @@ import {
   type RawAiQuestionCandidate,
 } from '../utils/questionPool';
 
-const MODEL_CANDIDATES = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
+const MODEL_CANDIDATES = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
 
 const QUESTIONS_RESPONSE_SCHEMA = Schema.object({
   properties: {
@@ -73,15 +78,16 @@ const PODIUM_AWARDS_SCHEMA = Schema.object({
   },
 });
 
-function isQuotaOrModelError(err: unknown): boolean {
+function isFatalClientError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message.toLowerCase() : '';
   return (
-    msg.includes('429') ||
-    msg.includes('quota') ||
-    msg.includes('resource_exhausted') ||
-    msg.includes('not found') ||
-    msg.includes('404') ||
-    msg.includes('not supported')
+    msg.includes('app check') ||
+    msg.includes('recaptcha') ||
+    msg.includes('401') ||
+    msg.includes('403') ||
+    msg.includes('unauthenticated') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('network')
   );
 }
 
@@ -124,8 +130,6 @@ async function runStructuredPrompt<T>(params: {
   prompt: string;
   schema: ReturnType<typeof Schema.object>;
   useGoogleSearch: boolean;
-  temperature: number;
-  maxOutputTokens: number;
 }): Promise<{ data: T; grounded: boolean; groundingFallback: boolean }> {
   if (!ai) {
     throw new Error('Brak konfiguracji Firebase AI Logic.');
@@ -139,18 +143,39 @@ async function runStructuredPrompt<T>(params: {
     const modelParams: ModelParams = {
       model: modelName,
       generationConfig: {
-        temperature: params.temperature,
-        maxOutputTokens: params.maxOutputTokens,
         responseMimeType: 'application/json',
         responseSchema: params.schema,
+        // Niski poziom thinking + brak sztucznego cięcia maxOutputTokens zapobiega
+        // wyczerpaniu limitu tokenów na samo rozumowanie (pusta odpowiedź / MAX_TOKENS).
+        thinkingConfig: {
+          thinkingLevel: ThinkingLevel.LOW,
+        },
       },
       ...(withSearch ? { tools: [{ googleSearch: {} }] } : {}),
     };
     const model = getGenerativeModel(aiClient, modelParams);
     const result = await model.generateContent(params.prompt);
-    const text = result.response.text();
-    if (!text || !text.trim()) {
-      throw new Error('Model Gemini zwrócił pustą odpowiedź.');
+    const response = result.response;
+    let text = '';
+    try {
+      text = response.text();
+    } catch {
+      text = '';
+    }
+    if (!text.trim()) {
+      const candidate = response.candidates?.[0];
+      const fallbackParts = (candidate?.content?.parts ?? [])
+        .map((part) => ('text' in part && typeof part.text === 'string' && !part.thought ? part.text : ''))
+        .join('')
+        .trim();
+      text = fallbackParts;
+      if (!text) {
+        console.error(`[geminiService] Pusta odpowiedź z ${modelName} (search=${withSearch}):`, {
+          finishReason: candidate?.finishReason,
+          promptFeedback: response.promptFeedback,
+        });
+        throw new Error('Model Gemini zwrócił pustą odpowiedź.');
+      }
     }
     return parseJsonResponse<T>(text);
   };
@@ -163,8 +188,11 @@ async function runStructuredPrompt<T>(params: {
       const data = await attemptCall(MODEL_CANDIDATES[0], true);
       return { data, grounded: true, groundingFallback: false };
     } catch (err) {
+      if (isFatalClientError(err)) {
+        throw mapGeminiError(err, 'Nie udało się wygenerować odpowiedzi przez Gemini.');
+      }
       console.warn(
-        '[geminiService] Weryfikacja Google Search niedostępna w tym limicie — przełączam na standardowe generowanie Gemini:',
+        '[geminiService] Weryfikacja Google Search niedostępna lub przerwana — przełączam na standardowe generowanie Gemini:',
         err,
       );
       lastError = err;
@@ -179,7 +207,7 @@ async function runStructuredPrompt<T>(params: {
     } catch (err) {
       console.error(`[geminiService] Błąd modelu ${modelName}:`, err);
       lastError = err;
-      if (!isQuotaOrModelError(err)) {
+      if (isFatalClientError(err)) {
         break;
       }
     }
@@ -266,8 +294,6 @@ Zwróć wyłącznie poprawny JSON zgodny ze schematem.`;
     prompt,
     schema: QUESTIONS_RESPONSE_SCHEMA,
     useGoogleSearch: options.useGoogleSearch,
-    temperature: 0.65,
-    maxOutputTokens: 8192,
   });
 
   options.onStageChange?.('filtering');
@@ -342,8 +368,6 @@ Każdy gracz musi dostać inny tytuł. Zwróć wyłącznie poprawny JSON zgodny 
     prompt,
     schema: PODIUM_AWARDS_SCHEMA,
     useGoogleSearch: false,
-    temperature: 0.85,
-    maxOutputTokens: 2048,
   });
 
   const rawAwards = Array.isArray(data?.awards) ? data.awards : [];
