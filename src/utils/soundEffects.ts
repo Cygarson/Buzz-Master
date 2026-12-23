@@ -7,10 +7,15 @@ let masterOut: GainNode | null = null;
 let silentBuffer: AudioBuffer | null = null;
 let soundEnabled = true;
 let keepAliveTimer: number | null = null;
+let pendingResume: Promise<boolean> | null = null;
+let clockRefAudioTime = 0;
+let clockRefWallMs = 0;
 const unlockListeners = new Set<(unlocked: boolean) => void>();
 
-const MAX_RESUME_DELAY_MS = 450;
-const SCHEDULE_LOOKAHEAD_SEC = 0.008;
+const MAX_RESUME_DELAY_MS = 1_500;
+const KEEP_ALIVE_INTERVAL_MS = 8_000;
+const FROZEN_CLOCK_WALL_MS = 2_500;
+const SCHEDULE_LOOKAHEAD_SEC = 0.02;
 const MASTER_GAIN = 0.85;
 
 type ExtendedAudioState = AudioContextState | 'interrupted';
@@ -42,8 +47,24 @@ interface NoiseOptions {
   q?: number;
 }
 
+function nowMs(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
 function getAudioState(ctx: AudioContext): ExtendedAudioState {
   return ctx.state as ExtendedAudioState;
+}
+
+function configureAudioSession(): void {
+  if (typeof navigator === 'undefined') return;
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type?: string } };
+    if (nav.audioSession && nav.audioSession.type !== 'playback') {
+      nav.audioSession.type = 'playback';
+    }
+  } catch {
+    // Safari < 17 lub przeglądarki bez AudioSession API
+  }
 }
 
 function notifyUnlockListeners(): void {
@@ -70,12 +91,65 @@ function getAudioContextConstructor(): typeof AudioContext | null {
   return win.AudioContext ?? win.webkitAudioContext ?? null;
 }
 
-function ensurePipeline(): AudioPipeline | null {
-  if (audioCtx && masterOut && getAudioState(audioCtx) !== 'closed') {
-    return { ctx: audioCtx, out: masterOut };
+function markClockProgress(ctx: AudioContext): void {
+  const wall = nowMs();
+  const audioNow = ctx.currentTime;
+  if (clockRefWallMs === 0 || Math.abs(audioNow - clockRefAudioTime) >= 0.001) {
+    clockRefAudioTime = audioNow;
+    clockRefWallMs = wall;
   }
+}
+
+function isContextClockFrozen(ctx: AudioContext): boolean {
+  if (getAudioState(ctx) !== 'running') return false;
+  if (clockRefWallMs === 0) {
+    markClockProgress(ctx);
+    return false;
+  }
+  const wallElapsed = nowMs() - clockRefWallMs;
+  if (wallElapsed < FROZEN_CLOCK_WALL_MS) return false;
+  if (Math.abs(ctx.currentTime - clockRefAudioTime) < 0.001) {
+    return true;
+  }
+  markClockProgress(ctx);
+  return false;
+}
+
+function resetPipeline(): void {
+  const oldCtx = audioCtx;
+  audioCtx = null;
+  masterOut = null;
+  silentBuffer = null;
+  pendingResume = null;
+  clockRefAudioTime = 0;
+  clockRefWallMs = 0;
+
+  if (oldCtx) {
+    oldCtx.onstatechange = null;
+    try {
+      if (getAudioState(oldCtx) !== 'closed') {
+        void oldCtx.close().catch(() => {});
+      }
+    } catch {
+      // Ignoruj błędy przy zamykaniu starego AudioContext
+    }
+  }
+}
+
+function ensurePipeline(allowResetIfFrozen = true): AudioPipeline | null {
+  if (audioCtx && masterOut && getAudioState(audioCtx) !== 'closed') {
+    if (allowResetIfFrozen && isContextClockFrozen(audioCtx)) {
+      console.warn('[soundEffects] Wykryto zawieszony zegar AudioContext — tworzę nowy kanał audio.');
+      resetPipeline();
+    } else {
+      return { ctx: audioCtx, out: masterOut };
+    }
+  }
+
   const Ctor = getAudioContextConstructor();
   if (!Ctor) return null;
+
+  configureAudioSession();
 
   let ctx: AudioContext;
   try {
@@ -103,7 +177,12 @@ function ensurePipeline(): AudioPipeline | null {
   audioCtx = ctx;
   masterOut = gain;
   silentBuffer = null;
+  clockRefAudioTime = ctx.currentTime;
+  clockRefWallMs = nowMs();
   ctx.onstatechange = () => {
+    if (audioCtx === ctx && getAudioState(ctx) === 'running') {
+      markClockProgress(ctx);
+    }
     notifyUnlockListeners();
   };
   return { ctx, out: gain };
@@ -112,7 +191,13 @@ function ensurePipeline(): AudioPipeline | null {
 function playSilentPulse(ctx: AudioContext): void {
   try {
     if (!silentBuffer || silentBuffer.sampleRate !== ctx.sampleRate) {
-      silentBuffer = ctx.createBuffer(1, 128, ctx.sampleRate);
+      silentBuffer = ctx.createBuffer(1, 256, ctx.sampleRate);
+      // Mikroskopijny sygnał bez składowej stałej (~-100 dB, całkowicie niesłyszalny),
+      // dzięki czemu CoreAudio / Safari / wyjście HDMI nie usypia kanału przy czystych zerach.
+      const data = silentBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i += 1) {
+        data[i] = i % 2 === 0 ? 1e-5 : -1e-5;
+      }
     }
     const source = ctx.createBufferSource();
     source.buffer = silentBuffer;
@@ -126,22 +211,67 @@ function playSilentPulse(ctx: AudioContext): void {
   }
 }
 
-export async function unlockAudio(): Promise<boolean> {
-  const pipe = ensurePipeline();
+function resumeContextSafely(ctx: AudioContext): Promise<boolean> {
+  if (getAudioState(ctx) === 'running') {
+    markClockProgress(ctx);
+    return Promise.resolve(true);
+  }
+  if (pendingResume) return pendingResume;
+
+  const attempt = new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      resolve(ok);
+    };
+
+    const timeoutId = window.setTimeout(() => finish(getAudioState(ctx) === 'running'), MAX_RESUME_DELAY_MS);
+
+    void ctx
+      .resume()
+      .then(() => {
+        const running = getAudioState(ctx) === 'running';
+        if (running) {
+          markClockProgress(ctx);
+        }
+        finish(running);
+      })
+      .catch((err) => {
+        console.error('[soundEffects] Nie udało się wznowić AudioContext:', err);
+        finish(false);
+      });
+  }).finally(() => {
+    if (pendingResume === attempt) {
+      pendingResume = null;
+    }
+    notifyUnlockListeners();
+  });
+
+  pendingResume = attempt;
+  return attempt;
+}
+
+export async function unlockAudio(playConfirmation = false): Promise<boolean> {
+  const pipe = ensurePipeline(true);
   if (!pipe) return false;
+
+  // Synchroniczny impuls w ramach bieżącego kliknięcia użytkownika jest kluczowy w Safari/WebKit
+  playSilentPulse(pipe.ctx);
+
   const state = getAudioState(pipe.ctx);
   if (state === 'suspended' || state === 'interrupted') {
-    try {
-      await pipe.ctx.resume();
-    } catch (err) {
-      console.error('[soundEffects] Nie udało się odblokować AudioContext:', err);
-      notifyUnlockListeners();
-      return false;
-    }
+    await resumeContextSafely(pipe.ctx);
   }
+
   const running = getAudioState(pipe.ctx) === 'running';
   if (running) {
+    markClockProgress(pipe.ctx);
     playSilentPulse(pipe.ctx);
+    if (playConfirmation && soundEnabled) {
+      playUnlockChime(pipe);
+    }
   }
   notifyUnlockListeners();
   return running;
@@ -149,13 +279,26 @@ export async function unlockAudio(): Promise<boolean> {
 
 export function startAudioKeepAlive(): void {
   if (typeof window === 'undefined' || keepAliveTimer !== null) return;
-  // Okresowy cichy impuls zapobiega usypianiu wyjścia audio (HDMI TV / Bluetooth)
+  // Okresowy niesłyszalny impuls zapobiega usypianiu wyjścia audio (Safari / HDMI TV / Bluetooth)
   keepAliveTimer = window.setInterval(() => {
     if (!soundEnabled || document.visibilityState !== 'visible') return;
-    if (audioCtx && getAudioState(audioCtx) === 'running') {
+    if (!audioCtx) return;
+
+    const state = getAudioState(audioCtx);
+    if (state === 'running') {
+      if (isContextClockFrozen(audioCtx)) {
+        const recreated = ensurePipeline(true);
+        if (recreated) {
+          void resumeContextSafely(recreated.ctx);
+        }
+        return;
+      }
       playSilentPulse(audioCtx);
+      markClockProgress(audioCtx);
+    } else if (state === 'suspended' || state === 'interrupted') {
+      void resumeContextSafely(audioCtx);
     }
-  }, 10_000);
+  }, KEEP_ALIVE_INTERVAL_MS);
 }
 
 export function stopAudioKeepAlive(): void {
@@ -165,7 +308,11 @@ export function stopAudioKeepAlive(): void {
 }
 
 export function isAudioUnlocked(): boolean {
-  return audioCtx !== null && getAudioState(audioCtx) === 'running';
+  return (
+    audioCtx !== null &&
+    getAudioState(audioCtx) === 'running' &&
+    !isContextClockFrozen(audioCtx)
+  );
 }
 
 export function isSoundEnabled(): boolean {
@@ -179,7 +326,7 @@ export function setSoundEnabled(enabled: boolean): void {
 export function toggleSound(): boolean {
   soundEnabled = !soundEnabled;
   if (soundEnabled) {
-    void unlockAudio();
+    void unlockAudio(false);
   }
   return soundEnabled;
 }
@@ -294,13 +441,23 @@ function playBellNote(
   playTone(pipe, { freq: freq * 3, offset, dur: dur * 0.3, type: 'sine', gain: gain * 0.2, attack: 0.002 });
 }
 
+function playUnlockChime(pipe: AudioPipeline): void {
+  try {
+    playBellNote(pipe, 880, 0, 0.12, 0.2);
+    playBellNote(pipe, 1174.66, 0.06, 0.18, 0.22);
+  } catch {
+    // Ignoruj ewentualne błędy krótkiego sygnału potwierdzającego
+  }
+}
+
 function withActiveAudio(fn: (pipe: AudioPipeline) => void): void {
   if (!soundEnabled) return;
-  const pipe = ensurePipeline();
+  const pipe = ensurePipeline(true);
   if (!pipe) return;
 
   const state = getAudioState(pipe.ctx);
   if (state === 'running') {
+    markClockProgress(pipe.ctx);
     try {
       fn(pipe);
     } catch (err) {
@@ -310,23 +467,23 @@ function withActiveAudio(fn: (pipe: AudioPipeline) => void): void {
   }
 
   if (state === 'suspended' || state === 'interrupted') {
-    const requestedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    void pipe.ctx
-      .resume()
-      .then(() => {
-        notifyUnlockListeners();
-        const elapsed =
-          (typeof performance !== 'undefined' ? performance.now() : Date.now()) - requestedAt;
-        // Nie odtwarzaj przestarzałych dźwięków, jeśli resume() czekało długo na kliknięcie użytkownika
-        if (!soundEnabled || getAudioState(pipe.ctx) !== 'running' || elapsed > MAX_RESUME_DELAY_MS) {
-          return;
-        }
-        fn(pipe);
-      })
-      .catch((err) => {
-        console.error('[soundEffects] Przeglądarka zablokowała wznowienie dźwięku:', err);
-        notifyUnlockListeners();
-      });
+    const requestedAt = nowMs();
+    void resumeContextSafely(pipe.ctx).then((ok) => {
+      const elapsed = nowMs() - requestedAt;
+      if (!ok || !soundEnabled || elapsed > MAX_RESUME_DELAY_MS) {
+        return;
+      }
+      const activePipe = ensurePipeline(false);
+      if (!activePipe || getAudioState(activePipe.ctx) !== 'running') {
+        return;
+      }
+      markClockProgress(activePipe.ctx);
+      try {
+        fn(activePipe);
+      } catch (err) {
+        console.error('[soundEffects] Błąd odtwarzania dźwięku po wznowieniu:', err);
+      }
+    });
   }
 }
 
@@ -386,6 +543,14 @@ export function playWrongAnswer(): void {
     playTone(pipe, { freq: 280, endFreq: 210, offset: 0, dur: 0.16, type: 'sawtooth', gain: 0.3, attack: 0.004, filterHz: 1500 });
     playTone(pipe, { freq: 195, endFreq: 115, offset: 0.16, dur: 0.38, type: 'sawtooth', gain: 0.34, attack: 0.004, filterHz: 1200 });
     playTone(pipe, { freq: 103.8, endFreq: 75, offset: 0.16, dur: 0.38, type: 'square', gain: 0.22, attack: 0.004, filterHz: 600 });
+  });
+}
+
+// 6b. Odsłonięcie odpowiedzi bez zwycięzcy (subtelny akord studyjny)
+export function playAnswerReveal(): void {
+  withActiveAudio((pipe) => {
+    playBellNote(pipe, 523.25, 0, 0.22, 0.24);
+    playBellNote(pipe, 392.0, 0.09, 0.32, 0.24);
   });
 }
 

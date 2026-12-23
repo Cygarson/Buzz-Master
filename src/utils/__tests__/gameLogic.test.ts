@@ -23,6 +23,7 @@ import {
   isStaleRoomSnapshot,
   markAnswerCorrect,
   markAnswerWrong,
+  releaseHostFromRoom,
   removePlayerFromRoom,
   resetGameForReplay,
   revealNoWinner,
@@ -575,5 +576,38 @@ describe('gameLogic — skip question, custom AI categories, history & match sta
     room = finishGameEarly(room, 1600);
     expect(room.status).toBe('FINISHED');
     expect(room.activeBuzzerId).toBeNull();
+  });
+
+  it('automatically returns room to LOBBY when host leaves during a game', () => {
+    // Leaving in LOBBY only clears hostId/hostName without bumping gameVersion
+    const lobbyRoom = makeRoomWithPlayers(UNLIMITED_ROUNDS);
+    const leftInLobby = releaseHostFromRoom(lobbyRoom, 'host-1', 1050);
+    expect(leftInLobby.status).toBe('LOBBY');
+    expect(leftInLobby.hostId).toBeNull();
+    expect(leftInLobby.hostName).toBeNull();
+    expect(leftInLobby.gameVersion).toBe(lobbyRoom.gameVersion);
+
+    // Wrong host session ID is a no-op
+    expect(releaseHostFromRoom(lobbyRoom, 'other-host', 1060)).toBe(lobbyRoom);
+
+    // Leaving mid-game resets room back to LOBBY while keeping players and usedQuestionIds
+    let activeRoom = startGame(lobbyRoom, ALL_QUESTIONS, () => 0, 1100);
+    activeRoom = selectCategory(activeRoom, 'kino', ALL_QUESTIONS, () => 0, 1200);
+    activeRoom = unlockBuzzers(activeRoom, 1300);
+    activeRoom = triggerBuzzer(activeRoom, 'p1', 1400);
+    activeRoom = markAnswerCorrect(activeRoom, 1500);
+    const playedQuestionId = activeRoom.currentQuestionId!;
+
+    const afterHostLeave = releaseHostFromRoom(activeRoom, 'host-1', 1600);
+    expect(afterHostLeave.status).toBe('LOBBY');
+    expect(afterHostLeave.hostId).toBeNull();
+    expect(afterHostLeave.hostName).toBeNull();
+    expect(afterHostLeave.currentRound).toBe(0);
+    expect(afterHostLeave.currentQuestionId).toBeNull();
+    expect(afterHostLeave.activeBuzzerId).toBeNull();
+    expect(afterHostLeave.gameVersion).toBe(activeRoom.gameVersion + 1);
+    expect(Object.keys(afterHostLeave.players)).toEqual(['p1', 'p2', 'p3']);
+    expect(afterHostLeave.players.p1.score).toBe(0);
+    expect(afterHostLeave.usedQuestionIds).toContain(playedQuestionId);
   });
 });

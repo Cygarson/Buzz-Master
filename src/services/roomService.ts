@@ -43,6 +43,7 @@ import {
   markAnswerWrong,
   normalizePlayerStats,
   pickRandomAlivePlayerId,
+  releaseHostFromRoom,
   removePlayerFromRoom,
   resetGameForReplay,
   revealNoWinner,
@@ -1249,8 +1250,13 @@ export async function joinAsPlayer(
           if (isRoomExpired(room, now)) {
             throw createCodedError('Pokój wygasł lub został zakończony.', 'failed-precondition', true);
           }
-          const existingPlayer = room.players[sessionId];
-          if (!existingPlayer && Object.keys(room.players).length >= MAX_PLAYERS_PER_ROOM) {
+          const isReleasingHost = room.hostId === sessionId;
+          const baseRoom = isReleasingHost
+            ? releaseHostFromRoom(room, sessionId, now)
+            : room;
+
+          const existingPlayer = baseRoom.players[sessionId];
+          if (!existingPlayer && Object.keys(baseRoom.players).length >= MAX_PLAYERS_PER_ROOM) {
             throw createCodedError(
               `Pokój jest pełny (maksymalnie ${MAX_PLAYERS_PER_ROOM} graczy).`,
               'failed-precondition',
@@ -1259,7 +1265,7 @@ export async function joinAsPlayer(
           }
 
           const updatedPlayers = {
-            ...room.players,
+            ...baseRoom.players,
             [sessionId]: {
               id: sessionId,
               name: trimmedNick,
@@ -1272,13 +1278,23 @@ export async function joinAsPlayer(
             },
           };
 
-          const nextHostId = room.hostId === sessionId ? null : room.hostId;
-          const nextHostName = room.hostId === sessionId ? null : room.hostName;
+          if (isReleasingHost && room.status !== 'LOBBY') {
+            tx.update(ref, {
+              ...buildLobbyResetFields(baseRoom),
+              players: updatedPlayers,
+              hostId: null,
+              hostName: null,
+            });
+            return;
+          }
+
+          const nextHostId = isReleasingHost ? null : room.hostId;
+          const nextHostName = isReleasingHost ? null : room.hostName;
           const nextCategoryPickerId =
-            room.status === 'CATEGORY_SELECT' &&
-            (!room.categoryPickerId || !room.players[room.categoryPickerId])
+            baseRoom.status === 'CATEGORY_SELECT' &&
+            (!baseRoom.categoryPickerId || !baseRoom.players[baseRoom.categoryPickerId])
               ? sessionId
-              : room.categoryPickerId;
+              : baseRoom.categoryPickerId;
 
           tx.update(ref, {
             players: updatedPlayers,
@@ -1347,9 +1363,19 @@ export async function leaveRoom(code: string, sessionId: string): Promise<void> 
         if (!hasPlayer && !isHost) return;
 
         const now = getEstimatedServerNow();
+        const afterHostRelease = isHost ? releaseHostFromRoom(room, sessionId, now) : room;
         const next = hasPlayer
-          ? removePlayerFromRoom(room, sessionId, Math.random, now)
-          : room;
+          ? removePlayerFromRoom(afterHostRelease, sessionId, Math.random, now)
+          : afterHostRelease;
+
+        if (isHost && room.status !== 'LOBBY') {
+          tx.update(ref, {
+            ...buildLobbyResetFields(next),
+            hostId: null,
+            hostName: null,
+          });
+          return;
+        }
 
         tx.update(ref, {
           players: next.players,
@@ -1382,14 +1408,24 @@ export async function releaseHostRole(code: string, sessionId: string): Promise<
         const snap = await tx.get(ref);
         if (!snap.exists()) return;
         const room = normalizeRoomDoc(snap.data());
-        if (room.hostId === sessionId) {
+        if (room.hostId !== sessionId) return;
+
+        const next = releaseHostFromRoom(room, sessionId, getEstimatedServerNow());
+        if (room.status !== 'LOBBY') {
           tx.update(ref, {
+            ...buildLobbyResetFields(next),
             hostId: null,
             hostName: null,
-            revision: increment(1),
-            updatedAt: serverTimestamp(),
           });
+          return;
         }
+
+        tx.update(ref, {
+          hostId: null,
+          hostName: null,
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        });
       }),
     );
   } catch (err) {
@@ -1925,6 +1961,34 @@ export async function finishGameInRoom(room: RoomDoc): Promise<void> {
   }
 }
 
+function buildLobbyResetFields(next: RoomDoc): Record<string, unknown> {
+  return {
+    status: next.status,
+    players: next.players,
+    currentRound: next.currentRound,
+    usedQuestionIds: next.usedQuestionIds,
+    currentCategoryId: next.currentCategoryId,
+    currentQuestionId: next.currentQuestionId,
+    categoryPickerId: next.categoryPickerId,
+    activeBuzzerId: next.activeBuzzerId,
+    blockedPlayerIds: next.blockedPlayerIds,
+    questionMultiplier: next.questionMultiplier ?? 1,
+    turnAssignedBy: next.turnAssignedBy ?? 'draw',
+    podiumAwards: [],
+    podiumAwardsGameVersion: 0,
+    buzzersOpenedAt: null,
+    buzzedAt: null,
+    lastOutcome: {
+      ...next.lastOutcome,
+      timestamp: serverTimestamp(),
+    },
+    wrongAnswerNonce: next.wrongAnswerNonce,
+    gameVersion: next.gameVersion,
+    revision: increment(1),
+    updatedAt: serverTimestamp(),
+  };
+}
+
 export async function restartGameInRoom(
   room: RoomDoc,
   persistedUsedIds: string[] = [],
@@ -1932,33 +1996,7 @@ export async function restartGameInRoom(
   const preservedUsedIds = mergeUniqueStrings(room.usedQuestionIds, persistedUsedIds);
   const next = resetGameForReplay(room, getEstimatedServerNow(), preservedUsedIds);
   try {
-    await withTimeout(
-      updateDoc(getRoomRef(room.code), {
-        status: next.status,
-        players: next.players,
-        currentRound: next.currentRound,
-        usedQuestionIds: next.usedQuestionIds,
-        currentCategoryId: next.currentCategoryId,
-        currentQuestionId: next.currentQuestionId,
-        categoryPickerId: next.categoryPickerId,
-        activeBuzzerId: next.activeBuzzerId,
-        blockedPlayerIds: next.blockedPlayerIds,
-        questionMultiplier: next.questionMultiplier ?? 1,
-        turnAssignedBy: next.turnAssignedBy ?? 'draw',
-        podiumAwards: [],
-        podiumAwardsGameVersion: 0,
-        buzzersOpenedAt: null,
-        buzzedAt: null,
-        lastOutcome: {
-          ...next.lastOutcome,
-          timestamp: serverTimestamp(),
-        },
-        wrongAnswerNonce: next.wrongAnswerNonce,
-        gameVersion: next.gameVersion,
-        revision: increment(1),
-        updatedAt: serverTimestamp(),
-      }),
-    );
+    await withTimeout(updateDoc(getRoomRef(room.code), buildLobbyResetFields(next)));
   } catch (err) {
     console.error('[roomService] Błąd resetowania gry:', err);
     throw mapFirestoreError(err, 'Nie udało się zresetować gry. Spróbuj ponownie.');

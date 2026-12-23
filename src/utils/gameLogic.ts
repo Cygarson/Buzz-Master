@@ -1030,6 +1030,28 @@ export function finishGameEarly(room: RoomDoc, now: number = Date.now()): RoomDo
   };
 }
 
+export function releaseHostFromRoom(
+  room: RoomDoc,
+  hostSessionId: string,
+  now: number = Date.now(),
+): RoomDoc {
+  if (room.hostId !== hostSessionId) return room;
+  if (room.status === 'LOBBY') {
+    return {
+      ...room,
+      hostId: null,
+      hostName: null,
+      updatedAt: now,
+    };
+  }
+  const lobbyRoom = resetGameForReplay(room, now, room.usedQuestionIds);
+  return {
+    ...lobbyRoom,
+    hostId: null,
+    hostName: null,
+  };
+}
+
 export function resetGameForReplay(
   room: RoomDoc,
   now: number = Date.now(),

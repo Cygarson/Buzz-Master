@@ -101,7 +101,7 @@ export function HostPage() {
   const [skipNotice, setSkipNotice] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
   const [aiBankOpen, setAiBankOpen] = useState(false);
-  const [confirmFinishEarly, setConfirmFinishEarly] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'lobby' | 'podium' | null>(null);
   const leavingRef = useRef(false);
   const reclaimingRef = useRef(false);
   const missingQuestionCheckedRef = useRef<string | null>(null);
@@ -161,6 +161,12 @@ export function HostPage() {
         });
     }
   }, [room, isExpired, session, roomCode, navigate]);
+
+  useEffect(() => {
+    if (room?.status === 'LOBBY' || room?.status === 'FINISHED') {
+      setConfirmAction(null);
+    }
+  }, [room?.status]);
 
   useEffect(() => {
     if (!poolsLoaded) return;
@@ -964,10 +970,36 @@ export function HostPage() {
           </div>
         )}
 
-        {/* Zakończenie gry przed czasem (niezbędne przy trybie Bez limitu) */}
+        {/* Powrót do lobby lub zakończenie gry przed czasem */}
         {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
           <div className="mt-1">
-            {confirmFinishEarly ? (
+            {confirmAction === 'lobby' ? (
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-cyan-400/35 bg-cyan-500/10 px-3.5 py-2.5 text-xs">
+                <span className="font-bold text-cyan-100">Wrócić do lobby?</span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busyForCurrentState}
+                    onClick={() =>
+                      void runAction(null, async () => {
+                        setConfirmAction(null);
+                        await restartGameInRoom(room, history.usedIds);
+                      })
+                    }
+                    className="cursor-pointer rounded-xl border border-cyan-300/60 bg-cyan-400 px-3 py-1.5 font-black text-slate-950 disabled:opacity-50"
+                  >
+                    Tak, lobby
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAction(null)}
+                    className="cursor-pointer rounded-xl border border-white/15 bg-slate-950 px-2.5 py-1.5 font-semibold text-slate-300"
+                  >
+                    Anuluj
+                  </button>
+                </div>
+              </div>
+            ) : confirmAction === 'podium' ? (
               <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-300/35 bg-amber-300/10 px-3.5 py-2.5 text-xs">
                 <span className="font-bold text-[#FCE39D]">Przejść na Podium?</span>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -976,7 +1008,7 @@ export function HostPage() {
                     disabled={busyForCurrentState}
                     onClick={() =>
                       void runAction(null, async () => {
-                        setConfirmFinishEarly(false);
+                        setConfirmAction(null);
                         await finishGameInRoom(room);
                       })
                     }
@@ -986,7 +1018,7 @@ export function HostPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setConfirmFinishEarly(false)}
+                    onClick={() => setConfirmAction(null)}
                     className="cursor-pointer rounded-xl border border-white/15 bg-slate-950 px-2.5 py-1.5 font-semibold text-slate-300"
                   >
                     Anuluj
@@ -994,14 +1026,24 @@ export function HostPage() {
                 </div>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmFinishEarly(true)}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/65 px-4 py-2.5 text-xs font-semibold text-slate-400 transition hover:border-amber-300/35 hover:text-[#FCE39D]"
-              >
-                <Flag className="h-3.5 w-3.5" />
-                Zakończ grę i przejdź na Podium
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmAction('lobby')}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/65 px-3 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Wróć do lobby
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmAction('podium')}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/65 px-3 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-amber-300/35 hover:text-[#FCE39D]"
+                >
+                  <Flag className="h-3.5 w-3.5" />
+                  Zakończ · Podium
+                </button>
+              </div>
             )}
           </div>
         )}

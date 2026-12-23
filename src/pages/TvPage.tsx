@@ -65,6 +65,7 @@ import { checkForAppUpdateAndReload, getEstimatedServerNow } from '../utils/appU
 import {
   isAudioUnlocked,
   isSoundEnabled,
+  playAnswerReveal,
   playBuzzerPress,
   playBuzzersOpen,
   playCategoryQuestion,
@@ -101,6 +102,7 @@ export function TvPage() {
     categoryId: CategoryId | null;
   }>({ open: false, mode: 'new', categoryId: null });
   const [awardsLoading, setAwardsLoading] = useState(false);
+  const [confirmReturnLobby, setConfirmReturnLobby] = useState(false);
 
   const { aiPools, bank, history, poolsLoaded } = useQuestionBank();
   const { user: adminUser, isAdmin } = useAdminAuth();
@@ -113,6 +115,7 @@ export function TvPage() {
   const lastRolledKeyRef = useRef<string | null>(null);
   const recordedHistoryIdsRef = useRef<Set<string>>(new Set());
   const awardsRequestedKeyRef = useRef<string | null>(null);
+  const autoLobbyKeyRef = useRef<string | null>(null);
 
   const isExpired = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
   useWakeLock(Boolean(room && !isExpired));
@@ -132,14 +135,20 @@ export function TvPage() {
     const unsubAudio = subscribeAudioUnlock(setAudioUnlocked);
     startAudioKeepAlive();
 
-    const handleInteraction = () => {
+    const handleInteraction = (e: Event) => {
+      // Nie odblokowuj z window przed obsługą kliknięcia na samym przycisku głośnika
+      // (w przeciwnym razie pointerdown odblokowuje, a click natychmiast wycisza dźwięk).
+      const target = e.target as HTMLElement | null;
+      if (target && typeof target.closest === 'function' && target.closest('[data-sound-toggle]')) {
+        return;
+      }
       if (isSoundEnabled() && !isAudioUnlocked()) {
-        void unlockAudio();
+        void unlockAudio(false);
       }
     };
-    const handleVisibility = () => {
+    const handleWake = () => {
       if (document.visibilityState === 'visible' && isSoundEnabled()) {
-        void unlockAudio();
+        void unlockAudio(false);
       }
     };
 
@@ -147,7 +156,9 @@ export function TvPage() {
     window.addEventListener('touchstart', handleInteraction, { passive: true });
     window.addEventListener('click', handleInteraction, { passive: true });
     window.addEventListener('keydown', handleInteraction);
-    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pageshow', handleWake);
+    window.addEventListener('focus', handleWake);
+    document.addEventListener('visibilitychange', handleWake);
 
     return () => {
       unsubAudio();
@@ -156,7 +167,9 @@ export function TvPage() {
       window.removeEventListener('touchstart', handleInteraction);
       window.removeEventListener('click', handleInteraction);
       window.removeEventListener('keydown', handleInteraction);
-      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pageshow', handleWake);
+      window.removeEventListener('focus', handleWake);
+      document.removeEventListener('visibilitychange', handleWake);
     };
   }, []);
 
@@ -187,6 +200,43 @@ export function TvPage() {
     const id = window.setTimeout(() => setNotice(null), 5000);
     return () => window.clearTimeout(id);
   }, [notice]);
+
+  // Automatyczne anulowanie potwierdzenia „Wróć do lobby” na ekranie TV po 4 sekundach
+  useEffect(() => {
+    if (!confirmReturnLobby) return;
+    const id = window.setTimeout(() => setConfirmReturnLobby(false), 4000);
+    return () => window.clearTimeout(id);
+  }, [confirmReturnLobby]);
+
+  useEffect(() => {
+    if (room?.status === 'LOBBY' || room?.status === 'FINISHED') {
+      setConfirmReturnLobby(false);
+    }
+  }, [room?.status]);
+
+  // Zabezpieczenie: jeśli w trakcie gry pokój stracił Prowadzącego (np. ze starszej wersji klienta),
+  // automatycznie przywróć go do LOBBY, aby gra nie utknęła.
+  useEffect(() => {
+    if (
+      !room ||
+      room.closed ||
+      room.hostId !== null ||
+      room.status === 'LOBBY' ||
+      room.status === 'FINISHED'
+    ) {
+      return;
+    }
+    const key = `${room.code}:${room.gameVersion}:${room.status}`;
+    if (autoLobbyKeyRef.current === key) return;
+    autoLobbyKeyRef.current = key;
+    void restartGameInRoom(room, history.usedIds)
+      .then(() => {
+        setNotice('Prowadzący opuścił grę — pokój wrócił do lobby.');
+      })
+      .catch((err) => {
+        console.error('[TvPage] Błąd automatycznego powrotu do lobby:', err);
+      });
+  }, [room, history.usedIds]);
 
   // Gala nagród AI na ekranie Podium (1 wywołanie na zakończoną grę)
   const roomStatus = room?.status ?? null;
@@ -244,6 +294,11 @@ export function TvPage() {
     prevRoomRef.current = room;
 
     if (!prev) return; // Pomiń pierwszy snapshot przy załadowaniu strony
+
+    if (prev.hostId && !room.hostId && prev.status !== 'LOBBY' && room.status === 'LOBBY') {
+      setNotice('Prowadzący opuścił grę — pokój wrócił do lobby.');
+    }
+
     if (prev.gameVersion !== room.gameVersion) return;
 
     const prevPlayerCount = Object.keys(prev.players).length;
@@ -262,7 +317,7 @@ export function TvPage() {
       (prev.status !== 'LOCKED' || prev.currentQuestionId !== room.currentQuestionId)
     ) {
       playCategoryQuestion();
-    } else if (room.status === 'OPEN' && prev.status === 'LOCKED') {
+    } else if (room.status === 'OPEN' && prev.status !== 'OPEN' && prev.status !== 'BUZZED') {
       playBuzzersOpen();
     } else if (
       room.status === 'BUZZED' &&
@@ -275,12 +330,12 @@ export function TvPage() {
       } else {
         playBuzzerPress();
       }
-    } else if (
-      room.status === 'REVEAL' &&
-      prev.status !== 'REVEAL' &&
-      room.lastOutcome.type === 'CORRECT'
-    ) {
-      playCorrectAnswer();
+    } else if (room.status === 'REVEAL' && prev.status !== 'REVEAL') {
+      if (room.lastOutcome.type === 'CORRECT') {
+        playCorrectAnswer();
+      } else if (room.lastOutcome.type === 'NO_ONE') {
+        playAnswerReveal();
+      }
     } else if (room.status === 'FINISHED' && prev.status !== 'FINISHED') {
       playPodiumFinale();
     }
@@ -477,7 +532,7 @@ export function TvPage() {
 
   function handleToggleSound() {
     if (soundOn && !audioUnlocked) {
-      void unlockAudio();
+      void unlockAudio(true);
       return;
     }
     const next = toggleSound();
@@ -600,6 +655,7 @@ export function TvPage() {
           )}
           <button
             type="button"
+            data-sound-toggle="true"
             onClick={handleToggleSound}
             aria-label={soundOn ? (audioUnlocked ? 'Dźwięk: WŁ' : 'Odblokuj dźwięk') : 'Dźwięk: WYŁ'}
             title={
@@ -620,6 +676,30 @@ export function TvPage() {
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             {soundOn && !audioUnlocked && <span className="text-xs">Odblokuj dźwięk</span>}
           </button>
+          {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (!confirmReturnLobby) {
+                  setConfirmReturnLobby(true);
+                  return;
+                }
+                setConfirmReturnLobby(false);
+                void handleRestart();
+              }}
+              aria-label="Wróć do lobby"
+              title={confirmReturnLobby ? 'Kliknij ponownie, aby wrócić do lobby' : 'Wróć do lobby'}
+              className={`flex cursor-pointer touch-manipulation select-none items-center gap-1.5 whitespace-nowrap rounded-xl border p-2 text-xs font-bold transition disabled:opacity-50 ${
+                confirmReturnLobby
+                  ? 'border-cyan-300/60 bg-cyan-400/20 px-2.5 text-cyan-100'
+                  : 'border-amber-300/20 bg-slate-950/80 text-slate-200 hover:border-cyan-400/45 hover:text-cyan-200'
+              }`}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {confirmReturnLobby && <span>Lobby?</span>}
+            </button>
+          )}
           {room.status === 'LOBBY' && (
             <button
               type="button"
