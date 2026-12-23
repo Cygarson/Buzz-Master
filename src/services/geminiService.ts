@@ -25,7 +25,7 @@ import {
   type RawAiQuestionCandidate,
 } from '../utils/questionPool';
 
-const MODEL_CANDIDATES = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
+const MODEL_CANDIDATES = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
 
 const QUESTIONS_RESPONSE_SCHEMA = Schema.object({
   properties: {
@@ -130,6 +130,7 @@ async function runStructuredPrompt<T>(params: {
   prompt: string;
   schema: ReturnType<typeof Schema.object>;
   useGoogleSearch: boolean;
+  thinkingLevel: ThinkingLevel;
 }): Promise<{ data: T; grounded: boolean; groundingFallback: boolean }> {
   if (!ai) {
     throw new Error('Brak konfiguracji Firebase AI Logic.');
@@ -145,10 +146,9 @@ async function runStructuredPrompt<T>(params: {
       generationConfig: {
         responseMimeType: 'application/json',
         responseSchema: params.schema,
-        // Niski poziom thinking + brak sztucznego cięcia maxOutputTokens zapobiega
-        // wyczerpaniu limitu tokenów na samo rozumowanie (pusta odpowiedź / MAX_TOKENS).
+        // Brak sztucznego cięcia maxOutputTokens (pełny domyślny budżet 64K) + dobrany thinkingLevel.
         thinkingConfig: {
-          thinkingLevel: ThinkingLevel.LOW,
+          thinkingLevel: params.thinkingLevel,
         },
       },
       ...(withSearch ? { tools: [{ googleSearch: {} }] } : {}),
@@ -294,6 +294,7 @@ Zwróć wyłącznie poprawny JSON zgodny ze schematem.`;
     prompt,
     schema: QUESTIONS_RESPONSE_SCHEMA,
     useGoogleSearch: options.useGoogleSearch,
+    thinkingLevel: ThinkingLevel.MEDIUM,
   });
 
   options.onStageChange?.('filtering');
@@ -368,6 +369,7 @@ Każdy gracz musi dostać inny tytuł. Zwróć wyłącznie poprawny JSON zgodny 
     prompt,
     schema: PODIUM_AWARDS_SCHEMA,
     useGoogleSearch: false,
+    thinkingLevel: ThinkingLevel.LOW,
   });
 
   const rawAwards = Array.isArray(data?.awards) ? data.awards : [];
