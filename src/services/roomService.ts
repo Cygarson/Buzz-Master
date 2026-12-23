@@ -33,6 +33,7 @@ import {
   createEmptyPlayerStats,
   createInitialRoom,
   drawRandomAvailableCategory,
+  finishGameEarly,
   generateRoomCode,
   getPlayerLives,
   isOneOfTenMode,
@@ -301,7 +302,10 @@ function normalizeRoomDoc(raw: DocumentData): RoomDoc {
     hostId: typeof raw.hostId === 'string' ? raw.hostId : null,
     hostName: typeof raw.hostName === 'string' ? raw.hostName : null,
     players,
-    totalRounds: typeof raw.totalRounds === 'number' ? raw.totalRounds : 20,
+    totalRounds:
+      typeof raw.totalRounds === 'number' && Number.isFinite(raw.totalRounds) && raw.totalRounds >= 0
+        ? raw.totalRounds
+        : 20,
     currentRound: typeof raw.currentRound === 'number' ? raw.currentRound : 0,
     activeCategories,
     usedQuestionIds: Array.isArray(raw.usedQuestionIds) ? (raw.usedQuestionIds as string[]) : [],
@@ -1895,6 +1899,29 @@ export async function adjustScoreInRoom(
   } catch (err) {
     console.error('[roomService] Błąd ręcznej korekty punktów:', err);
     throw mapFirestoreError(err, 'Nie udało się zmienić punktów.');
+  }
+}
+
+export async function finishGameInRoom(room: RoomDoc): Promise<void> {
+  const next = finishGameEarly(room, getEstimatedServerNow());
+  try {
+    await withTimeout(
+      updateDoc(getRoomRef(room.code), {
+        status: next.status,
+        currentCategoryId: next.currentCategoryId,
+        currentQuestionId: next.currentQuestionId,
+        activeBuzzerId: next.activeBuzzerId,
+        blockedPlayerIds: next.blockedPlayerIds,
+        questionMultiplier: next.questionMultiplier ?? 1,
+        buzzersOpenedAt: null,
+        buzzedAt: null,
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd kończenia gry:', err);
+    throw mapFirestoreError(err, 'Nie udało się zakończyć gry.');
   }
 }
 

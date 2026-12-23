@@ -8,13 +8,18 @@ import type {
   RoomDoc,
 } from '../types/game';
 
-export const ROUND_OPTIONS = [5, 10, 20, 30, 50] as const;
+export const UNLIMITED_ROUNDS = 0;
+export const ROUND_OPTIONS = [5, 10, 20, 30, 50, UNLIMITED_ROUNDS] as const;
 export const DEFAULT_ROUNDS = 20;
 export const POINTS_CORRECT = 1;
 export const POINTS_WRONG = -1;
 export const POINTS_1Z10_WRONG = 0;
 export const DEFAULT_LIVES = 3;
 export const ROOM_INACTIVE_TTL_MS = 2 * 60 * 60 * 1000;
+
+export function isUnlimitedRounds(totalRounds: number): boolean {
+  return totalRounds === UNLIMITED_ROUNDS;
+}
 
 export function createEmptyPlayerStats(): PlayerMatchStats {
   return {
@@ -274,7 +279,15 @@ export function validateLobbyStart(room: RoomDoc, allQuestions: Question[]): Lob
     };
   }
 
-  if (availableQuestions < room.totalRounds) {
+  if (isUnlimitedRounds(room.totalRounds)) {
+    if (availableQuestions < 1) {
+      return {
+        canStart: false,
+        reason: 'Brak dostępnych nieużytych pytań w wybranych kategoriach.',
+        availableQuestions,
+      };
+    }
+  } else if (availableQuestions < room.totalRounds) {
     return {
       canStart: false,
       reason: `Za mało pytań w wybranych kategoriach (${availableQuestions} dostępnych, wybrano ${room.totalRounds} rund).`,
@@ -785,7 +798,10 @@ export function advanceFromReveal(
     allQuestions,
   );
 
-  if (room.currentRound >= room.totalRounds || availableAfterRound === 0) {
+  const reachedRoundLimit =
+    !isUnlimitedRounds(room.totalRounds) && room.currentRound >= room.totalRounds;
+
+  if (reachedRoundLimit || availableAfterRound === 0) {
     return {
       ...room,
       status: 'FINISHED',
@@ -998,6 +1014,22 @@ export function skipCurrentQuestion(
   };
 }
 
+export function finishGameEarly(room: RoomDoc, now: number = Date.now()): RoomDoc {
+  if (room.status === 'LOBBY' || room.status === 'FINISHED') {
+    throw new Error('Grę można zakończyć przed czasem tylko w trakcie rozgrywki.');
+  }
+  return {
+    ...room,
+    status: 'FINISHED',
+    currentCategoryId: null,
+    currentQuestionId: null,
+    activeBuzzerId: null,
+    blockedPlayerIds: [],
+    questionMultiplier: 1,
+    updatedAt: now,
+  };
+}
+
 export function resetGameForReplay(
   room: RoomDoc,
   now: number = Date.now(),
@@ -1074,7 +1106,9 @@ export function willFinishAfterReveal(room: RoomDoc, allQuestions: Question[]): 
     room.usedQuestionIds,
     allQuestions,
   );
-  if (room.currentRound >= room.totalRounds || availableAfterRound === 0) return true;
+  const reachedRoundLimit =
+    !isUnlimitedRounds(room.totalRounds) && room.currentRound >= room.totalRounds;
+  if (reachedRoundLimit || availableAfterRound === 0) return true;
   if (isOneOfTenMode(room)) {
     const totalPlayers = Object.keys(room.players).length;
     const alive = getAlivePlayers(room);

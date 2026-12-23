@@ -17,6 +17,7 @@ import {
   getPlayerLives,
   getRankedPlayersForRoom,
   isOneOfTenMode,
+  isUnlimitedRounds,
   normalizePlayerStats,
 } from '../utils/gameLogic';
 import { getEstimatedServerNow } from '../utils/appUpdate';
@@ -353,36 +354,28 @@ export async function generatePodiumAwards(room: RoomDoc): Promise<PlayerAward[]
     };
   });
 
-  const prompt = `Jesteś błyskotliwym, bardzo zabawnym komikiem prowadzącym imprezową galę finałową teleturnieju „Buzz Master” wśród znajomych i rodziny.
-Tryb gry: ${is1z10 ? `1 z 10${room.threeLives ? ' (z 3 szansami)' : ' (na punkty)'}` : 'Va Banque (z buzzerami)'}.
-Rozegrane rundy: ${room.currentRound} / ${room.totalRounds}.
+  const roundsSummary = isUnlimitedRounds(room.totalRounds)
+    ? `${room.currentRound} (bez limitu)`
+    : `${room.currentRound} / ${room.totalRounds}`;
 
-Statystyki graczy z zakończonej gry (JSON):
-${JSON.stringify(playersSummary, null, 2)}
+  const prompt = `Jesteś błyskotliwym komikiem prowadzącym imprezową galę finałową teleturnieju „Buzz Master”.
+Tryb: ${is1z10 ? `1 z 10${room.threeLives ? ' (3 szanse)' : ''}` : 'Va Banque'}. Rundy: ${roundsSummary}.
 
-Przyznaj KAŻDEMU graczowi z listy dokładnie JEDNĄ unikalną, BEKOWĄ nagrodę po polsku w stylu lekkiego imprezowego roastu (żeby cały pokój parsknął śmiechem!):
-- STYL: potoczny, memiczny, złośliwie zabawny z przymrużeniem oka — BEZ przekleństw i chamskiego obrażania, ale BEZ nudnych grzecznych komplementów!
-- ZAKAZ drętwych tekstów typu „Świetna gra!”, „Mistrz Wiedzy”, „Gratulacje za wygraną!”, „Solidny występ”.
-- Inspiracje tonu (nie kopiuj wprost, dopasuj do statystyk konkretnego gracza!):
-  * dużo błędów / minusowe pkt → „Sponsor Punktów Ujemnych”, „Pewność Siebie 100%, Wiedza 0%”, „Strzelał Na Ślepo”
-  * częste wciskanie buzzera z pudłami → „Najpierw Klika, Potem Myśli”, „Refleks Geparda, Pamięć Rybki”
-  * wygrana z dużą przewagą / długa seria → „Podejrzanie Dobry (Sprawdźcie Telefon)”, „Chodząca Wikipedia Na Sterydach”, „Zabrał Wszystkim Zabawki”
-  * branie Na siebie 2× i trafianie → „Kasyno Go Nie Lubi”, „All-In Bez Mrugnięcia”
-  * branie Na siebie 2× i wtopa → „Pycha Kroczy Przed Upadkiem”, „Kamikadze 2×”
-  * mało akcji / 0 pkt → „Honorowy Widz Na Kanapie”, „Tryb Oszczędzania Energii”, „Kibic Z Pierwszego Rzędu”
-  * przetrwanie na 1 szansie → „Na Oparach Do Mety”, „Kot Z Dziewięcioma Życiami”
-- Pola:
-  * "playerId": skopiuj dokładnie ID gracza z danych wejściowych,
-  * "title": krótki, dosadny, bekowy tytuł (2–5 słów),
-  * "reason": 1 zwięzłe, prześmiewcze zdanie (maks. 110 znaków) bezpośrednio nawiązujące do prawdziwych liczb tego gracza z powyższego JSON-a (nie zmyślaj statystyk, których nie ma!).
+Statystyki graczy (JSON):
+${JSON.stringify(playersSummary)}
 
-Każdy gracz musi dostać inny tytuł. Zwróć wyłącznie poprawny JSON zgodny ze schematem.`;
+Daj KAŻDEMU graczowi 1 unikalną, BEKOWĄ nagrodę po polsku (lekki imprezowy roast z przymrużeniem oka — potocznie, memicznie, żeby stół parsknął śmiechem; zero przekleństw, zero nudnych pochwał typu „Świetna gra” czy „Mistrz Wiedzy”!).
+Przykłady tonu: „Sponsor Punktów Ujemnych”, „Najpierw Klika, Potem Myśli”, „Podejrzanie Dobry (Sprawdźcie Telefon)”, „Kamikadze 2×”, „Honorowy Widz Na Kanapie”, „Na Oparach Do Mety”.
+- "playerId": dokładne ID gracza z wejścia,
+- "title": krótki, bekowy tytuł (2–5 słów),
+- "reason": 1 zadziorne, śmieszne zdanie (maks. 110 znaków) nawiązujące do prawdziwych liczb tego gracza z JSON-a (nie zmyślaj statystyk).
+Zwróć wyłącznie JSON zgodny ze schematem.`;
 
   const { data } = await runStructuredPrompt<{ awards?: PlayerAward[] }>({
     prompt,
     schema: PODIUM_AWARDS_SCHEMA,
     useGoogleSearch: false,
-    thinkingLevel: ThinkingLevel.MEDIUM,
+    thinkingLevel: ThinkingLevel.LOW,
   });
 
   const rawAwards = Array.isArray(data?.awards) ? data.awards : [];

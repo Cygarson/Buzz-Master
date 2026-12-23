@@ -6,6 +6,7 @@ import {
   POINTS_CORRECT,
   POINTS_WRONG,
   ROOM_INACTIVE_TTL_MS,
+  UNLIMITED_ROUNDS,
   adjustPlayerScore,
   advanceFromReveal,
   areAllPlayersBlocked,
@@ -13,6 +14,7 @@ import {
   createInitialRoom,
   drawQuestionFromCategory,
   drawRandomAvailableCategory,
+  finishGameEarly,
   generateRoomCode,
   getRankedPlayers,
   getRankedPlayersForRoom,
@@ -545,5 +547,33 @@ describe('gameLogic — skip question, custom AI categories, history & match sta
     expect(ootRoom.activeBuzzerId).toBe(firstPlayer);
     expect(ootRoom.currentQuestionId).not.toBe(firstQ);
     expect(ootRoom.usedQuestionIds).toContain(firstQ);
+  });
+
+  it('supports unlimited rounds (UNLIMITED_ROUNDS = 0) and early finish to Podium', () => {
+    let room = makeRoomWithPlayers(UNLIMITED_ROUNDS);
+    expect(validateLobbyStart(room, ALL_QUESTIONS).canStart).toBe(true);
+
+    // Exhausting all questions blocks unlimited start
+    const allIds = ALL_QUESTIONS.map((q) => q.id);
+    expect(
+      validateLobbyStart({ ...room, usedQuestionIds: allIds }, ALL_QUESTIONS).canStart,
+    ).toBe(false);
+
+    // Play past round 1 -> does NOT finish automatically when questions remain
+    room = startGame(room, ALL_QUESTIONS, () => 0, 1000);
+    room = selectCategory(room, 'kino', ALL_QUESTIONS, () => 0, 1100);
+    room = unlockBuzzers(room, 1200);
+    room = triggerBuzzer(room, 'p1', 1300);
+    room = markAnswerCorrect(room, 1400);
+    expect(willFinishAfterReveal(room, ALL_QUESTIONS)).toBe(false);
+
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1500);
+    expect(room.status).toBe('CATEGORY_SELECT');
+    expect(room.currentRound).toBe(2);
+
+    // Host can finish early anytime to go straight to Podium
+    room = finishGameEarly(room, 1600);
+    expect(room.status).toBe('FINISHED');
+    expect(room.activeBuzzerId).toBeNull();
   });
 });

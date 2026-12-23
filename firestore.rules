@@ -15,7 +15,7 @@ rules_version = '2';
 //   - activeCategories: list (required, max 50 items)
 //   - usedQuestionIds: list (required, max 5000 items)
 //   - blockedPlayerIds: list (required, max 30 items)
-//   - totalRounds: int (required, 1..100)
+//   - totalRounds: int (required, 0..100, where 0 = unlimited)
 //   - currentRound: int (required, 0..1000)
 //   - gameMode: string | null (optional, enum: va_banque | jeden_z_dziesieciu)
 //   - threeLives: bool (optional)
@@ -182,7 +182,7 @@ service cloud.firestore {
         && isValidList(data.usedQuestionIds, 5000)
         && isValidList(data.blockedPlayerIds, 30)
         && data.totalRounds is int
-        && data.totalRounds >= 1
+        && data.totalRounds >= 0
         && data.totalRounds <= 100
         && data.currentRound is int
         && data.currentRound >= 0

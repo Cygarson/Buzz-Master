@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Dices,
   Eye,
+  Flag,
   Flame,
   LogOut,
   Mic,
@@ -37,6 +38,7 @@ import { useQuestionBank } from '../hooks/useQuestionBank';
 import { useWakeLock } from '../hooks/useWakeLock';
 import {
   adjustScoreInRoom,
+  finishGameInRoom,
   isPermanentRoomError,
   joinAsHost,
   markCorrectInRoom,
@@ -68,6 +70,7 @@ import {
   getRemainingCountsByCategory,
   isOneOfTenMode,
   isRoomExpired,
+  isUnlimitedRounds,
   validateLobbyStart,
   willFinishAfterReveal,
 } from '../utils/gameLogic';
@@ -98,6 +101,7 @@ export function HostPage() {
   const [skipNotice, setSkipNotice] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
   const [aiBankOpen, setAiBankOpen] = useState(false);
+  const [confirmFinishEarly, setConfirmFinishEarly] = useState(false);
   const leavingRef = useRef(false);
   const reclaimingRef = useRef(false);
   const missingQuestionCheckedRef = useRef<string | null>(null);
@@ -262,6 +266,8 @@ export function HostPage() {
   const allBlocked = areAllPlayersBlocked(room);
   const busyForCurrentState = pendingStatus === room.status;
   const is1z10 = isOneOfTenMode(room);
+  const isUnlimited = isUnlimitedRounds(room.totalRounds);
+  const roundsLabel = isUnlimited ? '∞' : String(room.totalRounds);
   const isThreeLives = is1z10 && Boolean(room.threeLives);
   const isDoubleStake = is1z10 && room.questionMultiplier === 2;
   const correctPoints = isDoubleStake ? POINTS_CORRECT * 2 : POINTS_CORRECT;
@@ -427,7 +433,9 @@ export function HostPage() {
               </h1>
               <p className="mt-2 text-sm text-slate-300">
                 <strong className="text-white">{rankedPlayers.length}</strong> graczy ·{' '}
-                <strong className="text-[#FCE39D]">{room.totalRounds}</strong> rund
+                <strong className="text-[#FCE39D]">
+                  {isUnlimited ? '∞ (bez limitu)' : `${room.totalRounds} rund`}
+                </strong>
               </p>
               <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-xs font-bold text-[#FCE39D]">
                 {is1z10 ? <Target className="h-3.5 w-3.5" /> : <Zap className="h-3.5 w-3.5" />}
@@ -507,7 +515,7 @@ export function HostPage() {
             <div className="prime-stage rounded-2xl px-4 py-3 text-center">
               <p className="font-display text-base font-bold text-white">
                 <span className="text-cyan-300">
-                  {room.currentRound} / {room.totalRounds}
+                  {room.currentRound} / {roundsLabel}
                 </span>{' '}
                 · Wybiera{' '}
                 <span className="text-[#F5C563]">{pickerPlayer?.name ?? 'Gracz'}</span>
@@ -582,7 +590,7 @@ export function HostPage() {
             <div className="prime-stage rounded-2xl px-4 py-3 text-center">
               <p className="font-display text-base font-bold text-white">
                 <span className="text-cyan-300">
-                  {room.currentRound} / {room.totalRounds}
+                  {room.currentRound} / {roundsLabel}
                 </span>{' '}
                 · Wybiera{' '}
                 <span className="text-[#F5C563]">{pickerPlayer?.name ?? 'Gracz'}</span>
@@ -670,7 +678,7 @@ export function HostPage() {
                   </span>
                 )}
                 <span className="rounded-xl border border-amber-300/20 bg-slate-950/80 px-3 py-1.5 text-xs font-bold text-[#FCE39D]">
-                  {room.currentRound} / {room.totalRounds}
+                  {room.currentRound} / {roundsLabel}
                 </span>
               </div>
             </div>
@@ -953,6 +961,48 @@ export function HostPage() {
               <RotateCcw className="h-5 w-5" />
               Zagraj ponownie
             </button>
+          </div>
+        )}
+
+        {/* Zakończenie gry przed czasem (niezbędne przy trybie Bez limitu) */}
+        {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
+          <div className="mt-1">
+            {confirmFinishEarly ? (
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber-300/35 bg-amber-300/10 px-3.5 py-2.5 text-xs">
+                <span className="font-bold text-[#FCE39D]">Przejść na Podium?</span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busyForCurrentState}
+                    onClick={() =>
+                      void runAction(null, async () => {
+                        setConfirmFinishEarly(false);
+                        await finishGameInRoom(room);
+                      })
+                    }
+                    className="prime-btn-gold cursor-pointer rounded-xl px-3 py-1.5 font-black disabled:opacity-50"
+                  >
+                    Tak, Podium
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmFinishEarly(false)}
+                    className="cursor-pointer rounded-xl border border-white/15 bg-slate-950 px-2.5 py-1.5 font-semibold text-slate-300"
+                  >
+                    Anuluj
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmFinishEarly(true)}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/65 px-4 py-2.5 text-xs font-semibold text-slate-400 transition hover:border-amber-300/35 hover:text-[#FCE39D]"
+              >
+                <Flag className="h-3.5 w-3.5" />
+                Zakończ grę i przejdź na Podium
+              </button>
+            )}
           </div>
         )}
 

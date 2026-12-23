@@ -57,6 +57,7 @@ import {
   isOneOfTenMode,
   isPlayerEliminated,
   isRoomExpired,
+  isUnlimitedRounds,
   validateLobbyStart,
 } from '../utils/gameLogic';
 import { mergeUniqueStrings } from '../utils/questionPool';
@@ -577,7 +578,8 @@ export function TvPage() {
           {room.status !== 'LOBBY' && room.status !== 'FINISHED' && (
             <>
               <span className="whitespace-nowrap rounded-xl border border-amber-300/25 bg-slate-950/80 px-3.5 py-1 text-base font-bold text-slate-200">
-                <span className="text-[#F5C563]">{room.currentRound}</span> / {room.totalRounds}
+                <span className="text-[#F5C563]">{room.currentRound}</span> /{' '}
+                {isUnlimitedRounds(room.totalRounds) ? '∞' : room.totalRounds}
               </span>
               {is1z10 && (
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/35 bg-amber-300/15 px-3 py-1 text-sm font-bold text-[#FCE39D]">
@@ -813,11 +815,18 @@ export function TvPage() {
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-sm font-bold uppercase tracking-wider text-slate-300">
                       Rundy
+                      {isUnlimitedRounds(room.totalRounds) && (
+                        <span className="ml-2 text-xs font-bold normal-case text-[#FCE39D]">
+                          · Bez limitu
+                        </span>
+                      )}
                     </span>
                     <span
                       className={`text-sm font-bold ${
                         lobbyValidation &&
-                        lobbyValidation.availableQuestions < room.totalRounds
+                        (isUnlimitedRounds(room.totalRounds)
+                          ? lobbyValidation.availableQuestions < 1
+                          : lobbyValidation.availableQuestions < room.totalRounds)
                           ? 'text-rose-400'
                           : 'text-emerald-400'
                       }`}
@@ -825,13 +834,16 @@ export function TvPage() {
                       {lobbyValidation?.availableQuestions ?? 0} pytań
                     </span>
                   </div>
-                  <div className="grid grid-cols-5 gap-2.5">
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                     {ROUND_OPTIONS.map((count) => {
                       const active = room.totalRounds === count;
+                      const unlimited = isUnlimitedRounds(count);
                       return (
                         <button
                           key={count}
                           type="button"
+                          title={unlimited ? 'Bez limitu rund' : `${count} rund`}
+                          aria-label={unlimited ? 'Bez limitu rund' : `${count} rund`}
                           onClick={() => handleRoundsChange(count)}
                           className={`font-display cursor-pointer rounded-2xl border py-2.5 text-xl font-bold transition ${
                             active
@@ -839,7 +851,7 @@ export function TvPage() {
                               : 'border-white/10 bg-slate-950/75 text-slate-200 hover:border-amber-300/40'
                           }`}
                         >
-                          {count}
+                          {unlimited ? '∞' : count}
                         </button>
                       );
                     })}

@@ -36,6 +36,7 @@ import {
   isOneOfTenMode,
   isPlayerEliminated,
   isRoomExpired,
+  isUnlimitedRounds,
 } from '../utils/gameLogic';
 import {
   clearAllRoomSessions,
@@ -190,6 +191,7 @@ export function PlayPage() {
   const rankedPlayers = getRankedPlayersForRoom(room);
   const myRank = rankedPlayers.findIndex((p) => p.id === session.sessionId) + 1;
   const is1z10 = isOneOfTenMode(room);
+  const roundsLabel = isUnlimitedRounds(room.totalRounds) ? '∞' : String(room.totalRounds);
   const isThreeLives = is1z10 && Boolean(room.threeLives);
   const isDoubleStake = is1z10 && room.questionMultiplier === 2;
   const isEliminated = Boolean(me && isPlayerEliminated(me, room));
@@ -383,7 +385,7 @@ export function PlayPage() {
             {is1z10 ? <Target className="h-8 w-8" /> : <Sparkles className="h-8 w-8" />}
           </div>
           <span className="text-xs font-bold tracking-wider text-[#FCE39D]">
-            {room.currentRound} / {room.totalRounds}
+            {room.currentRound} / {roundsLabel}
           </span>
           <h1 className="font-display mt-3 text-3xl font-black text-white">
             {is1z10 ? 'Wskaż osobę' : 'Wybierz kategorię'}
@@ -408,7 +410,7 @@ export function PlayPage() {
             <>
               <Lock className="mb-3 h-12 w-12 text-[#F5C563]" />
               <p className="text-xs font-bold tracking-wider text-slate-400">
-                {room.currentRound} / {room.totalRounds}
+                {room.currentRound} / {roundsLabel}
               </p>
               <h2 className="font-display mt-3 text-3xl font-black text-white">
                 <span className="text-[#F5C563]">{pickerName ?? 'Gracz'}</span> wybiera
@@ -426,7 +428,7 @@ export function PlayPage() {
         >
           <div className="flex shrink-0 items-center justify-between px-1 text-xs font-semibold text-slate-400">
             <span>
-              <strong className="text-[#FCE39D]">{room.currentRound}</strong> / {room.totalRounds}
+              <strong className="text-[#FCE39D]">{room.currentRound}</strong> / {roundsLabel}
             </span>
             <span>#{myRank > 0 ? myRank : '-'}</span>
           </div>
@@ -476,7 +478,7 @@ export function PlayPage() {
         <main className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex shrink-0 items-center justify-between px-1 text-xs font-semibold text-slate-400">
             <span>
-              <strong className="text-[#FCE39D]">{room.currentRound}</strong> / {room.totalRounds}
+              <strong className="text-[#FCE39D]">{room.currentRound}</strong> / {roundsLabel}
             </span>
             <span>#{myRank > 0 ? myRank : '-'}</span>
           </div>
