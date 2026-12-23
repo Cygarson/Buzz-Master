@@ -1,56 +1,337 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: rooms
+// Document ID: 4-character uppercase alphanumeric room code (^[A-Z0-9]{4}$)
+// Access: Unauthenticated TV / Host / Player clients (zero-login multiplayer);
+//         direct `get` by valid room code only (`list` denied, `delete` denied).
+// Fields:
+//   - code: string (required, immutable, must equal roomCode)
+//   - status: string (required, enum: LOBBY | CATEGORY_SELECT | LOCKED | OPEN | BUZZED | REVEAL | FINISHED)
+//   - players: map (required, max 30 entries; player maps may include score, lives, stats)
+//   - activeCategories: list (required, max 50 items)
+//   - usedQuestionIds: list (required, max 5000 items)
+//   - blockedPlayerIds: list (required, max 30 items)
+//   - totalRounds: int (required, 1..100)
+//   - currentRound: int (required, 0..1000)
+//   - gameMode: string | null (optional, enum: va_banque | jeden_z_dziesieciu)
+//   - threeLives: bool (optional)
+//   - questionMultiplier: int | null (optional, enum: 1 | 2)
+//   - turnAssignedBy: string | null (optional, enum: draw | self | pass)
+//   - hostId: string | null (optional, max 128 chars)
+//   - hostName: string | null (optional, max 80 chars)
+//   - currentCategoryId: string | null (optional, max 64 chars)
+//   - currentQuestionId: string | null (optional, max 128 chars)
+//   - categoryPickerId: string | null (optional, max 128 chars)
+//   - activeBuzzerId: string | null (optional, max 128 chars)
+//   - lastOutcome: map | null (optional, max 10 keys)
+//   - wrongAnswerNonce: int (optional, >= 0)
+//   - gameVersion: int (optional, >= 1)
+//   - revision: int (optional, >= 0)
+//   - closed: bool (optional)
+//   - closedAt: int | timestamp | null (optional)
+//   - buzzersOpenedAt: int | timestamp | null (optional)
+//   - buzzedAt: int | timestamp | null (optional)
+//   - createdAt: int | timestamp (optional; may reset when reusing an expired room code via setDoc)
+//   - updatedAt: int | timestamp (optional)
+//   - podiumAwards: list | map | null (optional, max 30 entries)
+//   - podiumAwardsGameVersion: int | null (optional, >= 0)
+//   Note: Room top-level keys are bounded (<= 40) without strict `hasOnly` so partial
+//         `updateDoc` writes with `serverTimestamp()`, `increment()`, and v2.12 optional
+//         room fields remain fully compatible.
+//
+// Collection: aiPools
+// Document ID: Category slug (^[a-z0-9-]{2,48}$)
+// Access: Public `get` (valid slugs) and `list` so unauthenticated TV, Host, and Player
+//         clients can discover and load shared AI categories and questions;
+//         create, update, and delete restricted exclusively to the verified owner admin.
+// Fields (strict schema via `hasOnly`):
+//   - id: string (required, immutable, must equal categoryId)
+//   - isCustom: bool (required)
+//   - name: string (required, 1..80 chars)
+//   - shortName: string (required, 1..32 chars)
+//   - accentColor: string (required, ^#[0-9A-Fa-f]{6}$)
+//   - grounded: bool (optional)
+//   - questions: list (required, max 500 items)
+//   - createdAt: int | timestamp (required)
+//   - updatedAt: int | timestamp (required)
+//
+// Collection: meta / Document: questionHistory
+// Document ID: questionHistory (fixed singleton document)
+// Access: Public read (`allow read: if true`) so unauthenticated TV/rooms can read
+//         cross-game history and global AI settings before login;
+//         create and update restricted exclusively to the verified owner admin;
+//         delete denied.
+//         Note: Avoid writing personal PII (such as email addresses) into `updatedBy`
+//         because this document is publicly readable.
+// Fields (strict schema via `hasOnly`):
+//   - usedIds: list (required, max 5000 items)
+//   - usedAnswers: list (required, max 5000 items)
+//   - groundingEnabled: bool (optional)
+//   - galaAwardsEnabled: bool (optional)
+//   - updatedAt: int | timestamp (required)
+//   - updatedBy: string | null (optional, max 128 chars)
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verified Google owner account only (never derived from client document data)
+    function isAdmin() {
+      return isAuthenticated()
+        && 'email' in request.auth.token
+        && request.auth.token.email == 'kacperlewicz122@gmail.com'
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isValidRoomCode(roomCode) {
+      return roomCode.matches('^[A-Z0-9]{4}$');
+    }
+
+    function isValidCategoryId(categoryId) {
+      return categoryId.matches('^[a-z0-9-]{2,48}$');
+    }
+
+    function isValidString(value, minLen, maxLen) {
+      return value is string
+        && value.size() >= minLen
+        && value.size() <= maxLen;
+    }
+
+    function isValidHexColor(value) {
+      return value is string
+        && value.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidList(value, maxSize) {
+      return value is list
+        && value.size() <= maxSize;
+    }
+
+    function isValidTimestampOrInt(value) {
+      return value is int || value is timestamp;
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNullableTimestampOrInt(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || isValidTimestampOrInt(data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (used in BOTH create and update)
+    // ===============================================================
+
+    function isValidRoom(data, roomCode) {
+      return hasRequiredFields(data, [
+          'code',
+          'status',
+          'players',
+          'activeCategories',
+          'usedQuestionIds',
+          'blockedPlayerIds',
+          'totalRounds',
+          'currentRound'
+        ])
+        && data.keys().size() <= 40
+        && data.code is string
+        && data.code == roomCode
+        && data.status in [
+          'LOBBY',
+          'CATEGORY_SELECT',
+          'LOCKED',
+          'OPEN',
+          'BUZZED',
+          'REVEAL',
+          'FINISHED'
+        ]
+        && data.players is map
+        && data.players.size() <= 30
+        && isValidList(data.activeCategories, 50)
+        && isValidList(data.usedQuestionIds, 5000)
+        && isValidList(data.blockedPlayerIds, 30)
+        && data.totalRounds is int
+        && data.totalRounds >= 1
+        && data.totalRounds <= 100
+        && data.currentRound is int
+        && data.currentRound >= 0
+        && data.currentRound <= 1000
+        && (!('gameMode' in data) || data.gameMode == null || data.gameMode in ['va_banque', 'jeden_z_dziesieciu'])
+        && isValidOptionalBool(data, 'threeLives')
+        && (!('questionMultiplier' in data) || data.questionMultiplier == null || data.questionMultiplier in [1, 2])
+        && (!('turnAssignedBy' in data) || data.turnAssignedBy == null || data.turnAssignedBy in ['draw', 'self', 'pass'])
+        && isValidOptionalNullableString(data, 'hostId', 128)
+        && isValidOptionalNullableString(data, 'hostName', 80)
+        && isValidOptionalNullableString(data, 'currentCategoryId', 64)
+        && isValidOptionalNullableString(data, 'currentQuestionId', 128)
+        && isValidOptionalNullableString(data, 'categoryPickerId', 128)
+        && isValidOptionalNullableString(data, 'activeBuzzerId', 128)
+        && (!('lastOutcome' in data) || data.lastOutcome == null || (data.lastOutcome is map && data.lastOutcome.size() <= 10))
+        && (!('wrongAnswerNonce' in data) || (data.wrongAnswerNonce is int && data.wrongAnswerNonce >= 0))
+        && (!('gameVersion' in data) || (data.gameVersion is int && data.gameVersion >= 1))
+        && (!('revision' in data) || (data.revision is int && data.revision >= 0))
+        && isValidOptionalBool(data, 'closed')
+        && isValidOptionalNullableTimestampOrInt(data, 'closedAt')
+        && isValidOptionalNullableTimestampOrInt(data, 'buzzersOpenedAt')
+        && isValidOptionalNullableTimestampOrInt(data, 'buzzedAt')
+        && (!('createdAt' in data) || isValidTimestampOrInt(data.createdAt))
+        && (!('updatedAt' in data) || isValidTimestampOrInt(data.updatedAt))
+        && (
+          !('podiumAwards' in data)
+          || data.podiumAwards == null
+          || (data.podiumAwards is list && data.podiumAwards.size() <= 30)
+          || (data.podiumAwards is map && data.podiumAwards.size() <= 30)
+        )
+        && (
+          !('podiumAwardsGameVersion' in data)
+          || data.podiumAwardsGameVersion == null
+          || (data.podiumAwardsGameVersion is int && data.podiumAwardsGameVersion >= 0)
+        );
+    }
+
+    function isValidAiPool(data, categoryId) {
+      return hasOnlyAllowedFields(data, [
+          'id',
+          'isCustom',
+          'name',
+          'shortName',
+          'accentColor',
+          'grounded',
+          'questions',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasRequiredFields(data, [
+          'id',
+          'isCustom',
+          'name',
+          'shortName',
+          'accentColor',
+          'questions',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == categoryId
+        && data.isCustom is bool
+        && isValidString(data.name, 1, 80)
+        && isValidString(data.shortName, 1, 32)
+        && isValidHexColor(data.accentColor)
+        && isValidOptionalBool(data, 'grounded')
+        && isValidList(data.questions, 500)
+        && isValidTimestampOrInt(data.createdAt)
+        && isValidTimestampOrInt(data.updatedAt);
+    }
+
+    function isValidQuestionHistory(data) {
+      return hasOnlyAllowedFields(data, [
+          'usedIds',
+          'usedAnswers',
+          'groundingEnabled',
+          'galaAwardsEnabled',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && hasRequiredFields(data, [
+          'usedIds',
+          'usedAnswers',
+          'updatedAt'
+        ])
+        && isValidList(data.usedIds, 5000)
+        && isValidList(data.usedAnswers, 5000)
+        && isValidOptionalBool(data, 'groundingEnabled')
+        && isValidOptionalBool(data, 'galaAwardsEnabled')
+        && isValidTimestampOrInt(data.updatedAt)
+        && isValidOptionalNullableString(data, 'updatedBy', 128);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Multiplayer game rooms (unauthenticated TV / Host / Player clients)
     match /rooms/{roomCode} {
-      allow read: if roomCode.matches('^[A-Z0-9]{4}$');
+      // Allow direct document reads by valid 4-char room code; block room enumeration
+      allow get: if isValidRoomCode(roomCode);
+      allow list: if false;
 
-      allow create: if roomCode.matches('^[A-Z0-9]{4}$')
-        && request.resource.data.code == roomCode
-        && request.resource.data.status in [
-          'LOBBY',
-          'CATEGORY_SELECT',
-          'LOCKED',
-          'OPEN',
-          'BUZZED',
-          'REVEAL',
-          'FINISHED'
-        ]
-        && request.resource.data.players is map
-        && request.resource.data.players.size() <= 30
-        && request.resource.data.activeCategories is list
-        && request.resource.data.usedQuestionIds is list
-        && request.resource.data.blockedPlayerIds is list
-        && request.resource.data.totalRounds is int
-        && request.resource.data.totalRounds >= 1
-        && request.resource.data.totalRounds <= 100
-        && request.resource.data.currentRound is int
-        && request.resource.data.currentRound >= 0;
+      allow create: if isValidRoomCode(roomCode)
+        && isValidRoom(request.resource.data, roomCode);
 
-      allow update: if roomCode.matches('^[A-Z0-9]{4}$')
-        && request.resource.data.code == roomCode
-        && request.resource.data.status in [
-          'LOBBY',
-          'CATEGORY_SELECT',
-          'LOCKED',
-          'OPEN',
-          'BUZZED',
-          'REVEAL',
-          'FINISHED'
-        ]
-        && request.resource.data.players is map
-        && request.resource.data.players.size() <= 30
-        && request.resource.data.activeCategories is list
-        && request.resource.data.usedQuestionIds is list
-        && request.resource.data.blockedPlayerIds is list
-        && request.resource.data.totalRounds is int
-        && request.resource.data.totalRounds >= 1
-        && request.resource.data.totalRounds <= 100
-        && request.resource.data.currentRound is int
-        && request.resource.data.currentRound >= 0;
+      allow update: if isValidRoomCode(roomCode)
+        && request.resource.data.code == resource.data.code
+        && isValidRoom(request.resource.data, roomCode);
 
       allow delete: if false;
     }
 
+    // Shared persistent AI question pools (built-in + custom AI categories)
+    match /aiPools/{categoryId} {
+      // Allow direct reads for valid category slugs AND collection listing so
+      // unauthenticated TV/Host/Player clients can run getDocs/onSnapshot on aiPools
+      // (a single `allow read: if categoryId.matches(...)` would block collection `list` queries).
+      allow get: if isValidCategoryId(categoryId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidCategoryId(categoryId)
+        && isValidAiPool(request.resource.data, categoryId);
+
+      allow update: if isAdmin()
+        && isValidCategoryId(categoryId)
+        && request.resource.data.id == resource.data.id
+        && isValidAiPool(request.resource.data, categoryId);
+
+      allow delete: if isAdmin()
+        && isValidCategoryId(categoryId);
+    }
+
+    // Cross-game cloud question history & global AI toggles
+    match /meta/questionHistory {
+      // Public read so unauthenticated TV/rooms can load history & feature flags
+      allow read: if true;
+
+      allow create: if isAdmin()
+        && isValidQuestionHistory(request.resource.data);
+
+      allow update: if isAdmin()
+        && isValidQuestionHistory(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // Default deny for all other paths and subcollections
     match /{document=**} {
       allow read, write: if false;
     }

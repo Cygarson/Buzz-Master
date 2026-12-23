@@ -26,6 +26,7 @@ import {
   revealNoWinner,
   selectCategory,
   selectTargetPlayer,
+  skipCurrentQuestion,
   startGame,
   triggerBuzzer,
   unlockBuzzers,
@@ -451,5 +452,98 @@ describe('gameLogic — tryb 1 z 10', () => {
     expect(room.questionMultiplier).toBe(2);
     room = removePlayerFromRoom(room, 'p2', () => 0, 1500);
     expect(room.status).toBe('FINISHED');
+  });
+});
+
+describe('gameLogic — skip question, custom AI categories, history & match stats', () => {
+  it('tracks player stats for Gala Nagród and preserves cross-game history on replay', () => {
+    let room: RoomDoc = {
+      ...makeRoomWithPlayers(5),
+      gameMode: 'jeden_z_dziesieciu',
+      threeLives: true,
+    };
+    room = startGame(room, ALL_QUESTIONS, () => 0, 1000);
+    // p1 gets correct (+1) -> streak 1
+    room = markAnswerCorrect(room, 1100);
+    expect(room.players.p1.stats?.correct).toBe(1);
+    expect(room.players.p1.stats?.bestStreak).toBe(1);
+
+    room = advanceFromReveal(room, ALL_QUESTIONS, () => 0, 1200);
+    // p1 takes self 2x and hits
+    room = selectTargetPlayer(room, 'p1', ALL_QUESTIONS, () => 0, 1300);
+    expect(room.players.p1.stats?.selfPicks).toBe(1);
+    room = markAnswerCorrect(room, 1400);
+    expect(room.players.p1.stats?.selfPickHits).toBe(1);
+    expect(room.players.p1.stats?.bestStreak).toBe(2);
+
+    // Replay with cross-game persisted history preserves usedQuestionIds and resets stats
+    const replayed = resetGameForReplay(room, 2000, room.usedQuestionIds);
+    expect(replayed.usedQuestionIds).toEqual(room.usedQuestionIds);
+    expect(replayed.players.p1.stats?.correct).toBe(0);
+    expect(replayed.players.p1.stats?.selfPicks).toBe(0);
+  });
+
+  it('skips current question cleanly in both Va Banque and 1 z 10 and supports custom AI categories', () => {
+    const customQuestions = [
+      ...ALL_QUESTIONS,
+      {
+        id: 'ai-wiedzmin-01',
+        categoryId: 'ai-wiedzmin-ab12',
+        question: 'Jak nazywa się klacz Geralta z Rivii?',
+        answer: 'Płotka',
+        isAi: true,
+      },
+      {
+        id: 'ai-wiedzmin-02',
+        categoryId: 'ai-wiedzmin-ab12',
+        question: 'Jak nazywa się warownia wiedźminów ze Szkoły Wilka?',
+        answer: 'Kaer Morhen',
+        isAi: true,
+      },
+    ];
+
+    let vbRoom = createInitialRoom('AI01', 1000, {
+      activeCategories: ['kino', 'ai-wiedzmin-ab12'],
+      usedQuestionIds: ['kino-001'],
+    });
+    vbRoom = {
+      ...vbRoom,
+      totalRounds: 5,
+      hostId: 'h1',
+      hostName: 'Host',
+      players: { p1: { id: 'p1', name: 'Ania', score: 0, joinedAt: 1001 } },
+    };
+
+    expect(
+      getRemainingCountsByCategory(vbRoom.activeCategories, vbRoom.usedQuestionIds, customQuestions),
+    ).toMatchObject({
+      kino: 99,
+      'ai-wiedzmin-ab12': 2,
+    });
+
+    vbRoom = startGame(vbRoom, customQuestions, () => 0, 1100);
+    vbRoom = selectCategory(vbRoom, 'ai-wiedzmin-ab12', customQuestions, () => 0, 1200);
+    expect(vbRoom.currentQuestionId).toBe('ai-wiedzmin-01');
+
+    // Skip in Va Banque swaps to next unused question in same category and keeps skipped in usedQuestionIds
+    vbRoom = skipCurrentQuestion(vbRoom, customQuestions, () => 0, 1300);
+    expect(vbRoom.status).toBe('LOCKED');
+    expect(vbRoom.currentQuestionId).toBe('ai-wiedzmin-02');
+    expect(vbRoom.usedQuestionIds).toContain('ai-wiedzmin-01');
+    expect(vbRoom.usedQuestionIds).toContain('ai-wiedzmin-02');
+
+    // Skip in 1 z 10 preserves activeBuzzerId and multiplier
+    let ootRoom: RoomDoc = {
+      ...makeRoomWithPlayers(5),
+      gameMode: 'jeden_z_dziesieciu',
+    };
+    ootRoom = startGame(ootRoom, customQuestions, () => 0, 2000);
+    const firstQ = ootRoom.currentQuestionId;
+    const firstPlayer = ootRoom.activeBuzzerId;
+    ootRoom = skipCurrentQuestion(ootRoom, customQuestions, () => 0, 2100);
+    expect(ootRoom.status).toBe('BUZZED');
+    expect(ootRoom.activeBuzzerId).toBe(firstPlayer);
+    expect(ootRoom.currentQuestionId).not.toBe(firstQ);
+    expect(ootRoom.usedQuestionIds).toContain(firstQ);
   });
 });

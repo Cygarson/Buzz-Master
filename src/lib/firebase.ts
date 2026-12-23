@@ -1,9 +1,13 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
+import { getAuth, type Auth, type User } from 'firebase/auth';
 import {
   initializeFirestore,
   memoryLocalCache,
   type Firestore,
 } from 'firebase/firestore';
+
+export const ADMIN_EMAIL = 'kacperlewicz122@gmail.com';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -28,6 +32,11 @@ export const firebaseRestConfig = isFirebaseConfigured
     }
   : null;
 
+export function isAdminUser(user: User | null | undefined): boolean {
+  if (!user || !user.email) return false;
+  return user.email.toLowerCase() === ADMIN_EMAIL && user.emailVerified === true;
+}
+
 /**
  * Wykrywa wszystkie środowiska Apple WebKit: Safari na macOS (w tym aplikacje „Dodaj do Docka”),
  * Safari na iOS/iPadOS, PWA dodane do ekranu głównego iPhone'a oraz przeglądarki iOS (CriOS/FxiOS).
@@ -46,6 +55,8 @@ export function isAppleWebKit(): boolean {
 
 let app: FirebaseApp | null = null;
 let dbInstance: Firestore | null = null;
+let authInstance: Auth | null = null;
+let aiInstance: AI | null = null;
 
 if (isFirebaseConfigured) {
   app = initializeApp(firebaseConfig);
@@ -66,6 +77,10 @@ if (isFirebaseConfigured) {
           experimentalAutoDetectLongPolling: true,
         },
   );
+  authInstance = getAuth(app);
+  aiInstance = getAI(app, { backend: new GoogleAIBackend() });
 }
 
 export const db = dbInstance;
+export const auth = authInstance;
+export const ai = aiInstance;

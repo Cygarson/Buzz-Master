@@ -16,7 +16,10 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  SkipForward,
+  Sparkles,
   Target,
+  Trash2,
   Unlock,
   Users,
   UserX,
@@ -28,10 +31,11 @@ import { ConnectionBanner } from '../components/ConnectionBanner';
 import { LifeLamps } from '../components/LifeLamps';
 import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
-import { ALL_QUESTIONS, CATEGORIES, getCategoryMeta, getQuestionById } from '../data/questionsLoader';
+import { useQuestionBank } from '../hooks/useQuestionBank';
 import { useWakeLock } from '../hooks/useWakeLock';
 import {
   adjustScoreInRoom,
+  excludeQuestionInRoom,
   isPermanentRoomError,
   joinAsHost,
   markCorrectInRoom,
@@ -46,6 +50,7 @@ import {
   selectRandomCategoryByHost,
   selectRandomTargetByHost,
   selectTargetPlayerInRoom,
+  skipQuestionInRoom,
   startGameInRoom,
   subscribeToRoom,
   unlockBuzzersInRoom,
@@ -65,6 +70,7 @@ import {
   validateLobbyStart,
   willFinishAfterReveal,
 } from '../utils/gameLogic';
+import { mergeUniqueStrings } from '../utils/questionPool';
 import { checkForAppUpdateAndReload, getEstimatedServerNow } from '../utils/appUpdate';
 import {
   clearAllRoomSessions,
@@ -88,10 +94,14 @@ export function HostPage() {
   const [pendingStatus, setPendingStatus] = useState<GameStatus | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [skipNotice, setSkipNotice] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
+  const [aiPreviewOpen, setAiPreviewOpen] = useState(false);
   const leavingRef = useRef(false);
   const reclaimingRef = useRef(false);
   const missingQuestionCheckedRef = useRef<string | null>(null);
+
+  const { bank, history, poolsLoaded } = useQuestionBank();
 
   const isExpired = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
   useWakeLock(Boolean(room && !isExpired));
@@ -147,26 +157,47 @@ export function HostPage() {
   }, [room, isExpired, session, roomCode, navigate]);
 
   useEffect(() => {
+    if (!poolsLoaded) return;
     const qId = room?.currentQuestionId;
-    if (!qId || getQuestionById(qId) || missingQuestionCheckedRef.current === qId) return;
+    if (!qId || bank.questionsById[qId] || missingQuestionCheckedRef.current === qId) return;
     missingQuestionCheckedRef.current = qId;
     console.error(`[HostPage] Brak pytania o ID "${qId}" w lokalnej bazie — sprawdzam aktualizację.`);
     void checkForAppUpdateAndReload(true);
-  }, [room?.currentQuestionId]);
+  }, [room?.currentQuestionId, bank.questionsById, poolsLoaded]);
+
+  const effectiveUsedIds = useMemo(() => {
+    if (!room) return history.usedIds;
+    return mergeUniqueStrings(room.usedQuestionIds, history.usedIds);
+  }, [room, history.usedIds]);
 
   const remainingCounts = useMemo(() => {
     if (!room) return null;
     return getRemainingCountsByCategory(
       room.activeCategories,
-      room.usedQuestionIds,
-      ALL_QUESTIONS,
+      effectiveUsedIds,
+      bank.questions,
     );
-  }, [room]);
+  }, [room, effectiveUsedIds, bank.questions]);
 
   const lobbyValidation = useMemo(
-    () => (room ? validateLobbyStart(room, ALL_QUESTIONS) : null),
-    [room],
+    () =>
+      room
+        ? validateLobbyStart(
+            { ...room, usedQuestionIds: effectiveUsedIds },
+            bank.questions,
+          )
+        : null,
+    [room, effectiveUsedIds, bank.questions],
   );
+
+  const unusedAiQuestionsForLobby = useMemo(() => {
+    if (!room || room.status !== 'LOBBY') return [];
+    const activeSet = new Set(room.activeCategories);
+    const usedSet = new Set(effectiveUsedIds);
+    return bank.questions.filter(
+      (q) => q.isAi && activeSet.has(q.categoryId) && !usedSet.has(q.id),
+    );
+  }, [room, effectiveUsedIds, bank.questions]);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -208,11 +239,17 @@ export function HostPage() {
     return <RoomNotFound code={roomCode} expired />;
   }
 
-  const currentCategory = getCategoryMeta(room.currentCategoryId);
-  const currentQuestion = getQuestionById(room.currentQuestionId);
+  const currentCategory = room.currentCategoryId
+    ? bank.categoriesById[room.currentCategoryId] ?? null
+    : null;
+  const currentQuestion = room.currentQuestionId
+    ? bank.questionsById[room.currentQuestionId] ?? null
+    : null;
   const pickerPlayer = room.categoryPickerId ? room.players[room.categoryPickerId] : null;
   const activeBuzzerPlayer = room.activeBuzzerId ? room.players[room.activeBuzzerId] : null;
-  const activeCategoriesMeta = CATEGORIES.filter((c) => room.activeCategories.includes(c.id));
+  const activeCategoriesMeta = bank.categories.filter((c) =>
+    room.activeCategories.includes(c.id),
+  );
   const rankedPlayers = getRankedPlayersForRoom(room);
   const allBlocked = areAllPlayersBlocked(room);
   const busyForCurrentState = pendingStatus === room.status;
@@ -226,7 +263,8 @@ export function HostPage() {
           .filter((p) => p.id !== pickerPlayer.id)
           .sort((a, b) => a.joinedAt - b.joinedAt)
       : [];
-  const finishesAfterReveal = willFinishAfterReveal(room, ALL_QUESTIONS);
+  const finishesAfterReveal = willFinishAfterReveal(room, bank.questions);
+  const roomWithMergedHistory = { ...room, usedQuestionIds: effectiveUsedIds };
 
   async function runAction(expectedStatus: GameStatus | null, fn: () => Promise<void>) {
     setError(null);
@@ -270,7 +308,18 @@ export function HostPage() {
 
   function handleSelectCategory(catId: CategoryId) {
     if (!room) return;
-    void runAction('CATEGORY_SELECT', () => selectCategoryInRoom(room, catId));
+    void runAction('CATEGORY_SELECT', () =>
+      selectCategoryInRoom(roomWithMergedHistory, catId, bank.questions),
+    );
+  }
+
+  function handleSkipQuestion() {
+    if (!room) return;
+    void runAction(null, async () => {
+      await skipQuestionInRoom(roomWithMergedHistory, bank.questions);
+      setSkipNotice(true);
+      window.setTimeout(() => setSkipNotice(false), 2000);
+    });
   }
 
   return (
@@ -392,16 +441,90 @@ export function HostPage() {
               )}
             </div>
 
-            <div className="mt-5">
+            <div className="mt-5 space-y-3">
+              {unusedAiQuestionsForLobby.length > 0 && (
+                <div className="rounded-2xl border border-violet-400/35 bg-violet-500/10 text-left">
+                  <button
+                    type="button"
+                    onClick={() => setAiPreviewOpen((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-xs font-bold text-violet-100"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sparkles className="h-4 w-4 text-[#F5C563]" />
+                      Pytania AI ({unusedAiQuestionsForLobby.length}) · tylko dla Ciebie
+                    </span>
+                    {aiPreviewOpen ? (
+                      <ChevronUp className="h-4 w-4 text-violet-300" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-violet-300" />
+                    )}
+                  </button>
+                  {aiPreviewOpen && (
+                    <div className="max-h-56 space-y-2 overflow-y-auto border-t border-violet-400/20 px-3 py-2.5">
+                      {unusedAiQuestionsForLobby.slice(0, 40).map((q) => {
+                        const catMeta = bank.categoriesById[q.categoryId];
+                        return (
+                          <div
+                            key={q.id}
+                            className="rounded-xl border border-white/10 bg-slate-950/85 p-2.5 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                {catMeta && (
+                                  <span className="text-[11px] font-bold text-violet-300">
+                                    {catMeta.shortName}
+                                  </span>
+                                )}
+                                <p className="font-semibold leading-snug text-slate-100">
+                                  {q.question}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                title="Wyklucz to pytanie z tej gry"
+                                aria-label="Wyklucz pytanie"
+                                onClick={() =>
+                                  void runAction(null, () => excludeQuestionInRoom(room.code, q.id))
+                                }
+                                className="shrink-0 cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-300">
+                                {q.answer}
+                              </span>
+                              {q.aliases?.map((al) => (
+                                <span
+                                  key={al}
+                                  className="rounded-md bg-white/5 px-2 py-0.5 text-slate-300"
+                                >
+                                  lub: {al}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {lobbyValidation && !lobbyValidation.canStart && (
-                <p className="mb-2.5 text-xs font-semibold text-[#FCE39D]">
+                <p className="text-xs font-semibold text-[#FCE39D]">
                   {lobbyValidation.reason}
                 </p>
               )}
               <button
                 type="button"
                 disabled={!lobbyValidation?.canStart || busyForCurrentState}
-                onClick={() => void runAction('LOBBY', () => startGameInRoom(room))}
+                onClick={() =>
+                  void runAction('LOBBY', () =>
+                    startGameInRoom(roomWithMergedHistory, bank.questions),
+                  )
+                }
                 className="prime-btn-gold flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-lg font-black transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Play className="h-5 w-5 fill-[#050814]" />
@@ -429,7 +552,7 @@ export function HostPage() {
                 disabled={busyForCurrentState}
                 onClick={() =>
                   void runAction('CATEGORY_SELECT', () =>
-                    selectTargetPlayerInRoom(room, pickerPlayer.id),
+                    selectTargetPlayerInRoom(roomWithMergedHistory, pickerPlayer.id, bank.questions),
                   )
                 }
                 className="prime-btn-gold flex w-full cursor-pointer touch-manipulation select-none items-center justify-between rounded-2xl px-5 py-4 text-left font-black transition active:scale-[0.98] disabled:opacity-50"
@@ -452,7 +575,9 @@ export function HostPage() {
                     type="button"
                     disabled={busyForCurrentState}
                     onClick={() =>
-                      void runAction('CATEGORY_SELECT', () => selectTargetPlayerInRoom(room, p.id))
+                      void runAction('CATEGORY_SELECT', () =>
+                        selectTargetPlayerInRoom(roomWithMergedHistory, p.id, bank.questions),
+                      )
                     }
                     className="flex cursor-pointer touch-manipulation select-none items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/80 px-3.5 py-3.5 text-left transition hover:border-amber-300/50 active:scale-[0.97] disabled:opacity-50"
                   >
@@ -472,7 +597,9 @@ export function HostPage() {
               type="button"
               disabled={busyForCurrentState}
               onClick={() =>
-                void runAction('CATEGORY_SELECT', () => selectRandomTargetByHost(room))
+                void runAction('CATEGORY_SELECT', () =>
+                  selectRandomTargetByHost(roomWithMergedHistory, bank.questions),
+                )
               }
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-300/15 px-4 py-3 text-sm font-bold text-[#FCE39D] transition active:scale-[0.98] disabled:opacity-50"
             >
@@ -539,7 +666,9 @@ export function HostPage() {
               type="button"
               disabled={busyForCurrentState}
               onClick={() =>
-                void runAction('CATEGORY_SELECT', () => selectRandomCategoryByHost(room))
+                void runAction('CATEGORY_SELECT', () =>
+                  selectRandomCategoryByHost(roomWithMergedHistory, bank.questions),
+                )
               }
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-300/15 px-4 py-3 text-sm font-bold text-[#FCE39D] transition active:scale-[0.98] disabled:opacity-50"
             >
@@ -578,6 +707,12 @@ export function HostPage() {
               </div>
             </div>
 
+            {skipNotice && (
+              <div className="animate-pop-in rounded-xl border border-amber-300/40 bg-amber-300/15 px-3.5 py-2 text-center text-xs font-bold text-[#FCE39D]">
+                Wylosowano inne pytanie
+              </div>
+            )}
+
             {/* BUZZED: Zgłoszenie gracza i przyciski Dobrze/Źle od razu na samej górze */}
             {room.status === 'BUZZED' && (
               <div className="flex flex-col gap-2.5">
@@ -604,6 +739,19 @@ export function HostPage() {
                   <p className="font-display mt-0.5 text-lg font-black text-white">
                     {currentQuestion?.answer}
                   </p>
+                  {currentQuestion?.aliases && currentQuestion.aliases.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="text-slate-300">Zaliczyć też:</span>
+                      {currentQuestion.aliases.map((al) => (
+                        <span
+                          key={al}
+                          className="rounded-md border border-white/10 bg-slate-950/75 px-2 py-0.5 font-semibold text-slate-100"
+                        >
+                          {al}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -660,7 +808,11 @@ export function HostPage() {
                 <button
                   type="button"
                   disabled={busyForCurrentState}
-                  onClick={() => void runAction('REVEAL', () => nextRoundInRoom(room))}
+                  onClick={() =>
+                    void runAction('REVEAL', () =>
+                      nextRoundInRoom(roomWithMergedHistory, bank.questions),
+                    )
+                  }
                   className="prime-btn-gold flex w-full cursor-pointer touch-manipulation select-none flex-col items-center justify-center rounded-2xl px-6 py-4 active:scale-[0.98] disabled:opacity-50"
                 >
                   <span className="flex items-center gap-2 text-xl font-black">
@@ -702,6 +854,19 @@ export function HostPage() {
                   <p className="font-display mt-0.5 text-lg font-black text-white">
                     {currentQuestion?.answer}
                   </p>
+                  {currentQuestion?.aliases && currentQuestion.aliases.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="text-slate-300">Zaliczyć też:</span>
+                      {currentQuestion.aliases.map((al) => (
+                        <span
+                          key={al}
+                          className="rounded-md border border-white/10 bg-slate-950/75 px-2 py-0.5 font-semibold text-slate-100"
+                        >
+                          {al}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -773,6 +938,18 @@ export function HostPage() {
                 Pokaż odpowiedź na TV (nikt nie odpowiada)
               </button>
             )}
+
+            {(room.status === 'LOCKED' || room.status === 'OPEN' || room.status === 'BUZZED') && (
+              <button
+                type="button"
+                disabled={busyForCurrentState}
+                onClick={handleSkipQuestion}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-white/10 bg-slate-950/75 px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-amber-300/35 hover:text-[#FCE39D] active:scale-[0.98] disabled:opacity-50"
+              >
+                <SkipForward className="h-4 w-4" />
+                Pomiń / podmień pytanie
+              </button>
+            )}
           </div>
         )}
 
@@ -800,7 +977,9 @@ export function HostPage() {
             <button
               type="button"
               disabled={busyForCurrentState}
-              onClick={() => void runAction('FINISHED', () => restartGameInRoom(room))}
+              onClick={() =>
+                void runAction('FINISHED', () => restartGameInRoom(room, history.usedIds))
+              }
               className="prime-btn-gold mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-black active:scale-[0.98] disabled:opacity-50"
             >
               <RotateCcw className="h-5 w-5" />

@@ -6,15 +6,18 @@ Nowoczesna, wieloosobowa aplikacja webowa typu party-quiz w stylu studia telewiz
 
 ## Najważniejsze funkcje
 
-- **Ekran TV (`/room/:code/tv`)** — czytelny z kanapy układ bez przewijania w trakcie rundy, kod QR do szybkiego dołączania, lista dostępnych kategorii podczas wyboru, konfiguracja liczby rund (`5`, `10`, `20`, `30`, `50`), włączanie/wyłączanie kategorii, podium TOP 3 i syntezator dźwięków teleturniejowych w **Web Audio API** (przycisk *Dźwięk: WŁ / WYŁ*).
-- **Telefon Prowadzącego (`/room/:code/host`)** — przycisk **„Rozpocznij grę”** w lobby (wymaga obecności Prowadzącego i co najmniej 1 Uczestnika), klikanie wybranej ustnie przez zwycięzcę kategorii, podgląd pytania oraz poprawnej odpowiedzi, odblokowywanie buzzerów, przyznawanie punktów (`+1 pkt` / `-1 pkt`), odsłanianie odpowiedzi na TV gdy nikt nie odpowiada, obowiązkowe przejście do kolejnej rundy przyciskiem **„Dalej”** oraz ręczna korekta punktów.
-- **Telefon Uczestnika (`/room/:code/play`)** — ogromny, responsywny przycisk **BUZZ** (atomowa synchronizacja przez transakcję Firestore `runTransaction` + wibracja), podgląd czyja kolej na słowny wybór kategorii z listy na TV oraz blokada po złej odpowiedzi.
-- **900 pytań w 9 kategoriach** — osobne pliki JSON w `src/data/categories/` (po 100 pytań na kategorię), bez kopiowania pytań do bazy Firestore (w bazie zapisywane są wyłącznie `usedQuestionIds`).
+- **Dwa tryby gry:** **Va Banque** (buzzery + słowny wybór kategorii przez zwycięzcę) oraz **1 z 10** (losowanie gracza i pytania, wybór „Na siebie · 2×” lub przekazanie innemu graczowi, opcjonalne **3 szanse**).
+- **Ekran TV (`/room/:code/tv`)** — czytelny z kanapy układ w stylu Studio Prime-Time, kod QR do szybkiego dołączania, konfiguracja trybu, liczby rund (`5`, `10`, `20`, `30`, `50`) i kategorii, ikonka **Ustawień (zębatka)** w lobby, podium TOP 3 z **Galą Nagród AI** oraz syntezator dźwięków teleturniejowych w **Web Audio API**.
+- **Pytania AI (Gemini / Firebase AI Logic)** — po zalogowaniu kontem Google gospodarza w lobby TV można rozszerzać dowolną z 9 istniejących kategorii lub tworzyć nowe własne kategorie (np. *Wiedźmin*, *Formuła 1*), zapisywane trwale we wspólnej bazie Firestore. Pytania AI mają 1-zdaniową ciekawostkę na TV w `REVEAL` oraz podpowiedź *„Zaliczyć też”* wyłącznie na telefonie Prowadzącego.
+- **Chmurowa historia bez powtórek** — rozegrane pytania (zarówno z bazowych `900`, jak i z AI) są zapamiętywane między grami oraz między nowymi pokojami (z opcją ręcznego resetu w menu Ustawień w lobby).
+- **Telefon Prowadzącego (`/room/:code/host`)** — start gry, podgląd pytania, odpowiedzi i akceptowanych wariantów, przycisk **„Pomiń / podmień pytanie”**, podgląd i wykluczanie pojedynczych pytań AI w lobby, ocena odpowiedzi, przycisk **„Dalej”** oraz ręczna korekta punktów.
+- **Telefon Uczestnika (`/room/:code/play`)** — responsywny przycisk **BUZZ** (atomowa transakcja `runTransaction` + wibracja) w trybie *Va Banque*, status tury i `2×` w *1 z 10* oraz nagroda z Gali na ekranie końcowym.
+- **900 pytań bazowych w 9 kategoriach** — osobne pliki JSON w `src/data/categories/` (po 100 pytań na kategorię) + trwałe rozszerzenia i kategorie AI w Firestore (`aiPools`).
 
 ## Stack technologiczny
 
 - **Frontend:** Vite, React, TypeScript, Tailwind CSS, `lucide-react`, `qrcode.react`
-- **Backend i hosting:** Firebase (Cloud Firestore + Firebase Hosting w darmowym planie Spark)
+- **Backend, AI i hosting:** Firebase (Cloud Firestore, Firebase Authentication — Google Sign-In, Firebase AI Logic — Gemini Developer API, Firebase Hosting w darmowym planie Spark)
 - **Testy:** Vitest (`npm test`)
 
 ## Uruchomienie lokalne

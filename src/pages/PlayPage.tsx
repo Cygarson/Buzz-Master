@@ -184,6 +184,7 @@ export function PlayPage() {
   const me = room.players[session.sessionId];
   const myScore = me?.score ?? 0;
   const myNick = me?.name ?? session.nick;
+  const myAward = (room.podiumAwards ?? []).find((a) => a.playerId === session.sessionId) ?? null;
   const isPicker = room.categoryPickerId === session.sessionId;
   const pickerName = room.categoryPickerId ? room.players[room.categoryPickerId]?.name : null;
   const rankedPlayers = getRankedPlayersForRoom(room);
@@ -534,6 +535,17 @@ export function PlayPage() {
             #{myRank > 0 ? myRank : '-'}
           </h2>
           <p className="font-display mt-2 text-2xl font-bold text-[#FCE39D]">{myScore} pkt</p>
+          {myAward && (
+            <div className="animate-pop-in mt-5 max-w-xs rounded-2xl border border-violet-400/45 bg-violet-500/15 px-4 py-3 text-center">
+              <p className="inline-flex items-center gap-1.5 text-sm font-black text-violet-100">
+                <Sparkles className="h-4 w-4 text-[#F5C563]" />
+                {myAward.title}
+              </p>
+              {myAward.reason && (
+                <p className="mt-1 text-xs leading-snug text-slate-200">{myAward.reason}</p>
+              )}
+            </div>
+          )}
         </main>
       )}
     </div>

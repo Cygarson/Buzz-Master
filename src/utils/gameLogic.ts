@@ -1,5 +1,12 @@
 import { ALL_CATEGORY_IDS } from '../data/questionsLoader';
-import type { CategoryId, GameMode, Player, Question, RoomDoc } from '../types/game';
+import type {
+  CategoryId,
+  GameMode,
+  Player,
+  PlayerMatchStats,
+  Question,
+  RoomDoc,
+} from '../types/game';
 
 export const ROUND_OPTIONS = [5, 10, 20, 30, 50] as const;
 export const DEFAULT_ROUNDS = 20;
@@ -8,6 +15,35 @@ export const POINTS_WRONG = -1;
 export const POINTS_1Z10_WRONG = 0;
 export const DEFAULT_LIVES = 3;
 export const ROOM_INACTIVE_TTL_MS = 2 * 60 * 60 * 1000;
+
+export function createEmptyPlayerStats(): PlayerMatchStats {
+  return {
+    correct: 0,
+    wrong: 0,
+    currentStreak: 0,
+    bestStreak: 0,
+    buzzes: 0,
+    selfPicks: 0,
+    selfPickHits: 0,
+    selfPickMisses: 0,
+    lastChanceSaves: 0,
+  };
+}
+
+export function normalizePlayerStats(raw?: Partial<PlayerMatchStats> | null): PlayerMatchStats {
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+  return {
+    correct: num(raw?.correct),
+    wrong: num(raw?.wrong),
+    currentStreak: num(raw?.currentStreak),
+    bestStreak: num(raw?.bestStreak),
+    buzzes: num(raw?.buzzes),
+    selfPicks: num(raw?.selfPicks),
+    selfPickHits: num(raw?.selfPickHits),
+    selfPickMisses: num(raw?.selfPickMisses),
+    lastChanceSaves: num(raw?.lastChanceSaves),
+  };
+}
 
 export function getRoomGameMode(room: Pick<RoomDoc, 'gameMode'>): GameMode {
   return room.gameMode === 'jeden_z_dziesieciu' ? 'jeden_z_dziesieciu' : 'va_banque';
@@ -98,7 +134,14 @@ export function generateRoomCode(rng: () => number = Math.random): string {
   return code;
 }
 
-export function createInitialRoom(code: string, now: number = Date.now()): RoomDoc {
+export function createInitialRoom(
+  code: string,
+  now: number = Date.now(),
+  options?: {
+    activeCategories?: CategoryId[];
+    usedQuestionIds?: string[];
+  },
+): RoomDoc {
   return {
     code: code.toUpperCase(),
     status: 'LOBBY',
@@ -111,8 +154,10 @@ export function createInitialRoom(code: string, now: number = Date.now()): RoomD
     players: {},
     totalRounds: DEFAULT_ROUNDS,
     currentRound: 0,
-    activeCategories: [...ALL_CATEGORY_IDS],
-    usedQuestionIds: [],
+    activeCategories: options?.activeCategories
+      ? [...options.activeCategories]
+      : [...ALL_CATEGORY_IDS],
+    usedQuestionIds: options?.usedQuestionIds ? [...options.usedQuestionIds] : [],
     currentCategoryId: null,
     currentQuestionId: null,
     categoryPickerId: null,
@@ -127,6 +172,8 @@ export function createInitialRoom(code: string, now: number = Date.now()): RoomD
     },
     wrongAnswerNonce: 0,
     gameVersion: 1,
+    podiumAwards: [],
+    podiumAwardsGameVersion: 0,
     revision: 0,
     closed: false,
     closedAt: null,
@@ -156,15 +203,18 @@ export function getRemainingCountsByCategory(
   usedQuestionIds: string[],
   allQuestions: Question[],
 ): Record<CategoryId, number> {
-  const counts = Object.fromEntries(
+  const counts: Record<CategoryId, number> = Object.fromEntries(
     ALL_CATEGORY_IDS.map((id) => [id, 0]),
-  ) as Record<CategoryId, number>;
+  );
+  for (const catId of activeCategories) {
+    if (!(catId in counts)) counts[catId] = 0;
+  }
   const activeSet = new Set(activeCategories);
   const usedSet = new Set(usedQuestionIds);
 
   for (const q of allQuestions) {
     if (activeSet.has(q.categoryId) && !usedSet.has(q.id)) {
-      counts[q.categoryId] += 1;
+      counts[q.categoryId] = (counts[q.categoryId] ?? 0) + 1;
     }
   }
 
@@ -172,9 +222,9 @@ export function getRemainingCountsByCategory(
 }
 
 export function getTotalCountsByCategory(allQuestions: Question[]): Record<CategoryId, number> {
-  const counts = Object.fromEntries(
+  const counts: Record<CategoryId, number> = Object.fromEntries(
     ALL_CATEGORY_IDS.map((id) => [id, 0]),
-  ) as Record<CategoryId, number>;
+  );
 
   for (const q of allQuestions) {
     counts[q.categoryId] = (counts[q.categoryId] ?? 0) + 1;
@@ -328,15 +378,16 @@ export function startGame(
     timestamp: now,
   } as const;
 
-  if (isOneOfTenMode(room)) {
-    const resetPlayers: Record<string, Player> = {};
-    for (const [id, player] of Object.entries(room.players)) {
-      resetPlayers[id] = {
-        ...player,
-        lives: DEFAULT_LIVES,
-      };
-    }
+  const resetPlayers: Record<string, Player> = {};
+  for (const [id, player] of Object.entries(room.players)) {
+    resetPlayers[id] = {
+      ...player,
+      lives: DEFAULT_LIVES,
+      stats: createEmptyPlayerStats(),
+    };
+  }
 
+  if (isOneOfTenMode(room)) {
     const firstPlayerId = pickRandomPlayerId(resetPlayers, [], rng);
     const drawn = drawRandomQuestion(room.activeCategories, room.usedQuestionIds, allQuestions, rng);
     if (!firstPlayerId || !drawn) {
@@ -356,16 +407,19 @@ export function startGame(
       blockedPlayerIds: [],
       questionMultiplier: 1,
       turnAssignedBy: 'draw',
+      podiumAwards: [],
+      podiumAwardsGameVersion: 0,
       lastOutcome: { ...emptyOutcome },
       updatedAt: now,
     };
   }
 
-  const pickerId = pickRandomPlayerId(room.players, [], rng);
+  const pickerId = pickRandomPlayerId(resetPlayers, [], rng);
 
   return {
     ...room,
     status: 'CATEGORY_SELECT',
+    players: resetPlayers,
     currentRound: 1,
     categoryPickerId: pickerId,
     currentCategoryId: null,
@@ -374,6 +428,8 @@ export function startGame(
     blockedPlayerIds: [],
     questionMultiplier: 1,
     turnAssignedBy: 'draw',
+    podiumAwards: [],
+    podiumAwardsGameVersion: 0,
     lastOutcome: { ...emptyOutcome },
     updatedAt: now,
   };
@@ -412,10 +468,24 @@ export function selectTargetPlayer(
   }
 
   const isSelf = targetPlayerId === room.categoryPickerId;
+  const targetStats = normalizePlayerStats(target.stats);
+  const nextPlayers = isSelf
+    ? {
+        ...room.players,
+        [targetPlayerId]: {
+          ...target,
+          stats: {
+            ...targetStats,
+            selfPicks: targetStats.selfPicks + 1,
+          },
+        },
+      }
+    : room.players;
 
   return {
     ...room,
     status: 'BUZZED',
+    players: nextPlayers,
     currentCategoryId: drawn.categoryId,
     currentQuestionId: drawn.question.id,
     usedQuestionIds: [...room.usedQuestionIds, drawn.question.id],
@@ -511,10 +581,23 @@ export function triggerBuzzer(
     throw new Error('Ten gracz jest zablokowany w bieżącym pytaniu.');
   }
 
+  const buzzerPlayer = room.players[playerId];
+  const stats = normalizePlayerStats(buzzerPlayer.stats);
+
   return {
     ...room,
     status: 'BUZZED',
     activeBuzzerId: playerId,
+    players: {
+      ...room.players,
+      [playerId]: {
+        ...buzzerPlayer,
+        stats: {
+          ...stats,
+          buzzes: stats.buzzes + 1,
+        },
+      },
+    },
     updatedAt: now,
   };
 }
@@ -530,8 +613,20 @@ export function markAnswerCorrect(room: RoomDoc, now: number = Date.now()): Room
     throw new Error('Aktywny gracz nie istnieje w liście graczy.');
   }
 
-  const points =
-    isOneOfTenMode(room) && room.questionMultiplier === 2 ? POINTS_CORRECT * 2 : POINTS_CORRECT;
+  const is1z10 = isOneOfTenMode(room);
+  const isDouble = is1z10 && room.questionMultiplier === 2;
+  const points = isDouble ? POINTS_CORRECT * 2 : POINTS_CORRECT;
+  const prevStats = normalizePlayerStats(winner.stats);
+  const nextStreak = prevStats.currentStreak + 1;
+  const nextStats: PlayerMatchStats = {
+    ...prevStats,
+    correct: prevStats.correct + 1,
+    currentStreak: nextStreak,
+    bestStreak: Math.max(prevStats.bestStreak, nextStreak),
+    selfPickHits: prevStats.selfPickHits + (isDouble ? 1 : 0),
+    lastChanceSaves:
+      prevStats.lastChanceSaves + (is1z10 && room.threeLives && getPlayerLives(winner) === 1 ? 1 : 0),
+  };
 
   return {
     ...room,
@@ -542,6 +637,7 @@ export function markAnswerCorrect(room: RoomDoc, now: number = Date.now()): Room
       [winnerId]: {
         ...winner,
         score: winner.score + points,
+        stats: nextStats,
       },
     },
     lastOutcome: {
@@ -566,16 +662,27 @@ export function markAnswerWrong(room: RoomDoc, now: number = Date.now()): RoomDo
     throw new Error('Aktywny gracz nie istnieje w liście graczy.');
   }
 
+  const prevStats = normalizePlayerStats(player.stats);
+
   if (isOneOfTenMode(room)) {
+    const isDouble = room.questionMultiplier === 2;
+    const nextStats: PlayerMatchStats = {
+      ...prevStats,
+      wrong: prevStats.wrong + 1,
+      currentStreak: 0,
+      selfPickMisses: prevStats.selfPickMisses + (isDouble ? 1 : 0),
+    };
     const updatedPlayer: Player = room.threeLives
       ? {
           ...player,
           score: player.score + POINTS_1Z10_WRONG,
           lives: Math.max(0, getPlayerLives(player) - 1),
+          stats: nextStats,
         }
       : {
           ...player,
           score: player.score + POINTS_1Z10_WRONG,
+          stats: nextStats,
         };
 
     return {
@@ -614,6 +721,11 @@ export function markAnswerWrong(room: RoomDoc, now: number = Date.now()): RoomDo
       [playerId]: {
         ...player,
         score: player.score + POINTS_WRONG,
+        stats: {
+          ...prevStats,
+          wrong: prevStats.wrong + 1,
+          currentStreak: 0,
+        },
       },
     },
     lastOutcome: {
@@ -810,13 +922,94 @@ export function adjustPlayerScore(
   };
 }
 
-export function resetGameForReplay(room: RoomDoc, now: number = Date.now()): RoomDoc {
+export function skipCurrentQuestion(
+  room: RoomDoc,
+  allQuestions: Question[],
+  rng: () => number = Math.random,
+  now: number = Date.now(),
+): RoomDoc {
+  if (room.status !== 'LOCKED' && room.status !== 'OPEN' && room.status !== 'BUZZED') {
+    throw new Error('Podmiana pytania jest możliwa tylko w trakcie aktywnej rundy.');
+  }
+
+  const usedIds = room.currentQuestionId && !room.usedQuestionIds.includes(room.currentQuestionId)
+    ? [...room.usedQuestionIds, room.currentQuestionId]
+    : [...room.usedQuestionIds];
+
+  if (isOneOfTenMode(room)) {
+    const drawn = drawRandomQuestion(room.activeCategories, usedIds, allQuestions, rng);
+    if (!drawn) {
+      throw new Error('Brak kolejnych nieużytych pytań do podmiany.');
+    }
+    return {
+      ...room,
+      status: 'BUZZED',
+      currentCategoryId: drawn.categoryId,
+      currentQuestionId: drawn.question.id,
+      usedQuestionIds: [...usedIds, drawn.question.id],
+      blockedPlayerIds: [],
+      lastOutcome: {
+        type: null,
+        playerId: null,
+        playerName: null,
+        delta: 0,
+        timestamp: now,
+      },
+      updatedAt: now,
+    };
+  }
+
+  let nextCategoryId = room.currentCategoryId;
+  let nextQuestion: Question | null = null;
+
+  if (nextCategoryId && room.activeCategories.includes(nextCategoryId)) {
+    try {
+      nextQuestion = drawQuestionFromCategory(nextCategoryId, usedIds, allQuestions, rng);
+    } catch {
+      nextQuestion = null;
+    }
+  }
+
+  if (!nextQuestion) {
+    const fallback = drawRandomQuestion(room.activeCategories, usedIds, allQuestions, rng);
+    if (!fallback) {
+      throw new Error('Brak kolejnych nieużytych pytań do podmiany.');
+    }
+    nextCategoryId = fallback.categoryId;
+    nextQuestion = fallback.question;
+  }
+
+  return {
+    ...room,
+    status: 'LOCKED',
+    currentCategoryId: nextCategoryId,
+    currentQuestionId: nextQuestion.id,
+    usedQuestionIds: [...usedIds, nextQuestion.id],
+    activeBuzzerId: null,
+    blockedPlayerIds: [],
+    lastOutcome: {
+      type: null,
+      playerId: null,
+      playerName: null,
+      delta: 0,
+      timestamp: now,
+    },
+    updatedAt: now,
+  };
+}
+
+export function resetGameForReplay(
+  room: RoomDoc,
+  now: number = Date.now(),
+  initialUsedQuestionIds: string[] = [],
+): RoomDoc {
   const resetPlayers: Record<string, Player> = {};
   for (const [id, player] of Object.entries(room.players)) {
     resetPlayers[id] = {
       ...player,
       score: 0,
       lives: DEFAULT_LIVES,
+      stats: createEmptyPlayerStats(),
     };
   }
 
@@ -825,7 +1018,7 @@ export function resetGameForReplay(room: RoomDoc, now: number = Date.now()): Roo
     status: 'LOBBY',
     players: resetPlayers,
     currentRound: 0,
-    usedQuestionIds: [],
+    usedQuestionIds: [...initialUsedQuestionIds],
     currentCategoryId: null,
     currentQuestionId: null,
     categoryPickerId: null,
@@ -833,6 +1026,8 @@ export function resetGameForReplay(room: RoomDoc, now: number = Date.now()): Roo
     blockedPlayerIds: [],
     questionMultiplier: 1,
     turnAssignedBy: 'draw',
+    podiumAwards: [],
+    podiumAwardsGameVersion: 0,
     lastOutcome: {
       type: null,
       playerId: null,

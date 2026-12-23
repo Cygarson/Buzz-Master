@@ -38,6 +38,6 @@ export function CategoryIcon({ categoryId, ...props }: CategoryIconProps) {
     case 'absurdy':
       return <Lightbulb {...props} />;
     default:
-      return <HelpCircle {...props} />;
+      return categoryId.startsWith('ai-') ? <Sparkles {...props} /> : <HelpCircle {...props} />;
   }
 }

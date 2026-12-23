@@ -1,4 +1,18 @@
 {
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Buzz Master",
+        "supportEmail": "kacperlewicz122@gmail.com",
+        "authorizedRedirectUris": [
+          "https://buzz-masterquiz.firebaseapp.com/__/auth/handler",
+          "https://buzz-masterquiz.web.app/__/auth/handler",
+          "http://localhost:5173",
+          "http://localhost:4173"
+        ]
+      }
+    }
+  },
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"

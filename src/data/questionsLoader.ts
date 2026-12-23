@@ -7,7 +7,7 @@ import sportQuestions from './categories/sport.json';
 import przyrodaQuestions from './categories/przyroda.json';
 import popkulturaQuestions from './categories/popkultura.json';
 import absurdyQuestions from './categories/absurdy.json';
-import type { CategoryId, CategoryMeta, Question } from '../types/game';
+import type { BuiltinCategoryId, CategoryId, CategoryMeta, Question } from '../types/game';
 
 export const CATEGORIES: CategoryMeta[] = [
   {
@@ -84,7 +84,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
 ];
 
-export const ALL_CATEGORY_IDS: CategoryId[] = CATEGORIES.map((c) => c.id);
+export const ALL_CATEGORY_IDS: BuiltinCategoryId[] = CATEGORIES.map(
+  (c) => c.id as BuiltinCategoryId,
+);
 
 export const ALL_QUESTIONS: Question[] = [
   ...(kinoQuestions as Question[]),
@@ -98,7 +100,7 @@ export const ALL_QUESTIONS: Question[] = [
   ...(absurdyQuestions as Question[]),
 ];
 
-export const QUESTIONS_BY_CATEGORY: Record<CategoryId, Question[]> = {
+export const QUESTIONS_BY_CATEGORY: Record<BuiltinCategoryId, Question[]> = {
   kino: kinoQuestions as Question[],
   muzyka: muzykaQuestions as Question[],
   wiedza: wiedzaQuestions as Question[],
@@ -114,9 +116,9 @@ export const QUESTIONS_BY_ID: Record<string, Question> = Object.fromEntries(
   ALL_QUESTIONS.map((q) => [q.id, q]),
 );
 
-const CATEGORY_MAP: Record<CategoryId, CategoryMeta> = Object.fromEntries(
+const CATEGORY_MAP: Record<string, CategoryMeta> = Object.fromEntries(
   CATEGORIES.map((c) => [c.id, c]),
-) as Record<CategoryId, CategoryMeta>;
+);
 
 export function getCategoryMeta(categoryId: CategoryId | null | undefined): CategoryMeta | null {
   if (!categoryId) return null;

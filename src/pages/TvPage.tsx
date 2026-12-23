@@ -5,12 +5,16 @@ import {
   Check,
   Crown,
   Flame,
+  Loader2,
   Lock,
   Medal,
   Mic,
+  Plus,
   Power,
   RefreshCw,
   RotateCcw,
+  Settings,
+  Sparkles,
   Target,
   Trophy,
   Unlock,
@@ -19,28 +23,29 @@ import {
   VolumeX,
   Zap,
 } from 'lucide-react';
+import { AiCategoryModal } from '../components/AiCategoryModal';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { LifeLamps } from '../components/LifeLamps';
 import { RoomLoadingScreen } from '../components/RoomLoadingScreen';
 import { RoomNotFound } from '../components/RoomNotFound';
-import {
-  ALL_QUESTIONS,
-  CATEGORIES,
-  getCategoryMeta,
-  getQuestionById,
-} from '../data/questionsLoader';
+import { TvSettingsModal } from '../components/TvSettingsModal';
+import { useAdminAuth } from '../hooks/useAdminAuth';
+import { useQuestionBank } from '../hooks/useQuestionBank';
 import { useWakeLock } from '../hooks/useWakeLock';
+import { generatePodiumAwards } from '../services/geminiService';
+import { recordPlayedQuestionInHistory } from '../services/questionBankService';
 import {
   closeRoom,
   restartGameInRoom,
   resyncRoom,
+  savePodiumAwardsInRoom,
   subscribeToRoom,
   updateLobbySettings,
   type ConnectionStatus,
 } from '../services/roomService';
 import { APP_VERSION } from '../version';
-import type { CategoryId, GameMode, RoomDoc } from '../types/game';
+import type { CategoryId, GameMode, PlayerAward, RoomDoc } from '../types/game';
 import {
   POINTS_WRONG,
   ROUND_OPTIONS,
@@ -54,6 +59,7 @@ import {
   isRoomExpired,
   validateLobbyStart,
 } from '../utils/gameLogic';
+import { mergeUniqueStrings } from '../utils/questionPool';
 import { checkForAppUpdateAndReload, getEstimatedServerNow } from '../utils/appUpdate';
 import {
   isAudioUnlocked,
@@ -85,12 +91,25 @@ export function TvPage() {
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [drawRollName, setDrawRollName] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aiModalState, setAiModalState] = useState<{
+    open: boolean;
+    mode: 'new' | 'extend';
+    categoryId: CategoryId | null;
+  }>({ open: false, mode: 'new', categoryId: null });
+  const [awardsLoading, setAwardsLoading] = useState(false);
+
+  const { aiPools, bank, history, poolsLoaded } = useQuestionBank();
+  const { user: adminUser, isAdmin } = useAdminAuth();
 
   const prevRoomRef = useRef<RoomDoc | null>(null);
   const missingQuestionCheckedRef = useRef<string | null>(null);
   const hasSeenRoomForRollRef = useRef(false);
   const lastRolledKeyRef = useRef<string | null>(null);
+  const recordedHistoryIdsRef = useRef<Set<string>>(new Set());
+  const awardsRequestedKeyRef = useRef<string | null>(null);
 
   const isExpired = Boolean(room && isRoomExpired(room, getEstimatedServerNow()));
   useWakeLock(Boolean(room && !isExpired));
@@ -140,12 +159,66 @@ export function TvPage() {
 
   // Jeśli Prowadzący wylosował nowsze pytanie spoza starego bundle'a, sprawdź aktualizację
   useEffect(() => {
+    if (!poolsLoaded) return;
     const qId = room?.currentQuestionId;
-    if (!qId || getQuestionById(qId) || missingQuestionCheckedRef.current === qId) return;
+    if (!qId || bank.questionsById[qId] || missingQuestionCheckedRef.current === qId) return;
     missingQuestionCheckedRef.current = qId;
     console.error(`[TvPage] Brak pytania o ID "${qId}" w lokalnej bazie — sprawdzam aktualizację.`);
     void checkForAppUpdateAndReload(true);
-  }, [room?.currentQuestionId]);
+  }, [room?.currentQuestionId, bank.questionsById, poolsLoaded]);
+
+  // Zapisuj każde rozegrane pytanie w chmurowej i lokalnej historii bez powtórek
+  useEffect(() => {
+    if (!room || room.closed) return;
+    const qId = room.currentQuestionId;
+    if (!qId || recordedHistoryIdsRef.current.has(qId)) return;
+    const question = bank.questionsById[qId];
+    if (!question) return;
+    recordedHistoryIdsRef.current.add(qId);
+    void recordPlayedQuestionInHistory(question);
+  }, [room, bank.questionsById]);
+
+  // Automatyczne czyszczenie komunikatu informacyjnego po 5 sekundach
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+
+  // Gala nagród AI na ekranie Podium (1 wywołanie na zakończoną grę)
+  useEffect(() => {
+    if (!room || room.closed || room.status !== 'FINISHED') {
+      setAwardsLoading(false);
+      return;
+    }
+    if (!isAdmin || !history.galaAwardsEnabled) return;
+    if (Object.keys(room.players).length === 0) return;
+    if (room.podiumAwardsGameVersion === room.gameVersion && (room.podiumAwards?.length ?? 0) > 0) {
+      return;
+    }
+
+    const requestKey = `${room.code}:${room.gameVersion}`;
+    if (awardsRequestedKeyRef.current === requestKey) return;
+    awardsRequestedKeyRef.current = requestKey;
+
+    let cancelled = false;
+    setAwardsLoading(true);
+    void generatePodiumAwards(room)
+      .then((awards) => {
+        if (cancelled || awards.length === 0) return;
+        return savePodiumAwardsInRoom(room.code, room.gameVersion, awards);
+      })
+      .catch((err) => {
+        console.error('[TvPage] Błąd generowania Gali Nagród AI:', err);
+      })
+      .finally(() => {
+        if (!cancelled) setAwardsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [room, isAdmin, history.galaAwardsEnabled]);
 
   // Odtwarzanie efektów dźwiękowych na podstawie przejść stanów w Firestore
   useEffect(() => {
@@ -244,16 +317,40 @@ export function TvPage() {
     };
   }, [room]);
 
-  const totalCounts = useMemo(() => getTotalCountsByCategory(ALL_QUESTIONS), []);
+  const totalCounts = useMemo(() => getTotalCountsByCategory(bank.questions), [bank.questions]);
+
+  const effectiveUsedIds = useMemo(() => {
+    if (!room) return history.usedIds;
+    return mergeUniqueStrings(room.usedQuestionIds, history.usedIds);
+  }, [room, history.usedIds]);
 
   const remainingCounts = useMemo(() => {
     if (!room) return totalCounts;
     return getRemainingCountsByCategory(
       room.activeCategories,
-      room.usedQuestionIds,
-      ALL_QUESTIONS,
+      effectiveUsedIds,
+      bank.questions,
     );
-  }, [room, totalCounts]);
+  }, [room, effectiveUsedIds, bank.questions, totalCounts]);
+
+  const remainingAllCategories = useMemo(
+    () =>
+      getRemainingCountsByCategory(
+        bank.categories.map((c) => c.id),
+        effectiveUsedIds,
+        bank.questions,
+      ),
+    [bank.categories, effectiveUsedIds, bank.questions],
+  );
+
+  const usedInCurrentBankCount = useMemo(() => {
+    const usedSet = new Set(effectiveUsedIds);
+    let count = 0;
+    for (const q of bank.questions) {
+      if (usedSet.has(q.id)) count += 1;
+    }
+    return count;
+  }, [effectiveUsedIds, bank.questions]);
 
   const rankedPlayers = useMemo(
     () => (room ? getRankedPlayersForRoom(room) : []),
@@ -261,8 +358,14 @@ export function TvPage() {
   );
 
   const lobbyValidation = useMemo(
-    () => (room ? validateLobbyStart(room, ALL_QUESTIONS) : null),
-    [room],
+    () =>
+      room
+        ? validateLobbyStart(
+            { ...room, usedQuestionIds: effectiveUsedIds },
+            bank.questions,
+          )
+        : null,
+    [room, effectiveUsedIds, bank.questions],
   );
 
   async function handleRefresh() {
@@ -302,9 +405,16 @@ export function TvPage() {
   }
 
   const joinUrl = `${window.location.origin}/?room=${room.code}&v=${APP_VERSION}`;
-  const currentCategory = getCategoryMeta(room.currentCategoryId);
-  const currentQuestion = getQuestionById(room.currentQuestionId);
-  const isMissingQuestion = Boolean(room.currentQuestionId && !currentQuestion);
+  const currentCategory = room.currentCategoryId
+    ? bank.categoriesById[room.currentCategoryId] ?? null
+    : null;
+  const currentQuestion = room.currentQuestionId
+    ? bank.questionsById[room.currentQuestionId] ?? null
+    : null;
+  const isMissingQuestion = Boolean(poolsLoaded && room.currentQuestionId && !currentQuestion);
+  const awardsByPlayerId = Object.fromEntries(
+    (room.podiumAwards ?? []).map((a) => [a.playerId, a]),
+  ) as Record<string, PlayerAward>;
   const pickerPlayer = room.categoryPickerId ? room.players[room.categoryPickerId] : null;
   const activeBuzzerPlayer = room.activeBuzzerId ? room.players[room.activeBuzzerId] : null;
   const participantsList = Object.values(room.players).sort((a, b) => a.joinedAt - b.joinedAt);
@@ -402,7 +512,7 @@ export function TvPage() {
     setActionError(null);
     setBusy(true);
     try {
-      await restartGameInRoom(room);
+      await restartGameInRoom(room, history.usedIds);
     } catch (err) {
       console.error('[TvPage] Błąd resetowania gry:', err);
       setActionError(err instanceof Error ? err.message : 'Nie udało się zresetować gry.');
@@ -492,6 +602,20 @@ export function TvPage() {
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             {soundOn && !audioUnlocked && <span className="text-xs">Odblokuj dźwięk</span>}
           </button>
+          {room.status === 'LOBBY' && (
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Ustawienia"
+              title="Ustawienia (konto AI, historia pytań, baza AI)"
+              className="relative flex cursor-pointer touch-manipulation select-none items-center justify-center rounded-xl border border-amber-300/25 bg-slate-950/80 p-2 text-slate-200 transition hover:border-amber-300/50 hover:text-[#FCE39D]"
+            >
+              <Settings className="h-4 w-4" />
+              {isAdmin && (
+                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-[#050814] bg-emerald-400" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             disabled={refreshing}
@@ -526,6 +650,12 @@ export function TvPage() {
       {actionError && (
         <div className="mb-3 shrink-0 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-center text-sm font-semibold text-rose-200">
           {actionError}
+        </div>
+      )}
+
+      {notice && (
+        <div className="animate-pop-in mb-3 shrink-0 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-center text-sm font-semibold text-emerald-200">
+          {notice}
         </div>
       )}
 
@@ -701,24 +831,42 @@ export function TvPage() {
                 </div>
 
                 <div>
-                  <div className="mb-2 flex items-center justify-between">
+                  <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="text-sm font-bold uppercase tracking-wider text-slate-300">
-                      Kategorie · {room.activeCategories.length}/{CATEGORIES.length}
+                      Kategorie · {room.activeCategories.length}/{bank.categories.length}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAiModalState({ open: true, mode: 'extend', categoryId: null })
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-violet-400/35 bg-violet-500/15 px-2.5 py-1 text-xs font-bold text-violet-200 transition hover:border-violet-300/60 hover:bg-violet-500/25"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Rozszerz AI
+                    </button>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    {CATEGORIES.map((cat) => {
+                    {bank.categories.map((cat) => {
                       const enabled = room.activeCategories.includes(cat.id);
-                      const count = totalCounts[cat.id] ?? 0;
+                      const total = totalCounts[cat.id] ?? 0;
+                      const remaining = remainingAllCategories[cat.id] ?? total;
+                      const aiExtra = bank.aiCountByCategory[cat.id] ?? 0;
                       return (
                         <button
                           key={cat.id}
                           type="button"
-                          title={cat.name}
+                          title={
+                            cat.isCustom
+                              ? `${cat.name} (AI) — pozostało ${remaining} z ${total}`
+                              : `${cat.name} — pozostało ${remaining} z ${total}`
+                          }
                           onClick={() => handleToggleCategory(cat.id)}
                           className={`flex cursor-pointer items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-left transition ${
                             enabled
-                              ? 'border-cyan-400/50 bg-slate-950/85 text-white shadow-[0_0_20px_rgba(34,211,238,0.1)]'
+                              ? cat.isCustom
+                                ? 'border-violet-400/50 bg-violet-500/10 text-white shadow-[0_0_20px_rgba(167,139,250,0.14)]'
+                                : 'border-cyan-400/50 bg-slate-950/85 text-white shadow-[0_0_20px_rgba(34,211,238,0.1)]'
                               : 'border-white/5 bg-slate-950/45 text-slate-500'
                           }`}
                         >
@@ -735,9 +883,19 @@ export function TvPage() {
                               <CategoryIcon categoryId={cat.id} className="h-4 w-4" />
                             </span>
                             <span className="truncate text-base font-bold">{cat.shortName}</span>
+                            {!cat.isCustom && aiExtra > 0 && enabled && (
+                              <span
+                                title={`Zawiera +${aiExtra} pytań AI`}
+                                className="shrink-0 text-violet-300"
+                              >
+                                <Sparkles className="h-3.5 w-3.5" />
+                              </span>
+                            )}
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
-                            <span className="text-xs font-bold text-slate-400">{count}</span>
+                            <span className="text-xs font-bold tabular-nums text-slate-400">
+                              {remaining < total ? `${remaining}/${total}` : total}
+                            </span>
                             <div
                               className={`flex h-6 w-6 items-center justify-center rounded-lg border ${
                                 enabled
@@ -751,6 +909,22 @@ export function TvPage() {
                         </button>
                       );
                     })}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAiModalState({ open: true, mode: 'new', categoryId: null })
+                      }
+                      className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-dashed border-amber-300/45 bg-slate-950/55 px-3.5 py-2.5 text-left text-[#FCE39D] transition hover:border-amber-300/80 hover:bg-amber-300/10"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-300/35 bg-amber-300/15 text-[#FCE39D]">
+                          <Sparkles className="h-4 w-4" />
+                        </span>
+                        <span className="truncate text-base font-bold">+ Własna (AI)</span>
+                      </div>
+                      <span className="shrink-0 text-xs font-semibold text-slate-400">Gemini</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -816,9 +990,10 @@ export function TvPage() {
                   <span className="text-[#F5C563]">{pickerPlayer?.name ?? 'Gracz'}</span> wybiera
                 </h2>
 
-                <div className="grid grid-cols-2 gap-3.5">
-                  {CATEGORIES.filter((c) => room.activeCategories.includes(c.id)).map(
-                    (cat) => {
+                <div className="grid max-h-full grid-cols-2 gap-3.5 overflow-y-auto pr-1">
+                  {bank.categories
+                    .filter((c) => room.activeCategories.includes(c.id))
+                    .map((cat) => {
                       const rem = remainingCounts[cat.id] ?? 0;
                       const exhausted = rem === 0;
                       return (
@@ -1002,6 +1177,12 @@ export function TvPage() {
                       <p className="font-display text-3xl font-black text-white xl:text-4xl">
                         {currentQuestion?.answer}
                       </p>
+                      {currentQuestion?.isAi && currentQuestion.funFact && (
+                        <p className="mt-2.5 inline-flex max-w-2xl items-center justify-center gap-2 rounded-xl border border-white/10 bg-slate-950/70 px-4 py-1.5 text-sm font-medium text-slate-200">
+                          <Sparkles className="h-4 w-4 shrink-0 text-[#F5C563]" />
+                          <span>{currentQuestion.funFact}</span>
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1096,22 +1277,43 @@ export function TvPage() {
 
       {/* STAN 7: FINISHED (PODIUM) */}
       {room.status === 'FINISHED' && (
-        <main className="prime-stage flex min-h-0 flex-1 flex-col justify-between rounded-3xl p-8">
-          <h1 className="font-display text-center text-4xl font-black text-white xl:text-5xl">
-            Podium
-          </h1>
+        <main className="prime-stage flex min-h-0 flex-1 flex-col justify-between overflow-y-auto rounded-3xl p-6 lg:p-8">
+          <div className="flex flex-col items-center gap-1.5">
+            <h1 className="font-display text-center text-4xl font-black text-white xl:text-5xl">
+              Podium
+            </h1>
+            {awardsLoading && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-xs font-bold text-violet-200">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Gala nagród AI…
+              </span>
+            )}
+          </div>
 
           {/* Podium TOP 3 */}
-          <div className="mx-auto my-4 grid w-full max-w-4xl grid-cols-3 items-end gap-5">
+          <div className="mx-auto my-3 grid w-full max-w-5xl grid-cols-3 items-end gap-5">
             {/* 2. miejsce */}
             <div className="animate-pop-in flex flex-col items-center">
               {rankedPlayers[1] ? (
                 <>
-                  <Medal className="mb-2 h-8 w-8 text-slate-200" />
-                  <p className="mb-2 truncate text-2xl font-bold text-white">
+                  <Medal className="mb-1.5 h-8 w-8 text-slate-200" />
+                  <p className="mb-1 max-w-full truncate text-2xl font-bold text-white">
                     {rankedPlayers[1].name}
                   </p>
-                  <div className="flex h-36 w-full flex-col items-center justify-center rounded-t-3xl border border-slate-300/35 bg-gradient-to-b from-slate-200/20 to-slate-900/80 p-4">
+                  {awardsByPlayerId[rankedPlayers[1].id] && (
+                    <div className="mb-2 max-w-full rounded-xl border border-violet-400/35 bg-violet-500/15 px-3 py-1.5 text-center">
+                      <p className="inline-flex items-center justify-center gap-1 text-xs font-black text-violet-100">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#F5C563]" />
+                        {awardsByPlayerId[rankedPlayers[1].id].title}
+                      </p>
+                      {awardsByPlayerId[rankedPlayers[1].id].reason && (
+                        <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
+                          {awardsByPlayerId[rankedPlayers[1].id].reason}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex h-32 w-full flex-col items-center justify-center rounded-t-3xl border border-slate-300/35 bg-gradient-to-b from-slate-200/20 to-slate-900/80 p-4">
                     <span className="font-display text-4xl font-black text-slate-200">2</span>
                     <span className="mt-1 text-xl font-bold tabular-nums text-white">
                       {rankedPlayers[1].score} pkt
@@ -1127,11 +1329,24 @@ export function TvPage() {
             <div className="animate-pop-in flex flex-col items-center">
               {rankedPlayers[0] && (
                 <>
-                  <Crown className="mb-2 h-11 w-11 fill-[#F5C563] text-[#FCE39D] drop-shadow-[0_0_14px_rgba(245,197,99,0.5)]" />
-                  <p className="mb-2 truncate text-3xl font-black text-[#FCE39D]">
+                  <Crown className="mb-1.5 h-10 w-10 fill-[#F5C563] text-[#FCE39D] drop-shadow-[0_0_14px_rgba(245,197,99,0.5)]" />
+                  <p className="mb-1 max-w-full truncate text-3xl font-black text-[#FCE39D]">
                     {rankedPlayers[0].name}
                   </p>
-                  <div className="flex h-48 w-full flex-col items-center justify-center rounded-t-3xl border border-amber-300/60 bg-gradient-to-b from-[#F5C563]/35 to-amber-950/60 p-4 shadow-[0_0_46px_rgba(245,197,99,0.28)]">
+                  {awardsByPlayerId[rankedPlayers[0].id] && (
+                    <div className="mb-2 max-w-full rounded-xl border border-amber-300/45 bg-amber-300/15 px-3.5 py-1.5 text-center">
+                      <p className="inline-flex items-center justify-center gap-1 text-xs font-black text-[#FCE39D]">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#F5C563]" />
+                        {awardsByPlayerId[rankedPlayers[0].id].title}
+                      </p>
+                      {awardsByPlayerId[rankedPlayers[0].id].reason && (
+                        <p className="mt-0.5 text-[11px] leading-snug text-amber-100/85">
+                          {awardsByPlayerId[rankedPlayers[0].id].reason}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex h-44 w-full flex-col items-center justify-center rounded-t-3xl border border-amber-300/60 bg-gradient-to-b from-[#F5C563]/35 to-amber-950/60 p-4 shadow-[0_0_46px_rgba(245,197,99,0.28)]">
                     <span className="font-display text-5xl font-black text-[#FCE39D]">1</span>
                     <span className="mt-1 text-2xl font-black tabular-nums text-white">
                       {rankedPlayers[0].score} pkt
@@ -1145,11 +1360,24 @@ export function TvPage() {
             <div className="animate-pop-in flex flex-col items-center">
               {rankedPlayers[2] ? (
                 <>
-                  <Medal className="mb-2 h-8 w-8 text-amber-500" />
-                  <p className="mb-2 truncate text-2xl font-bold text-white">
+                  <Medal className="mb-1.5 h-8 w-8 text-amber-500" />
+                  <p className="mb-1 max-w-full truncate text-2xl font-bold text-white">
                     {rankedPlayers[2].name}
                   </p>
-                  <div className="flex h-28 w-full flex-col items-center justify-center rounded-t-3xl border border-amber-500/40 bg-gradient-to-b from-amber-600/25 to-slate-900/80 p-4">
+                  {awardsByPlayerId[rankedPlayers[2].id] && (
+                    <div className="mb-2 max-w-full rounded-xl border border-violet-400/35 bg-violet-500/15 px-3 py-1.5 text-center">
+                      <p className="inline-flex items-center justify-center gap-1 text-xs font-black text-violet-100">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#F5C563]" />
+                        {awardsByPlayerId[rankedPlayers[2].id].title}
+                      </p>
+                      {awardsByPlayerId[rankedPlayers[2].id].reason && (
+                        <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
+                          {awardsByPlayerId[rankedPlayers[2].id].reason}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex h-24 w-full flex-col items-center justify-center rounded-t-3xl border border-amber-500/40 bg-gradient-to-b from-amber-600/25 to-slate-900/80 p-4">
                     <span className="font-display text-4xl font-black text-amber-400">3</span>
                     <span className="mt-1 text-xl font-bold tabular-nums text-white">
                       {rankedPlayers[2].score} pkt
@@ -1163,17 +1391,28 @@ export function TvPage() {
           </div>
 
           {/* Pozostali gracze + przycisk Zagraj ponownie */}
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-3.5">
             {rankedPlayers.length > 3 && (
               <div className="flex flex-wrap justify-center gap-2.5">
-                {rankedPlayers.slice(3).map((p, idx) => (
-                  <div
-                    key={p.id}
-                    className="rounded-xl border border-white/10 bg-slate-950/80 px-4 py-2 text-sm font-semibold text-slate-200"
-                  >
-                    #{idx + 4} {p.name}: <strong className="text-white">{p.score} pkt</strong>
-                  </div>
-                ))}
+                {rankedPlayers.slice(3).map((p, idx) => {
+                  const award = awardsByPlayerId[p.id];
+                  return (
+                    <div
+                      key={p.id}
+                      className="rounded-xl border border-white/10 bg-slate-950/80 px-4 py-2 text-sm font-semibold text-slate-200"
+                    >
+                      <span>
+                        #{idx + 4} {p.name}: <strong className="text-white">{p.score} pkt</strong>
+                      </span>
+                      {award && (
+                        <span className="ml-2 inline-flex items-center gap-1 rounded-md border border-violet-400/35 bg-violet-500/15 px-2 py-0.5 text-xs font-bold text-violet-100">
+                          <Sparkles className="h-3 w-3 text-[#F5C563]" />
+                          {award.title}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
@@ -1189,6 +1428,39 @@ export function TvPage() {
           </div>
         </main>
       )}
+
+      <AiCategoryModal
+        open={aiModalState.open}
+        initialMode={aiModalState.mode}
+        initialCategoryId={aiModalState.categoryId}
+        roomCode={room.code}
+        isAdmin={isAdmin}
+        categories={bank.categories}
+        existingQuestions={bank.questions}
+        historyUsedAnswers={history.usedAnswers}
+        defaultGrounding={history.groundingEnabled}
+        onClose={() => setAiModalState((prev) => ({ ...prev, open: false }))}
+        onSuccess={(msg) => setNotice(msg)}
+      />
+
+      <TvSettingsModal
+        open={settingsOpen}
+        roomCode={room.code}
+        canEditRoomHistory={room.status === 'LOBBY'}
+        user={adminUser}
+        isAdmin={isAdmin}
+        totalQuestionsCount={bank.questions.length}
+        usedQuestionsCount={usedInCurrentBankCount}
+        history={history}
+        aiPools={aiPools}
+        soundOn={soundOn}
+        onToggleSound={handleToggleSound}
+        onOpenAiCreator={(mode, categoryId) =>
+          setAiModalState({ open: true, mode, categoryId: categoryId ?? null })
+        }
+        onClose={() => setSettingsOpen(false)}
+        onNotice={(msg) => setNotice(msg)}
+      />
     </div>
   );
 }

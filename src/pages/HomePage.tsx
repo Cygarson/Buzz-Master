@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Smartphone, Tv } from 'lucide-react';
 import { FirebaseConfigBanner } from '../components/FirebaseConfigBanner';
 import { isFirebaseConfigured } from '../lib/firebase';
+import { fetchAiPoolsOnce, fetchQuestionHistoryOnce } from '../services/questionBankService';
 import { checkRoomExists, createRoom } from '../services/roomService';
 import { unlockAudio } from '../utils/soundEffects';
 import { APP_VERSION } from '../version';
@@ -72,7 +73,14 @@ export function HomePage() {
     setStaleNotice(null);
     setIsCreating(true);
     try {
-      const code = await createRoom();
+      const [bank, history] = await Promise.all([
+        fetchAiPoolsOnce(),
+        fetchQuestionHistoryOnce(),
+      ]);
+      const code = await createRoom({
+        activeCategories: bank.categories.map((c) => c.id),
+        usedQuestionIds: history.usedIds,
+      });
       navigate(`/room/${code}/tv`);
     } catch (err) {
       console.error('[HomePage] Błąd tworzenia pokoju:', err);

@@ -13,14 +13,24 @@ import {
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { ALL_CATEGORY_IDS, ALL_QUESTIONS } from '../data/questionsLoader';
+import { ALL_CATEGORY_IDS } from '../data/questionsLoader';
 import { db, firebaseRestConfig, isAppleWebKit } from '../lib/firebase';
-import type { CategoryId, GameMode, LastOutcome, Player, RoomDoc } from '../types/game';
+import { getCachedMergedQuestionBank } from './questionBankService';
+import type {
+  CategoryId,
+  GameMode,
+  LastOutcome,
+  Player,
+  PlayerAward,
+  Question,
+  RoomDoc,
+} from '../types/game';
 import { getEstimatedServerNow, syncServerTimeFromHeader } from '../utils/appUpdate';
 import { decodeFirestoreRestDocument, type FirestoreRestDocument } from '../utils/firestoreRest';
 import {
   DEFAULT_LIVES,
   advanceFromReveal,
+  createEmptyPlayerStats,
   createInitialRoom,
   drawRandomAvailableCategory,
   generateRoomCode,
@@ -30,15 +40,18 @@ import {
   isStaleRoomSnapshot,
   markAnswerCorrect,
   markAnswerWrong,
+  normalizePlayerStats,
   pickRandomAlivePlayerId,
   removePlayerFromRoom,
   resetGameForReplay,
   revealNoWinner,
   selectCategory,
   selectTargetPlayer,
+  skipCurrentQuestion,
   startGame,
   unlockBuzzers,
 } from '../utils/gameLogic';
+import { mergeUniqueStrings } from '../utils/questionPool';
 
 export type ConnectionStatus = 'live' | 'syncing' | 'reconnecting' | 'offline';
 
@@ -235,6 +248,7 @@ function normalizeRoomDoc(raw: DocumentData): RoomDoc {
       score: typeof p.score === 'number' && Number.isFinite(p.score) ? p.score : 0,
       joinedAt: normalizeTimestamp(p.joinedAt, now),
       lives: getPlayerLives(p),
+      stats: normalizePlayerStats(p.stats),
     };
   }
 
@@ -256,9 +270,25 @@ function normalizeRoomDoc(raw: DocumentData): RoomDoc {
   const activeCategories = Array.isArray(raw.activeCategories)
     ? (raw.activeCategories as unknown[]).filter(
         (id): id is CategoryId =>
-          typeof id === 'string' && ALL_CATEGORY_IDS.includes(id as CategoryId),
+          typeof id === 'string' &&
+          id !== 'sylwester' &&
+          /^[a-z0-9-]{2,48}$/.test(id),
       )
     : [...ALL_CATEGORY_IDS];
+
+  const rawAwards = Array.isArray(raw.podiumAwards) ? raw.podiumAwards : [];
+  const podiumAwards: PlayerAward[] = [];
+  for (const item of rawAwards) {
+    if (!item || typeof item !== 'object') continue;
+    const a = item as Partial<PlayerAward>;
+    if (typeof a.playerId === 'string' && typeof a.title === 'string' && a.title.trim()) {
+      podiumAwards.push({
+        playerId: a.playerId,
+        title: a.title.trim(),
+        reason: typeof a.reason === 'string' ? a.reason.trim() : '',
+      });
+    }
+  }
 
   return {
     code: typeof raw.code === 'string' ? raw.code.toUpperCase() : '',
@@ -283,6 +313,9 @@ function normalizeRoomDoc(raw: DocumentData): RoomDoc {
     lastOutcome,
     wrongAnswerNonce: typeof raw.wrongAnswerNonce === 'number' ? raw.wrongAnswerNonce : 0,
     gameVersion: typeof raw.gameVersion === 'number' ? raw.gameVersion : 1,
+    podiumAwards,
+    podiumAwardsGameVersion:
+      typeof raw.podiumAwardsGameVersion === 'number' ? raw.podiumAwardsGameVersion : 0,
     revision: typeof raw.revision === 'number' ? raw.revision : 0,
     closed: raw.closed === true,
     closedAt: normalizeOptionalTimestamp(raw.closedAt),
@@ -313,6 +346,9 @@ function getRoomSignature(room: RoomDoc): string {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([id, p]) => `${id}:${p.name}:${p.score}:${p.lives ?? DEFAULT_LIVES}`)
     .join(',');
+  const awardsSig = (room.podiumAwards ?? [])
+    .map((a) => `${a.playerId}:${a.title}`)
+    .join(',');
   return [
     room.status,
     room.gameMode ?? 'va_banque',
@@ -333,6 +369,8 @@ function getRoomSignature(room: RoomDoc): string {
     room.hostName ?? '',
     room.wrongAnswerNonce,
     room.gameVersion,
+    room.podiumAwardsGameVersion ?? 0,
+    awardsSig,
     room.lastOutcome.type ?? '',
     room.lastOutcome.playerId ?? '',
     room.usedQuestionIds.length,
@@ -532,7 +570,10 @@ async function fetchRoomDirectFromServer(code: string): Promise<RoomDoc | null> 
   return snap.exists() ? normalizeRoomDoc(snap.data()) : null;
 }
 
-export async function createRoom(): Promise<string> {
+export async function createRoom(options?: {
+  activeCategories?: CategoryId[];
+  usedQuestionIds?: string[];
+}): Promise<string> {
   const firestore = requireDb();
 
   try {
@@ -541,7 +582,7 @@ export async function createRoom(): Promise<string> {
       const ref = doc(firestore, 'rooms', code);
       const existing = await withRetry(() => fetchRoomDirectFromServer(code));
       if (!existing || isRoomExpired(existing, getEstimatedServerNow())) {
-        const roomDoc = createInitialRoom(code, getEstimatedServerNow());
+        const roomDoc = createInitialRoom(code, getEstimatedServerNow(), options);
         await withRetry(() =>
           withTimeout(
             setDoc(ref, {
@@ -1220,6 +1261,9 @@ export async function joinAsPlayer(
               name: trimmedNick,
               score: existingPlayer ? existingPlayer.score : 0,
               lives: existingPlayer ? getPlayerLives(existingPlayer) : DEFAULT_LIVES,
+              stats: existingPlayer
+                ? normalizePlayerStats(existingPlayer.stats)
+                : createEmptyPlayerStats(),
               joinedAt: existingPlayer ? existingPlayer.joinedAt : serverTimestamp(),
             },
           };
@@ -1376,8 +1420,11 @@ export async function updateLobbySettings(
   }
 }
 
-export async function startGameInRoom(room: RoomDoc): Promise<void> {
-  const next = startGame(room, ALL_QUESTIONS, Math.random, getEstimatedServerNow());
+export async function startGameInRoom(
+  room: RoomDoc,
+  allQuestions: Question[] = getCachedMergedQuestionBank().questions,
+): Promise<void> {
+  const next = startGame(room, allQuestions, Math.random, getEstimatedServerNow());
   try {
     await withTimeout(
       updateDoc(getRoomRef(room.code), {
@@ -1392,6 +1439,8 @@ export async function startGameInRoom(room: RoomDoc): Promise<void> {
         blockedPlayerIds: next.blockedPlayerIds,
         questionMultiplier: next.questionMultiplier ?? 1,
         turnAssignedBy: next.turnAssignedBy ?? 'draw',
+        podiumAwards: [],
+        podiumAwardsGameVersion: 0,
         buzzersOpenedAt: null,
         buzzedAt: null,
         lastOutcome: {
@@ -1411,8 +1460,9 @@ export async function startGameInRoom(room: RoomDoc): Promise<void> {
 export async function selectCategoryInRoom(
   room: RoomDoc,
   categoryId: CategoryId,
+  allQuestions: Question[] = getCachedMergedQuestionBank().questions,
 ): Promise<void> {
-  const next = selectCategory(room, categoryId, ALL_QUESTIONS, Math.random, getEstimatedServerNow());
+  const next = selectCategory(room, categoryId, allQuestions, Math.random, getEstimatedServerNow());
   try {
     await withTimeout(
       updateDoc(getRoomRef(room.code), {
@@ -1438,30 +1488,81 @@ export async function selectCategoryInRoom(
   }
 }
 
-export async function selectRandomCategoryByHost(room: RoomDoc): Promise<void> {
+export async function selectRandomCategoryByHost(
+  room: RoomDoc,
+  allQuestions: Question[] = getCachedMergedQuestionBank().questions,
+): Promise<void> {
   const categoryId = drawRandomAvailableCategory(
     room.activeCategories,
     room.usedQuestionIds,
-    ALL_QUESTIONS,
+    allQuestions,
     Math.random,
   );
   if (!categoryId) {
     throw new Error('Brak dostępnych pytań w aktywnych kategoriach.');
   }
-  await selectCategoryInRoom(room, categoryId);
+  await selectCategoryInRoom(room, categoryId, allQuestions);
 }
 
 export async function selectTargetPlayerInRoom(
   room: RoomDoc,
   targetPlayerId: string,
+  allQuestions: Question[] = getCachedMergedQuestionBank().questions,
 ): Promise<void> {
   const next = selectTargetPlayer(
     room,
     targetPlayerId,
-    ALL_QUESTIONS,
+    allQuestions,
     Math.random,
     getEstimatedServerNow(),
   );
+  const targetStats = next.players[targetPlayerId]?.stats;
+  const payload: Record<string, unknown> = {
+    status: next.status,
+    currentCategoryId: next.currentCategoryId,
+    currentQuestionId: next.currentQuestionId,
+    usedQuestionIds: next.usedQuestionIds,
+    activeBuzzerId: next.activeBuzzerId,
+    blockedPlayerIds: next.blockedPlayerIds,
+    questionMultiplier: next.questionMultiplier ?? 1,
+    turnAssignedBy: next.turnAssignedBy ?? 'draw',
+    buzzersOpenedAt: null,
+    buzzedAt: null,
+    lastOutcome: {
+      ...next.lastOutcome,
+      timestamp: serverTimestamp(),
+    },
+    revision: increment(1),
+    updatedAt: serverTimestamp(),
+  };
+  if (targetStats) {
+    payload[`players.${targetPlayerId}.stats`] = targetStats;
+  }
+  try {
+    await withTimeout(updateDoc(getRoomRef(room.code), payload));
+  } catch (err) {
+    console.error('[roomService] Błąd wskazywania gracza:', err);
+    throw mapFirestoreError(err, 'Nie udało się wskazać gracza. Spróbuj ponownie.');
+  }
+}
+
+export async function selectRandomTargetByHost(
+  room: RoomDoc,
+  allQuestions: Question[] = getCachedMergedQuestionBank().questions,
+): Promise<void> {
+  const excludeIds = room.categoryPickerId ? [room.categoryPickerId] : [];
+  const targetId = pickRandomAlivePlayerId(room, excludeIds, Math.random);
+  if (!targetId) {
+    throw new Error('Brak aktywnych graczy do wylosowania.');
+  }
+  await selectTargetPlayerInRoom(room, targetId, allQuestions);
+}
+
+export async function skipQuestionInRoom(
+  room: RoomDoc,
+  allQuestions: Question[] = getCachedMergedQuestionBank().questions,
+): Promise<void> {
+  const next = skipCurrentQuestion(room, allQuestions, Math.random, getEstimatedServerNow());
   try {
     await withTimeout(
       updateDoc(getRoomRef(room.code), {
@@ -1471,8 +1572,6 @@ export async function selectTargetPlayerInRoom(
         usedQuestionIds: next.usedQuestionIds,
         activeBuzzerId: next.activeBuzzerId,
         blockedPlayerIds: next.blockedPlayerIds,
-        questionMultiplier: next.questionMultiplier ?? 1,
-        turnAssignedBy: next.turnAssignedBy ?? 'draw',
         buzzersOpenedAt: null,
         buzzedAt: null,
         lastOutcome: {
@@ -1484,18 +1583,121 @@ export async function selectTargetPlayerInRoom(
       }),
     );
   } catch (err) {
-    console.error('[roomService] Błąd wskazywania gracza:', err);
-    throw mapFirestoreError(err, 'Nie udało się wskazać gracza. Spróbuj ponownie.');
+    console.error('[roomService] Błąd podmiany pytania:', err);
+    throw mapFirestoreError(err, 'Nie udało się podmienić pytania. Spróbuj ponownie.');
   }
 }
 
-export async function selectRandomTargetByHost(room: RoomDoc): Promise<void> {
-  const excludeIds = room.categoryPickerId ? [room.categoryPickerId] : [];
-  const targetId = pickRandomAlivePlayerId(room, excludeIds, Math.random);
-  if (!targetId) {
-    throw new Error('Brak aktywnych graczy do wylosowania.');
+export async function excludeQuestionInRoom(code: string, questionId: string): Promise<void> {
+  const firestore = requireDb();
+  const ref = getRoomRef(code);
+  try {
+    await withTimeout(
+      runTransaction(firestore, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const room = normalizeRoomDoc(snap.data());
+        const nextUsed = mergeUniqueStrings(room.usedQuestionIds, [questionId]);
+        if (nextUsed.length === room.usedQuestionIds.length) return;
+        tx.update(ref, {
+          usedQuestionIds: nextUsed,
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        });
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd wykluczania pytania w pokoju:', err);
+    throw mapFirestoreError(err, 'Nie udało się wykluczyć pytania.');
   }
-  await selectTargetPlayerInRoom(room, targetId);
+}
+
+export async function clearUsedQuestionsInRoom(code: string): Promise<void> {
+  const ref = getRoomRef(code);
+  try {
+    await withTimeout(
+      updateDoc(ref, {
+        usedQuestionIds: [],
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd czyszczenia zużytych pytań pokoju:', err);
+    throw mapFirestoreError(err, 'Nie udało się zresetować puli pytań w pokoju.');
+  }
+}
+
+export async function addActiveCategoryToRoom(
+  code: string,
+  categoryId: CategoryId,
+): Promise<void> {
+  const firestore = requireDb();
+  const ref = getRoomRef(code);
+  try {
+    await withTimeout(
+      runTransaction(firestore, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const room = normalizeRoomDoc(snap.data());
+        if (room.activeCategories.includes(categoryId)) return;
+        tx.update(ref, {
+          activeCategories: [...room.activeCategories, categoryId],
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        });
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd dodawania kategorii do pokoju:', err);
+    throw mapFirestoreError(err, 'Nie udało się aktywować nowej kategorii w pokoju.');
+  }
+}
+
+export async function removeCategoryFromRoom(
+  code: string,
+  categoryId: CategoryId,
+): Promise<void> {
+  const firestore = requireDb();
+  const ref = getRoomRef(code);
+  try {
+    await withTimeout(
+      runTransaction(firestore, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const room = normalizeRoomDoc(snap.data());
+        if (!room.activeCategories.includes(categoryId)) return;
+        tx.update(ref, {
+          activeCategories: room.activeCategories.filter((id) => id !== categoryId),
+          revision: increment(1),
+          updatedAt: serverTimestamp(),
+        });
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd usuwania kategorii z pokoju:', err);
+    throw mapFirestoreError(err, 'Nie udało się usunąć kategorii z pokoju.');
+  }
+}
+
+export async function savePodiumAwardsInRoom(
+  code: string,
+  gameVersion: number,
+  awards: PlayerAward[],
+): Promise<void> {
+  const ref = getRoomRef(code);
+  try {
+    await withTimeout(
+      updateDoc(ref, {
+        podiumAwards: awards,
+        podiumAwardsGameVersion: gameVersion,
+        revision: increment(1),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  } catch (err) {
+    console.error('[roomService] Błąd zapisu nagród na podium:', err);
+  }
 }
 
 export async function unlockBuzzersInRoom(room: RoomDoc): Promise<void> {
@@ -1540,9 +1742,14 @@ export async function pressBuzzerInRoom(code: string, playerId: string): Promise
           return false;
         }
 
+        const currentStats = normalizePlayerStats(room.players[playerId].stats);
         tx.update(ref, {
           status: 'BUZZED',
           activeBuzzerId: playerId,
+          [`players.${playerId}.stats`]: {
+            ...currentStats,
+            buzzes: currentStats.buzzes + 1,
+          },
           buzzedAt: serverTimestamp(),
           revision: increment(1),
           updatedAt: serverTimestamp(),
@@ -1568,6 +1775,7 @@ export async function markCorrectInRoom(room: RoomDoc): Promise<void> {
         status: next.status,
         categoryPickerId: next.categoryPickerId,
         [`players.${winnerId}.score`]: increment(next.lastOutcome.delta),
+        [`players.${winnerId}.stats`]: normalizePlayerStats(next.players[winnerId]?.stats),
         lastOutcome: {
           ...next.lastOutcome,
           timestamp: serverTimestamp(),
@@ -1590,6 +1798,7 @@ export async function markWrongInRoom(room: RoomDoc): Promise<void> {
     activeBuzzerId: next.activeBuzzerId,
     buzzedAt: null,
     blockedPlayerIds: next.blockedPlayerIds,
+    [`players.${playerId}.stats`]: normalizePlayerStats(next.players[playerId]?.stats),
     wrongAnswerNonce: increment(1),
     lastOutcome: {
       ...next.lastOutcome,
@@ -1635,8 +1844,11 @@ export async function revealNoWinnerInRoom(room: RoomDoc): Promise<void> {
   }
 }
 
-export async function nextRoundInRoom(room: RoomDoc): Promise<void> {
-  const next = advanceFromReveal(room, ALL_QUESTIONS, Math.random, getEstimatedServerNow());
+export async function nextRoundInRoom(
+  room: RoomDoc,
+  allQuestions: Question[] = getCachedMergedQuestionBank().questions,
+): Promise<void> {
+  const next = advanceFromReveal(room, allQuestions, Math.random, getEstimatedServerNow());
   try {
     await withTimeout(
       updateDoc(getRoomRef(room.code), {
@@ -1686,8 +1898,12 @@ export async function adjustScoreInRoom(
   }
 }
 
-export async function restartGameInRoom(room: RoomDoc): Promise<void> {
-  const next = resetGameForReplay(room, getEstimatedServerNow());
+export async function restartGameInRoom(
+  room: RoomDoc,
+  persistedUsedIds: string[] = [],
+): Promise<void> {
+  const preservedUsedIds = mergeUniqueStrings(room.usedQuestionIds, persistedUsedIds);
+  const next = resetGameForReplay(room, getEstimatedServerNow(), preservedUsedIds);
   try {
     await withTimeout(
       updateDoc(getRoomRef(room.code), {
@@ -1702,6 +1918,8 @@ export async function restartGameInRoom(room: RoomDoc): Promise<void> {
         blockedPlayerIds: next.blockedPlayerIds,
         questionMultiplier: next.questionMultiplier ?? 1,
         turnAssignedBy: next.turnAssignedBy ?? 'draw',
+        podiumAwards: [],
+        podiumAwardsGameVersion: 0,
         buzzersOpenedAt: null,
         buzzedAt: null,
         lastOutcome: {

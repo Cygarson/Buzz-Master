@@ -1,4 +1,4 @@
-export type CategoryId =
+export type BuiltinCategoryId =
   | 'kino'
   | 'muzyka'
   | 'wiedza'
@@ -9,6 +9,8 @@ export type CategoryId =
   | 'popkultura'
   | 'absurdy';
 
+export type CategoryId = string;
+
 export interface CategoryMeta {
   id: CategoryId;
   name: string;
@@ -16,6 +18,9 @@ export interface CategoryMeta {
   accentColor: string;
   badgeClass: string;
   glowClass: string;
+  isCustom?: boolean;
+  createdAt?: number;
+  grounded?: boolean;
 }
 
 export interface Question {
@@ -23,6 +28,34 @@ export interface Question {
   categoryId: CategoryId;
   question: string;
   answer: string;
+  isAi?: boolean;
+  aliases?: string[];
+  funFact?: string;
+  grounded?: boolean;
+  createdAt?: number;
+}
+
+export type AiDifficulty = 'easy' | 'mixed' | 'hard';
+
+export interface AiCategoryPoolDoc {
+  id: CategoryId;
+  isCustom: boolean;
+  name: string;
+  shortName: string;
+  accentColor: string;
+  grounded?: boolean;
+  questions: Question[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface QuestionHistoryDoc {
+  usedIds: string[];
+  usedAnswers: string[];
+  groundingEnabled: boolean;
+  galaAwardsEnabled: boolean;
+  updatedAt: number;
+  updatedBy?: string | null;
 }
 
 export type GameMode = 'va_banque' | 'jeden_z_dziesieciu';
@@ -38,12 +71,31 @@ export type GameStatus =
   | 'REVEAL'
   | 'FINISHED';
 
+export interface PlayerMatchStats {
+  correct: number;
+  wrong: number;
+  currentStreak: number;
+  bestStreak: number;
+  buzzes: number;
+  selfPicks: number;
+  selfPickHits: number;
+  selfPickMisses: number;
+  lastChanceSaves: number;
+}
+
 export interface Player {
   id: string;
   name: string;
   score: number;
   joinedAt: number;
   lives?: number;
+  stats?: PlayerMatchStats;
+}
+
+export interface PlayerAward {
+  playerId: string;
+  title: string;
+  reason: string;
 }
 
 export type OutcomeType = 'CORRECT' | 'WRONG' | 'NO_ONE' | null;
@@ -78,6 +130,8 @@ export interface RoomDoc {
   lastOutcome: LastOutcome;
   wrongAnswerNonce: number;
   gameVersion: number;
+  podiumAwards?: PlayerAward[];
+  podiumAwardsGameVersion?: number;
   revision?: number;
   closed?: boolean;
   closedAt?: number | null;
