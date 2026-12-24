@@ -70,6 +70,119 @@ export function normalizeAnswerKey(input: string): string {
     .trim();
 }
 
+/**
+ * Kanoniczny klucz odpowiedzi ujednolicający zapisy lat (np. "w 2008 roku" / "2008 r." -> "2008").
+ */
+export function canonicalizeAnswerKey(input: string): string {
+  const norm = normalizeAnswerKey(input);
+  const yearMatch = norm.match(/^(?:w\s+)?(\d{4})(?:\s+(?:rok|roku|r))?$/);
+  if (yearMatch) return yearMatch[1];
+  return norm;
+}
+
+const QUESTION_STOP_WORDS = new Set([
+  'podaj',
+  'imie',
+  'nazwisko',
+  'jakie',
+  'jaki',
+  'jaka',
+  'jakim',
+  'jakiej',
+  'ktory',
+  'ktora',
+  'ktore',
+  'ktorym',
+  'ktorej',
+  'ktorego',
+  'ktorych',
+  'nazwa',
+  'nazwe',
+  'nazywa',
+  'nazywaja',
+  'tytul',
+  'nosi',
+  'chodzi',
+  'swiata',
+  'roku',
+  'jest',
+  'bylo',
+  'byla',
+  'byli',
+  'byly',
+  'miedzy',
+  'przez',
+  'jako',
+  'oraz',
+  'tego',
+  'swoim',
+  'swoja',
+  'swoje',
+  'pierwszy',
+  'pierwsza',
+  'pierwsze',
+  'slynny',
+  'slynna',
+  'slynne',
+  'znany',
+  'znana',
+  'znane',
+  'polski',
+  'polska',
+  'polskie',
+  'polskiego',
+  'wloski',
+  'wloska',
+  'wloskie',
+  'ktorych',
+]);
+
+function extractQuestionContentStems(question: string): Set<string> {
+  const tokens = normalizeAnswerKey(question).split(' ');
+  const stems = new Set<string>();
+  for (const tok of tokens) {
+    if (tok.length < 4 || QUESTION_STOP_WORDS.has(tok)) continue;
+    stems.add(tok.length >= 6 ? tok.slice(0, 6) : tok);
+  }
+  return stems;
+}
+
+function isNearDuplicateQuestion(
+  candidateStems: Set<string>,
+  existingStemSets: Set<string>[],
+): boolean {
+  if (candidateStems.size < 4) return false;
+  for (const existing of existingStemSets) {
+    if (existing.size < 4) continue;
+    let overlap = 0;
+    for (const stem of candidateStems) {
+      if (existing.has(stem)) overlap += 1;
+    }
+    if (overlap < 4) continue;
+    const union = candidateStems.size + existing.size - overlap;
+    if (union > 0 && overlap / union >= 0.65) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function extractTopicStems(topicName: string): string[] {
+  const stopWords = new Set(['dla', 'bez', 'pod', 'nad', 'przy', 'oraz', 'czyli', 'the', 'and']);
+  const tokens = normalizeAnswerKey(topicName).split(' ');
+  const stems: string[] = [];
+  const seen = new Set<string>();
+  for (const tok of tokens) {
+    if (tok.length < 3 || stopWords.has(tok)) continue;
+    const stem = tok.length >= 6 ? tok.slice(0, 6) : tok;
+    if (!seen.has(stem)) {
+      seen.add(stem);
+      stems.push(stem);
+    }
+  }
+  return stems;
+}
+
 export function pickCustomTheme(seed: string): CustomTheme {
   let hash = 0;
   for (let i = 0; i < seed.length; i += 1) {
@@ -205,6 +318,154 @@ export interface RawAiQuestionCandidate {
   funFact?: string;
 }
 
+export interface FilteredAiQuestionsResult {
+  accepted: Question[];
+  rejectedDuplicateAnswers: string[];
+}
+
+/**
+ * Szczegółowy wariant filtrowania pytań AI: zwraca zaakceptowane pytania oraz listę odrzuconych
+ * kolizyjnych odpowiedzi (do przekazania w automatycznym dogrywaniu brakujących pytań).
+ */
+export function filterGeneratedAiQuestionsDetailed(
+  candidates: RawAiQuestionCandidate[],
+  categoryId: CategoryId,
+  existingQuestions: Question[],
+  historyUsedAnswers: string[],
+  maxCount: number,
+  grounded: boolean,
+  now: number = Date.now(),
+  idStartIndex = 0,
+): FilteredAiQuestionsResult {
+  const blockedAnswers = new Set<string>();
+  const blockedQuestions = new Set<string>();
+  const existingQuestionStems: Set<string>[] = [];
+
+  const registerBlockedAnswer = (raw: string) => {
+    const norm = normalizeAnswerKey(raw);
+    const canon = canonicalizeAnswerKey(raw);
+    if (norm) blockedAnswers.add(norm);
+    if (canon) blockedAnswers.add(canon);
+  };
+
+  for (const q of existingQuestions) {
+    registerBlockedAnswer(q.answer);
+    if (Array.isArray(q.aliases)) {
+      for (const alias of q.aliases) {
+        registerBlockedAnswer(alias);
+      }
+    }
+    const qKey = normalizeAnswerKey(q.question);
+    if (qKey) blockedQuestions.add(qKey);
+    const stems = extractQuestionContentStems(q.question);
+    if (stems.size >= 4) existingQuestionStems.push(stems);
+  }
+
+  for (const usedAns of historyUsedAnswers) {
+    registerBlockedAnswer(usedAns);
+  }
+
+  const accepted: Question[] = [];
+  const rejectedDuplicateAnswers: string[] = [];
+  const seenRejected = new Set<string>();
+  const batchPrefix = `ai-${categoryId}-${now.toString(36)}`;
+
+  const recordRejected = (answer: string) => {
+    const key = normalizeAnswerKey(answer);
+    if (!key || seenRejected.has(key)) return;
+    seenRejected.add(key);
+    rejectedDuplicateAnswers.push(answer);
+  };
+
+  for (let i = 0; i < candidates.length && accepted.length < maxCount; i += 1) {
+    const raw = candidates[i];
+    if (!raw || typeof raw.question !== 'string' || typeof raw.answer !== 'string') continue;
+
+    const question = raw.question.trim().replace(/\s+/g, ' ');
+    const answer = raw.answer.trim().replace(/\s+/g, ' ');
+    if (question.length < 14 || question.length > 220) continue;
+    if (answer.length < 1 || answer.length > 64) continue;
+
+    const aKey = normalizeAnswerKey(answer);
+    const aCanon = canonicalizeAnswerKey(answer);
+    const qKey = normalizeAnswerKey(question);
+    if (!aKey || !qKey) continue;
+
+    // Odrzuć duplikaty treści i duplikaty odpowiedzi względem całej bazy i historii gier
+    if (blockedAnswers.has(aKey) || blockedAnswers.has(aCanon) || blockedQuestions.has(qKey)) {
+      recordRejected(answer);
+      continue;
+    }
+
+    // Sprawdź, czy któryś z aliasów nie koliduje z już istniejącą odpowiedzią w bazie
+    // (np. "Sir Lewis Hamilton" z aliasem "Lewis Hamilton", gdy "Lewis Hamilton" już istnieje)
+    let aliasCollidesWithExisting = false;
+    const cleanAliases: string[] = [];
+    if (Array.isArray(raw.aliases)) {
+      const seenAliases = new Set<string>([aKey, aCanon]);
+      for (const item of raw.aliases) {
+        if (typeof item !== 'string') continue;
+        const trimmed = item.trim().replace(/\s+/g, ' ');
+        const aliasKey = normalizeAnswerKey(trimmed);
+        const aliasCanon = canonicalizeAnswerKey(trimmed);
+        if (!trimmed || trimmed.length > 64 || !aliasKey) continue;
+        if (blockedAnswers.has(aliasKey) || blockedAnswers.has(aliasCanon)) {
+          aliasCollidesWithExisting = true;
+          break;
+        }
+        if (seenAliases.has(aliasKey) || seenAliases.has(aliasCanon)) continue;
+        seenAliases.add(aliasKey);
+        seenAliases.add(aliasCanon);
+        cleanAliases.push(trimmed);
+        if (cleanAliases.length >= 3) break;
+      }
+    }
+    if (aliasCollidesWithExisting) {
+      recordRejected(answer);
+      continue;
+    }
+
+    // Odrzuć oczywisty przeciek pełnej odpowiedzi w treści pytania (dla słów >= 4 znaków)
+    if (aKey.length >= 4 && ` ${qKey} `.includes(` ${aKey} `)) {
+      recordRejected(answer);
+      continue;
+    }
+
+    // Odrzuć niemal identycznie brzmiące parafrazy już istniejących pytań
+    const candidateStems = extractQuestionContentStems(question);
+    if (isNearDuplicateQuestion(candidateStems, existingQuestionStems)) {
+      recordRejected(answer);
+      continue;
+    }
+
+    const rawFact = typeof raw.funFact === 'string' ? raw.funFact.trim().replace(/\s+/g, ' ') : '';
+    const funFact = rawFact.length >= 8 ? rawFact.slice(0, 190) : undefined;
+
+    registerBlockedAnswer(answer);
+    for (const alias of cleanAliases) {
+      registerBlockedAnswer(alias);
+    }
+    blockedQuestions.add(qKey);
+    if (candidateStems.size >= 4) {
+      existingQuestionStems.push(candidateStems);
+    }
+
+    accepted.push({
+      id: `${batchPrefix}-${String(idStartIndex + accepted.length + 1).padStart(2, '0')}`,
+      categoryId,
+      question,
+      answer,
+      isAi: true,
+      ...(cleanAliases.length > 0 ? { aliases: cleanAliases } : {}),
+      ...(funFact ? { funFact } : {}),
+      grounded,
+      createdAt: now,
+    });
+  }
+
+  return { accepted, rejectedDuplicateAnswers };
+}
+
 /**
  * Odfiltrowuje słabe, nieszczelne lub zduplikowane pytania AI (w tym po znormalizowanych odpowiedziach
  * z całej bazy 900+ pytań i historii rozegranych gier, np. "risotto").
@@ -218,111 +479,71 @@ export function filterGeneratedAiQuestions(
   grounded: boolean,
   now: number = Date.now(),
 ): Question[] {
-  const blockedAnswers = new Set<string>();
-  const blockedQuestions = new Set<string>();
-
-  for (const q of existingQuestions) {
-    const aKey = normalizeAnswerKey(q.answer);
-    if (aKey) blockedAnswers.add(aKey);
-    if (Array.isArray(q.aliases)) {
-      for (const alias of q.aliases) {
-        const aliasKey = normalizeAnswerKey(alias);
-        if (aliasKey) blockedAnswers.add(aliasKey);
-      }
-    }
-    const qKey = normalizeAnswerKey(q.question);
-    if (qKey) blockedQuestions.add(qKey);
-  }
-
-  for (const usedAns of historyUsedAnswers) {
-    const aKey = normalizeAnswerKey(usedAns);
-    if (aKey) blockedAnswers.add(aKey);
-  }
-
-  const accepted: Question[] = [];
-  const batchPrefix = `ai-${categoryId}-${now.toString(36)}`;
-
-  for (let i = 0; i < candidates.length && accepted.length < maxCount; i += 1) {
-    const raw = candidates[i];
-    if (!raw || typeof raw.question !== 'string' || typeof raw.answer !== 'string') continue;
-
-    const question = raw.question.trim().replace(/\s+/g, ' ');
-    const answer = raw.answer.trim().replace(/\s+/g, ' ');
-    if (question.length < 14 || question.length > 220) continue;
-    if (answer.length < 1 || answer.length > 64) continue;
-
-    const aKey = normalizeAnswerKey(answer);
-    const qKey = normalizeAnswerKey(question);
-    if (!aKey || !qKey) continue;
-
-    // Odrzuć duplikaty treści i duplikaty odpowiedzi względem całej bazy i historii gier
-    if (blockedAnswers.has(aKey) || blockedQuestions.has(qKey)) continue;
-
-    // Odrzuć oczywisty przeciek pełnej odpowiedzi w treści pytania (dla słów >= 4 znaków)
-    if (aKey.length >= 4 && ` ${qKey} `.includes(` ${aKey} `)) continue;
-
-    const cleanAliases: string[] = [];
-    if (Array.isArray(raw.aliases)) {
-      const seenAliases = new Set<string>([aKey]);
-      for (const item of raw.aliases) {
-        if (typeof item !== 'string') continue;
-        const trimmed = item.trim().replace(/\s+/g, ' ');
-        const aliasKey = normalizeAnswerKey(trimmed);
-        if (!trimmed || trimmed.length > 64 || !aliasKey || seenAliases.has(aliasKey)) continue;
-        seenAliases.add(aliasKey);
-        cleanAliases.push(trimmed);
-        if (cleanAliases.length >= 3) break;
-      }
-    }
-
-    const rawFact = typeof raw.funFact === 'string' ? raw.funFact.trim().replace(/\s+/g, ' ') : '';
-    const funFact = rawFact.length >= 8 ? rawFact.slice(0, 190) : undefined;
-
-    blockedAnswers.add(aKey);
-    blockedQuestions.add(qKey);
-
-    accepted.push({
-      id: `${batchPrefix}-${String(accepted.length + 1).padStart(2, '0')}`,
-      categoryId,
-      question,
-      answer,
-      isAi: true,
-      ...(cleanAliases.length > 0 ? { aliases: cleanAliases } : {}),
-      ...(funFact ? { funFact } : {}),
-      grounded,
-      createdAt: now,
-    });
-  }
-
-  return accepted;
+  return filterGeneratedAiQuestionsDetailed(
+    candidates,
+    categoryId,
+    existingQuestions,
+    historyUsedAnswers,
+    maxCount,
+    grounded,
+    now,
+  ).accepted;
 }
 
 /**
- * Zbiera zwartą listę istniejących odpowiedzi w danej kategorii + z historii gier,
- * aby wysłać ją w prompcie do Gemini i zapobiec powtórkom (np. "Risotto").
+ * Zbiera zwartą listę istniejących odpowiedzi (z danej kategorii, powiązanych tematycznie z całej
+ * bazy 900+ pytań, z historii gier oraz ewentualnych świeżo odrzuconych kolizji), aby wysłać ją
+ * w prompcie do Gemini i zapobiec powtórkom (np. "Risotto", "Michael Schumacher", "Ferrari").
  */
 export function collectBlockedAnswersForPrompt(
   categoryId: CategoryId,
   existingQuestions: Question[],
   historyUsedAnswers: string[],
-  limit = 160,
+  limit = 220,
+  topicName = '',
+  extraBlockedAnswers: string[] = [],
 ): string[] {
   const result: string[] = [];
   const seen = new Set<string>();
 
   const pushAnswer = (raw: string) => {
     const trimmed = raw.trim();
-    const key = normalizeAnswerKey(trimmed);
+    const key = canonicalizeAnswerKey(trimmed);
     if (!trimmed || !key || seen.has(key)) return;
     seen.add(key);
     result.push(trimmed);
   };
 
+  // 1. Najpierw dodatkowe blokady (np. odrzucone kolizje lub już zaakceptowane w 1. turze dogrywki)
+  for (const ans of extraBlockedAnswers) {
+    pushAnswer(ans);
+  }
+
+  // 2. Wszystkie istniejące odpowiedzi w tej samej kategorii
   for (const q of existingQuestions) {
     if (q.categoryId === categoryId) {
       pushAnswer(q.answer);
     }
   }
+
+  // 3. Odpowiedzi z pozostałych kategorii powiązane tematycznie z nazwą kategorii (np. "Formuła 1" -> sport.json)
+  const topicStems = extractTopicStems(topicName);
+  if (topicStems.length > 0) {
+    for (const q of existingQuestions) {
+      if (q.categoryId === categoryId) continue;
+      const haystackWords = normalizeAnswerKey(
+        `${q.question} ${q.answer} ${(q.aliases ?? []).join(' ')}`,
+      ).split(' ');
+      const matchesTopic = topicStems.some((stem) =>
+        haystackWords.some((word) => word.startsWith(stem)),
+      );
+      if (matchesTopic) {
+        pushAnswer(q.answer);
+      }
+    }
+  }
+
+  // 4. Historia odpowiedzi rozegranych w poprzednich grach
   for (const ans of historyUsedAnswers) {
     pushAnswer(ans);
   }

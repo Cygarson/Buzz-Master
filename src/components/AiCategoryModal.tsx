@@ -51,8 +51,11 @@ export function AiCategoryModal({
   const [count, setCount] = useState<number>(15);
   const [difficulty, setDifficulty] = useState<AiDifficulty>('mixed');
   const [useGoogleSearch, setUseGoogleSearch] = useState<boolean>(defaultGrounding);
-  const [stage, setStage] = useState<'idle' | 'generating' | 'verifying' | 'filtering' | 'saving'>(
-    'idle',
+  const [stage, setStage] = useState<
+    'idle' | 'generating' | 'verifying' | 'filtering' | 'topup' | 'saving'
+  >('idle');
+  const [topUpProgress, setTopUpProgress] = useState<{ current: number; target: number } | null>(
+    null,
   );
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +70,7 @@ export function AiCategoryModal({
     }
     setUseGoogleSearch(defaultGrounding);
     setStage('idle');
+    setTopUpProgress(null);
     setError(null);
   }, [open, initialMode, initialCategoryId, defaultGrounding, categories, selectedCategoryId]);
 
@@ -114,6 +118,7 @@ export function AiCategoryModal({
       : createCustomCategoryId(topicName);
 
     setStage(useGoogleSearch ? 'verifying' : 'generating');
+    setTopUpProgress(null);
 
     try {
       const result = await generateAiQuestions({
@@ -125,7 +130,10 @@ export function AiCategoryModal({
         useGoogleSearch,
         existingQuestions,
         historyUsedAnswers,
-        onStageChange: (nextStage) => setStage(nextStage),
+        onStageChange: (nextStage, progress) => {
+          setStage(nextStage);
+          if (progress) setTopUpProgress(progress);
+        },
       });
 
       setStage('saving');
@@ -174,14 +182,17 @@ export function AiCategoryModal({
     {
       key: 'generating',
       label: useGoogleSearch ? 'Generuję i weryfikuję fakty (Google)…' : 'Układam pytania otwarte…',
-      done: stage === 'filtering' || stage === 'saving',
+      done: stage === 'filtering' || stage === 'topup' || stage === 'saving',
       active: stage === 'generating' || stage === 'verifying',
     },
     {
       key: 'filtering',
-      label: 'Odsiewam duplikaty względem bazy i historii…',
+      label:
+        stage === 'topup' && topUpProgress
+          ? `Odsiano duplikaty — dobieram brakujące pytania (${topUpProgress.current}/${topUpProgress.target})…`
+          : 'Odsiewam duplikaty względem bazy i historii…',
       done: stage === 'saving',
-      active: stage === 'filtering',
+      active: stage === 'filtering' || stage === 'topup',
     },
     {
       key: 'saving',

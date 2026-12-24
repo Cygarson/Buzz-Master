@@ -21,6 +21,7 @@ import type {
 } from '../types/game';
 import { getEstimatedServerNow } from '../utils/appUpdate';
 import {
+  canonicalizeAnswerKey,
   mergeQuestionBank,
   mergeUniqueStrings,
   normalizeAnswerKey,
@@ -476,13 +477,29 @@ export async function saveAiQuestionsToPool(params: {
     const existing = snap.exists() ? normalizePoolDoc(params.categoryId, snap.data()) : null;
     const prevQuestions = existing?.questions ?? [];
     const seenIds = new Set(prevQuestions.map((q) => q.id));
-    const seenAnswers = new Set(prevQuestions.map((q) => normalizeAnswerKey(q.answer)));
+    const seenAnswers = new Set<string>();
+    for (const q of prevQuestions) {
+      const aKey = canonicalizeAnswerKey(q.answer);
+      if (aKey) seenAnswers.add(aKey);
+      for (const alias of q.aliases ?? []) {
+        const aliasKey = canonicalizeAnswerKey(alias);
+        if (aliasKey) seenAnswers.add(aliasKey);
+      }
+    }
 
     const additions = params.newQuestions.filter((q) => {
-      const aKey = normalizeAnswerKey(q.answer);
-      if (seenIds.has(q.id) || (aKey && seenAnswers.has(aKey))) return false;
+      const aKey = canonicalizeAnswerKey(q.answer);
+      const aliasConflict = (q.aliases ?? []).some((alias) => {
+        const aliasKey = canonicalizeAnswerKey(alias);
+        return Boolean(aliasKey && seenAnswers.has(aliasKey));
+      });
+      if (seenIds.has(q.id) || (aKey && seenAnswers.has(aKey)) || aliasConflict) return false;
       seenIds.add(q.id);
       if (aKey) seenAnswers.add(aKey);
+      for (const alias of q.aliases ?? []) {
+        const aliasKey = canonicalizeAnswerKey(alias);
+        if (aliasKey) seenAnswers.add(aliasKey);
+      }
       return true;
     });
 

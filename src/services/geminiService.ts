@@ -23,7 +23,7 @@ import {
 import { getEstimatedServerNow } from '../utils/appUpdate';
 import {
   collectBlockedAnswersForPrompt,
-  filterGeneratedAiQuestions,
+  filterGeneratedAiQuestionsDetailed,
   type RawAiQuestionCandidate,
 } from '../utils/questionPool';
 
@@ -243,7 +243,10 @@ export async function generateAiQuestions(options: {
   useGoogleSearch: boolean;
   existingQuestions: Question[];
   historyUsedAnswers: string[];
-  onStageChange?: (stage: 'generating' | 'verifying' | 'filtering') => void;
+  onStageChange?: (
+    stage: 'generating' | 'verifying' | 'filtering' | 'topup',
+    progress?: { current: number; target: number },
+  ) => void;
 }): Promise<GenerateAiQuestionsResult> {
   const topic = options.topicName.trim();
   if (topic.length < 2) {
@@ -251,27 +254,24 @@ export async function generateAiQuestions(options: {
   }
 
   const safeRequested = Math.max(5, Math.min(25, Math.floor(options.requestedCount)));
-  // Prosimy o kilka pytań zapasu, żeby po rygorystycznym filtrowaniu duplikatów i przecieków została pełna pula
-  const targetRawCount = Math.min(safeRequested + 6, 30);
-  const blockedAnswers = collectBlockedAnswersForPrompt(
-    options.categoryId,
-    options.existingQuestions,
-    options.historyUsedAnswers,
-    180,
-  );
-
-  const blockedBlock =
-    blockedAnswers.length > 0
-      ? `\nZAKAZANE ODPOWIEDZI I TEMATY (te hasła już padły lub są w bazie — NIE wolno generować pytań z żadną z tych odpowiedzi ani o te same pojęcia!):\n${blockedAnswers.join(', ')}\n`
-      : '';
-
+  const batchNow = getEstimatedServerNow();
   const modeContext = options.isExtension
     ? `Rozszerzasz istniejącą kategorię teleturniejową „${topic}” o zupełnie nowe, świeże pytania.`
     : `Tworzysz nową kategorię teleturniejową na temat: „${topic}”.`;
 
-  const prompt = `Jesteś redaktorem nowoczesnego polskiego teleturnieju imprezowego z buzzerem (jak Va Banque / 1 z 10).
+  const buildPrompt = (askCount: number, blockedAnswers: string[], isTopUp: boolean): string => {
+    const blockedBlock =
+      blockedAnswers.length > 0
+        ? `\nZAKAZANE ODPOWIEDZI I TEMATY (te hasła już padły lub są w bazie — NIE wolno generować pytań z żadną z tych odpowiedzi ani ich synonimów/aliasów!):\n${blockedAnswers.join(', ')}\n`
+        : '';
+
+    const topUpHint = isTopUp
+      ? '\nWAŻNE (DOGRYWKA): To jest uzupełnienie brakujących pytań po odfiltrowaniu powtórek z bazy — wybierz inne, bardziej zróżnicowane podtematy (np. tory, regulamin, historyczne rekordy, konstruktorzy, słynne momenty, technologia, pojęcia) i unikaj odpowiedzi będących samymi nazwami popularnych krajów lub już zakazanych haseł.\n'
+      : '';
+
+    return `Jesteś redaktorem nowoczesnego polskiego teleturnieju imprezowego z buzzerem (jak Va Banque / 1 z 10).
 ${modeContext}
-Wygeneruj dokładnie ${targetRawCount} unikalnych, różnorodnych pytań OTWARTYCH po polsku (BEZ wariantów A/B/C/D).
+Wygeneruj dokładnie ${askCount} unikalnych, różnorodnych pytań OTWARTYCH po polsku (BEZ wariantów A/B/C/D).
 
 ZASADY JAKOŚCI (BEZWZGLĘDNIE PRZESTRZEGAJ):
 1. Jednoznaczność: każde pytanie ma dokładnie JEDNĄ bezsporną odpowiedź (1–3 słowa, liczba albo konkretna nazwa własna / tytuł). Zakaz pytań opisowych typu „dlaczego” czy „jak”.
@@ -285,41 +285,102 @@ ZASADY JAKOŚCI (BEZWZGLĘDNIE PRZESTRZEGAJ):
 9. Dla każdego pytania dodaj:
    - "aliases": 0–2 krótkie synonimy/skróty, które prowadzący również może zaliczyć (lub pusta tablica, jeśli nie ma),
    - "funFact": jedno krótkie, intrygujące zdanie ciekawostki po polsku (maks. 140 znaków), które wyświetli się na TV po odsłonięciu odpowiedzi.
-${blockedBlock}
+${topUpHint}${blockedBlock}
 Zwróć wyłącznie poprawny JSON zgodny ze schematem.`;
+  };
 
-  options.onStageChange?.(options.useGoogleSearch ? 'verifying' : 'generating');
+  const accepted: Question[] = [];
+  const rejectedDuplicateAnswers: string[] = [];
+  let grounded: boolean = false;
+  let groundingFallback: boolean = false;
+  const maxAttempts = 3;
 
-  const { data, grounded, groundingFallback } = await runStructuredPrompt<{
-    questions?: RawAiQuestionCandidate[];
-  }>({
-    prompt,
-    schema: QUESTIONS_RESPONSE_SCHEMA,
-    useGoogleSearch: options.useGoogleSearch,
-    thinkingLevel: ThinkingLevel.MEDIUM,
-  });
+  for (let attempt = 1; attempt <= maxAttempts && accepted.length < safeRequested; attempt += 1) {
+    const missing = safeRequested - accepted.length;
+    const isTopUp = attempt > 1;
+    // Pierwsza tura prosi o solidny zapas (+8), a ewentualne dogrywki dobierają brakujące (+6 zapasu)
+    const askCount = isTopUp ? Math.min(missing + 6, 18) : Math.min(safeRequested + 8, 32);
+    const useSearchThisPass: boolean = options.useGoogleSearch && !groundingFallback;
 
-  options.onStageChange?.('filtering');
+    const extraBlocked = [
+      ...accepted.map((q) => q.answer),
+      ...rejectedDuplicateAnswers,
+    ];
+    const blockedAnswers = collectBlockedAnswersForPrompt(
+      options.categoryId,
+      options.existingQuestions,
+      options.historyUsedAnswers,
+      240,
+      topic,
+      extraBlocked,
+    );
 
-  const rawList = Array.isArray(data?.questions) ? data.questions : [];
-  const filtered = filterGeneratedAiQuestions(
-    rawList,
-    options.categoryId,
-    options.existingQuestions,
-    options.historyUsedAnswers,
-    safeRequested,
-    grounded,
-    getEstimatedServerNow(),
-  );
+    if (isTopUp) {
+      options.onStageChange?.('topup', { current: accepted.length, target: safeRequested });
+    } else {
+      options.onStageChange?.(useSearchThisPass ? 'verifying' : 'generating');
+    }
 
-  if (filtered.length === 0) {
+    let passData: { questions?: RawAiQuestionCandidate[] };
+    try {
+      const res: {
+        data: { questions?: RawAiQuestionCandidate[] };
+        grounded: boolean;
+        groundingFallback: boolean;
+      } = await runStructuredPrompt<{ questions?: RawAiQuestionCandidate[] }>({
+        prompt: buildPrompt(askCount, blockedAnswers, isTopUp),
+        schema: QUESTIONS_RESPONSE_SCHEMA,
+        useGoogleSearch: useSearchThisPass,
+        thinkingLevel: ThinkingLevel.MEDIUM,
+      });
+      passData = res.data;
+      if (!isTopUp) {
+        grounded = res.grounded;
+      } else {
+        grounded = grounded || res.grounded;
+      }
+      groundingFallback = groundingFallback || res.groundingFallback;
+    } catch (err) {
+      if (accepted.length > 0) {
+        console.warn(
+          `[geminiService] Dogrywka pytań AI (${attempt}/${maxAttempts}) przerwana — zachowuję ${accepted.length} już zaakceptowanych pytań:`,
+          err,
+        );
+        break;
+      }
+      throw err;
+    }
+
+    options.onStageChange?.('filtering', { current: accepted.length, target: safeRequested });
+
+    const rawList = Array.isArray(passData?.questions) ? passData.questions : [];
+    const passFiltered = filterGeneratedAiQuestionsDetailed(
+      rawList,
+      options.categoryId,
+      [...options.existingQuestions, ...accepted],
+      options.historyUsedAnswers,
+      missing,
+      grounded,
+      batchNow,
+      accepted.length,
+    );
+
+    accepted.push(...passFiltered.accepted);
+    rejectedDuplicateAnswers.push(...passFiltered.rejectedDuplicateAnswers);
+
+    if (rawList.length === 0) {
+      break;
+    }
+  }
+
+  if (accepted.length === 0) {
     throw new Error(
       'Wszystkie wygenerowane pytania pokrywały się z istniejącą bazą lub nie przeszły kontroli jakości. Spróbuj innego tematu albo spróbuj ponownie.',
     );
   }
 
   return {
-    questions: filtered,
+    questions: accepted,
     grounded,
     groundingFallback,
   };

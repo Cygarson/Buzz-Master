@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ALL_QUESTIONS } from '../../data/questionsLoader';
 import type { AiCategoryPoolDoc } from '../../types/game';
 import {
+  canonicalizeAnswerKey,
   collectBlockedAnswersForPrompt,
   createCustomCategoryId,
   filterGeneratedAiQuestions,
+  filterGeneratedAiQuestionsDetailed,
   isQuestionFreshInRoom,
   mergeQuestionBank,
   normalizeAnswerKey,
@@ -164,5 +166,73 @@ describe('questionPool — AI merging, history dedup & quality filtering', () =>
     // Old AI question from an earlier session does NOT count as fresh
     expect(isQuestionFreshInRoom({ createdAt: roomCreatedAt - 60_000 }, roomCreatedAt)).toBe(false);
     expect(isQuestionFreshInRoom({ createdAt: undefined }, roomCreatedAt)).toBe(false);
+  });
+
+  it('blocks cross-category topic overlaps for new categories (e.g. Formuła 1 vs sport.json), aliases, year variants & near-duplicate wording', () => {
+    expect(canonicalizeAnswerKey('w 2008 roku')).toBe('2008');
+    expect(canonicalizeAnswerKey('2008 r.')).toBe('2008');
+
+    // New category "Formuła 1" automatically collects existing F1 answers from sport.json
+    const blockedForF1 = collectBlockedAnswersForPrompt(
+      'ai-formula-1-abcd',
+      ALL_QUESTIONS,
+      [],
+      220,
+      'Formuła 1',
+    );
+    const blockedNorm = new Set(blockedForF1.map((a) => normalizeAnswerKey(a)));
+    expect(blockedNorm.has('michael schumacher')).toBe(true);
+    expect(blockedNorm.has('ayrton senna')).toBe(true);
+    expect(blockedNorm.has('lewis hamilton')).toBe(true);
+    expect(blockedNorm.has('max verstappen')).toBe(true);
+    expect(blockedNorm.has('ferrari')).toBe(true);
+    expect(blockedNorm.has('niki lauda')).toBe(true);
+
+    // Alias collision, year-format collision, and near-duplicate wording are rejected
+    const detailed = filterGeneratedAiQuestionsDetailed(
+      [
+        // Existing answer disguised with title + existing answer in aliases
+        {
+          question: 'Który brytyjski kierowca zdobył siedem tytułów mistrza świata w XXI wieku?',
+          answer: 'Sir Lewis Hamilton',
+          aliases: ['Lewis Hamilton'],
+          funFact: 'Został pasowany na rycerza w 2021 roku.',
+        },
+        // Near-duplicate wording of existing Schumacher question
+        {
+          question:
+            'Który niemiecki kierowca wyścigowy zdobył siedem tytułów mistrza Formuły 1 w latach 1994–2004, w tym pięć w Ferrari?',
+          answer: 'M. Schumacher',
+          funFact: 'Wygrał 91 wyścigów Grand Prix.',
+        },
+        // Valid completely fresh F1 question #1
+        {
+          question:
+            'Jak nazywa się włoski tor wyścigowy pod Mediolanem, znany w Formule 1 jako „Świątynia Prędkości”?',
+          answer: 'Monza',
+          aliases: ['Autodromo Nazionale di Monza'],
+          funFact: 'To jeden z najszybszych torów w historii kalendarza F1.',
+        },
+        // Valid completely fresh F1 question #2
+        {
+          question:
+            'Podaj skrót systemu ruchomego tylnego skrzydła, który ułatwia wyprzedzanie w bolidach Formuły 1.',
+          answer: 'DRS',
+          aliases: ['Drag Reduction System'],
+          funFact: 'System DRS zadebiutował w Formule 1 w sezonie 2011.',
+        },
+      ],
+      'ai-formula-1-abcd',
+      ALL_QUESTIONS,
+      [],
+      10,
+      false,
+      6000,
+    );
+
+    expect(detailed.accepted).toHaveLength(2);
+    expect(detailed.accepted.map((q) => q.answer)).toEqual(['Monza', 'DRS']);
+    expect(detailed.rejectedDuplicateAnswers).toContain('Sir Lewis Hamilton');
+    expect(detailed.rejectedDuplicateAnswers).toContain('M. Schumacher');
   });
 });
